@@ -3,7 +3,7 @@
 export const OPEN_HOUR = 10; // 10시~20시
 export const HOURS = 10;
 export const DAYS = 15;
-export const START_CASH = 2_000_000;
+export const START_CASH = 1_500_000;
 
 // 시간대별 손님 비율 (10시, 11시, ... 19시)
 export const HOUR_SHARE = [0.05, 0.08, 0.18, 0.15, 0.06, 0.06, 0.07, 0.10, 0.15, 0.10];
@@ -66,7 +66,7 @@ export const UPGRADES: Record<UpgradeId, { name: string; unlock: number; cost: n
   interior: { name: '인테리어 개선', unlock: 6, cost: 1_000_000 },
   box: { name: '새 포장 상자', unlock: 8, cost: 400_000 },
 };
-export const INTERIOR_SHOP_MULT = 1.15;
+export const INTERIOR_SHOP_MULT = 1.25;
 export const BOX_BASE_PLUS = 500;
 
 export const PREDICT_BONUS = { within: 0.1, amount: 20_000 };

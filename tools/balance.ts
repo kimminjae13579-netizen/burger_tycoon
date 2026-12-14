@@ -1,6 +1,6 @@
 // 밸런스 시뮬레이션: 여러 전략으로 15일을 자동 플레이해 한 전략만 이기지 않는지 본다 (docs/공식.md 12번).
 // 실행: node tools/balance.ts
-import { ADS, DAYS, MENUS, NEWS, SIDES, TABLES, UPGRADES } from '../src/engine/config.ts';
+import { ADS, DAYS, MENUS, NEWS, SIDES, START_CASH, TABLES, UPGRADES } from '../src/engine/config.ts';
 import type { AdId, ItemId, MenuId, UpgradeId } from '../src/engine/config.ts';
 import { basePrice, priceFactor, simulateDay, unlockedMenus, unlockedSides } from '../src/engine/day.ts';
 import type { DayResult, Plan, Shift, ShopState, Skill } from '../src/engine/day.ts';
@@ -111,10 +111,64 @@ function calcPlan(s: ShopState, skill: Skill): Plan {
   return best.plan;
 }
 
+// ---------- 중간 학생: 영수증을 보고 하나씩 고친다 ----------
+function middlePlan(s: ShopState, _k: Skill, prev?: DayResult, pp?: Plan): Plan {
+  const news = NEWS[s.day];
+  const prices: Plan['prices'] = {};
+  const qty: Plan['qty'] = {};
+  let burgers = 0;
+  for (const it of items(s.day)) {
+    const base = basePrice(it, s.owned);
+    const last = pp?.prices[it];
+    let p = last ?? round500(base);
+    if (prev && last != null) {
+      const waste = prev.waste[it] ?? 0;
+      if (waste === 0) p += 500; // 다 팔렸으면 값 올려 보기
+      else if (waste > (pp!.qty[it] ?? 0) * 0.25) p -= 500; // 많이 남았으면 내리기
+    }
+    prices[it] = Math.min(base + 1500, Math.max(base - 1000, p));
+    const y = prev?.sold[it];
+    const expect = it in MENUS ? MENUS[it as MenuId].crowd * (news.crowd ?? 1) : burgers * SIDES[it as keyof typeof SIDES].rate;
+    qty[it] = Math.ceil(y == null ? expect : Math.max(1, y) * ((prev!.waste[it] ?? 0) === 0 ? 1.2 : 1.1));
+    if (it in MENUS) burgers += qty[it]!;
+  }
+  if (news.group) qty.basic = (qty.basic ?? 0) + news.group.qty;
+  let staffN = pp?.staff.length ?? 0;
+  if (s.day >= 5 && prev) staffN = prev.lost.capacity > 10 ? Math.min(2, staffN + 1) : prev.lost.capacity === 0 ? Math.max(0, staffN - 1) : staffN;
+  let tables = pp?.tables ?? 8;
+  if (prev) tables = prev.lost.seat > 3 ? tables + 2 : prev.lost.seat === 0 ? Math.max(6, tables - 1) : tables;
+  const buy = unlockedUpgrades(s).filter((u) => s.cash >= UPGRADES[u].cost + 500_000).slice(0, 1); // 여유 있을 때 하나씩
+  const ads = unlockedAds(s.day).includes('online') && prev && prev.lost.capacity < 5 ? [{ type: 'online' as AdId, at: 14 }] : [];
+  return {
+    prices, qty, ads, buy,
+    albas: s.day >= 2 ? [FULL] : [], staff: Array(staffN).fill(FULL),
+    machine: s.day >= 12 && prev && prev.lost.capacity > 10 ? { from: 11, to: 20 } : undefined,
+    tables: Math.min(maxTables(s), tables), group: !!news.group, predict: Math.round(burgers * 0.9),
+  };
+}
+
+// ---------- 못한 학생: 넉넉히 사고, 충동적으로 고르고, 잘 고치지 않는다 ----------
+function weakPlan(s: ShopState, _k: Skill, prev?: DayResult): Plan {
+  const prices: Plan['prices'] = {};
+  const qty: Plan['qty'] = {};
+  let burgers = 0;
+  for (const it of items(s.day)) {
+    prices[it] = round500(basePrice(it, s.owned));
+    const y = prev?.sold[it];
+    qty[it] = Math.ceil(y == null ? (it in MENUS ? 100 : 60) : Math.max(1, y) * 1.5);
+    if (it in MENUS) burgers += qty[it]!;
+  }
+  const ads = unlockedAds(s.day).length ? [{ type: unlockedAds(s.day)[0], at: 12 }] : []; // 가장 싼 광고를 점심에
+  const buy = unlockedUpgrades(s).filter((u) => s.cash >= UPGRADES[u].cost); // 돈 있으면 바로 삼
+  return { prices, qty, ads, buy, albas: [], staff: [], tables: 8, group: !!NEWS[s.day].group, predict: burgers };
+}
+
 // ---------- 실행 ----------
-type Strategy = { name: string; plan: (s: ShopState, skill: Skill, prev?: DayResult) => Plan };
+type Strategy = { name: string; plan: (s: ShopState, skill: Skill, prev?: DayResult, prevPlan?: Plan) => Plan };
 const STRATEGIES: Strategy[] = [
   { name: '계산형', plan: calcPlan },
+  { name: '중간 학생', plan: middlePlan },
+  { name: '못한 학생', plan: weakPlan },
   { name: '기준가', plan: (s, _k, p) => rulePlan(s, { mult: 1, qtyF: 1, albas: 0, staff: 0, tables: 8, buy: 'none' }, p) },
   { name: '최저가', plan: (s, _k, p) => rulePlan(s, { mult: 0.7, qtyF: 1.2, albas: 2, staff: 2, tables: 'max', buy: 'none' }, p) },
   { name: '최고가', plan: (s, _k, p) => rulePlan(s, { mult: 1.3, qtyF: 1, albas: 1, staff: 0, tables: 8, buy: 'none' }, p) },
@@ -134,9 +188,11 @@ function play(st: Strategy, skill: Skill, startCash: number): Run {
   const bought: string[] = [];
   const log: string[] = [];
   let prev: DayResult | undefined;
+  let prevPlan: Plan | undefined;
   for (let d = 1; d <= DAYS; d++) {
     s = { ...s, day: d };
-    const plan = st.plan(s, skill, prev);
+    const plan = st.plan(s, skill, prev, prevPlan);
+    prevPlan = plan;
     const r = simulateDay(s, plan, skill);
     prev = r;
     log.push(`${d}일 기본${plan.prices.basic} 알바${plan.albas.length} 직원${plan.staff.length} 테이블${plan.tables} 광고${plan.ads.map((a) => a.type + a.at).join('') || '-'} 기계${plan.machine ? plan.machine.from + '-' + plan.machine.to : '-'} 판매${r.burgersSold} 놓침${r.lost.capacity}/${r.lost.seat}/${r.lost.ingredient}`);
@@ -150,7 +206,7 @@ function play(st: Strategy, skill: Skill, startCash: number): Run {
 
 const man = (n: number) => `${(n / 10000).toFixed(0)}만`;
 const caps = process.argv.slice(2).map(Number).filter(Boolean);
-for (const startCash of caps.length ? caps : [2_000_000]) {
+for (const startCash of caps.length ? caps : [START_CASH]) {
   console.log(`\n===== 초기 자본 ${man(startCash)} 원 =====`);
   const runs: Record<string, Record<Skill, Run>> = {};
   for (const st of STRATEGIES) {
@@ -170,7 +226,11 @@ for (const startCash of caps.length ? caps : [2_000_000]) {
   const calc = runs['계산형'].busy;
   console.log('계산형(열심) 날마다 순이익:', calc.profits.map(man).join(' '));
   console.log('계산형(열심) 개선 구입:', calc.bought.join(', ') || '없음');
-  if (process.env.LOG) console.log(calc.log.join('\n'));
+  for (const n of ['중간 학생', '못한 학생']) {
+    const r = runs[n].normal;
+    console.log(n + '(보통) 날마다 순이익:', r.profits.map(man).join(' '), '| 최저 자산', man(r.min), '| 개선', r.bought.join(', ') || '없음');
+  }
+  if (process.env.LOG) for (const n of ['계산형', '중간 학생', '못한 학생']) console.log('-- ' + n + '\n' + runs[n][n === '계산형' ? 'busy' : 'normal'].log.join('\n'));
 
   // 통과 기준 (docs/공식.md 12번)
   const fails: string[] = [];

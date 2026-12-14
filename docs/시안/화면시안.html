@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>버거 타이쿤 화면 시안 (8단계)</title>
+<!-- 시안용. 숫자는 계산 엔진으로 돌린 3일차 예시(기본 4,000원×80개, 치즈 4,500원×40개, 알바 11~15시, 전단지 11시, 테이블 8개, 보통 손). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --coral: #F28C7C; --coral-soft: #F6B9AE; --cream: #FFF4E0; --cream2: #FBE7C6;
+    --teal: #4FB3A9; --mustard: #F2C14E; --brown: #5B4636; --line: #E3CFAE;
+  }
+  * { box-sizing: border-box; }
+  body { word-break: keep-all; overflow-wrap: break-word; margin: 0; background: #EDE3D2; font-family: 'Gowun Dodum', sans-serif; color: var(--brown); }
+  nav { position: sticky; top: 0; z-index: 9; display: flex; gap: 8px; padding: 10px 24px; background: var(--brown); }
+  nav a { color: var(--cream); font-family: 'Jua'; text-decoration: none; padding: 4px 12px; border-radius: 99px; }
+  nav a:hover { background: #ffffff22; }
+  h2.cap { font-family: 'Jua'; font-weight: normal; margin: 32px auto 8px; width: 1280px; }
+  .frame { width: 1280px; height: 720px; margin: 0 auto 24px; position: relative; overflow: hidden;
+           background: var(--cream); border-radius: 18px; box-shadow: 0 8px 30px #5b463633; }
+  .jua { font-family: 'Jua'; font-weight: normal; }
+  button, .btn { font-family: 'Jua'; font-size: 20px; border: 0; border-radius: 14px; padding: 12px 26px;
+                 background: var(--coral); color: #fff; box-shadow: 0 4px 0 #c9675a; cursor: pointer; }
+  .btn.sub { background: #fff; color: var(--brown); box-shadow: 0 4px 0 var(--line); border: 2px solid var(--line); }
+  .btn.teal { background: var(--teal); box-shadow: 0 4px 0 #378a82; }
+  .card { background: #fff; border-radius: 16px; border: 2px solid var(--line); }
+  .muted { color: #9a8670; }
+
+  /* 위쪽 띠 */
+  .top { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+         background: #fff; border-bottom: 3px solid var(--line); }
+  .top .shop { font-family: 'Jua'; font-size: 24px; display: flex; align-items: center; gap: 10px; }
+  .sign { display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: var(--teal); }
+  .day { background: var(--mustard); border-radius: 99px; padding: 2px 12px; font-size: 18px; }
+  .top .cash { font-family: 'Jua'; font-size: 22px; display: flex; align-items: center; gap: 16px; }
+  .coin { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--mustard);
+          border: 3px solid #d9a42f; vertical-align: -4px; margin-right: 6px; }
+  .gear { width: 40px; height: 40px; border-radius: 12px; background: var(--cream2); display: grid; place-items: center; font-size: 22px; }
+
+  /* 사장님 자리 (그림은 Canva로 따로) */
+  .boss { border-radius: 50%; background: radial-gradient(circle at 50% 38%, #ffd9b8 0 34%, transparent 35%),
+          linear-gradient(var(--mustard), var(--mustard)) bottom/100% 38% no-repeat, #fff;
+          border: 3px solid var(--brown); position: relative; flex: none; }
+  .boss::before { content: ''; position: absolute; left: 22%; right: 22%; top: -12%; height: 30%;
+                  background: #fff; border: 3px solid var(--brown); border-radius: 40% 40% 10% 10%; }
+  .boss::after { content: '사장님'; position: absolute; bottom: 6%; width: 100%; text-align: center; font-family: 'Jua'; font-size: 13px; }
+
+  /* ---------- D2 계획서 ---------- */
+  .plan { display: grid; grid-template-columns: 170px 1fr 360px; height: calc(720px - 64px - 84px); }
+  .tabs { padding: 16px 0 0 16px; display: flex; flex-direction: column; gap: 6px; }
+  .tab { font-family: 'Jua'; font-size: 20px; padding: 12px 16px; border-radius: 14px 0 0 14px; color: #9a8670; }
+  .tab.on { background: #fff; color: var(--brown); border: 2px solid var(--line); border-right: 0; }
+  .tab .lock { font-size: 14px; }
+  .form { background: #fff; border-top: 2px solid var(--line); border-left: 2px solid var(--line); padding: 22px 26px; overflow: hidden; }
+  .form h3 { font-family: 'Jua'; font-weight: normal; font-size: 26px; margin: 0 0 4px; }
+  .menuRow { display: grid; grid-template-columns: 56px 200px 220px 1fr; align-items: center; gap: 14px;
+             padding: 14px 0; border-bottom: 2px dashed var(--line); }
+  .burger { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; background: var(--cream2); }
+  .name { font-family: 'Jua'; font-size: 22px; }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper b { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--cream2); font-size: 24px; }
+  .stepper .val { font-family: 'Jua'; font-size: 24px; min-width: 96px; text-align: center; background: var(--cream);
+                  border: 2px solid var(--line); border-radius: 10px; padding: 4px 6px; }
+  .hint { font-size: 14px; }
+  .toggle { width: 52px; height: 30px; border-radius: 99px; background: var(--teal); position: relative; }
+  .toggle::after { content: ''; position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+  .tip { margin-top: 14px; background: var(--cream); border-radius: 12px; padding: 10px 14px; font-size: 15px; }
+
+  .timeline { padding: 18px 18px; }
+  .timeline h4 { font-family: 'Jua'; font-weight: normal; font-size: 20px; margin: 0 0 10px; }
+  .hours { display: grid; grid-template-columns: 70px repeat(10, 1fr); font-size: 12px; color: #9a8670; }
+  .lane { display: grid; grid-template-columns: 70px repeat(10, 1fr); align-items: center; height: 40px; margin-top: 6px; }
+  .lane .lbl { font-family: 'Jua'; font-size: 15px; }
+  .bar { height: 26px; border-radius: 8px; color: #fff; font-size: 13px; display: flex; align-items: center; padding-left: 6px; font-family: 'Jua'; }
+  .grid-bg { background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 10 - 1px), var(--line) 0 calc(100% / 10)); }
+  .rushNote { margin-top: 14px; font-size: 14px; background: #fff; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 12px; }
+
+  .bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: #fff; border-top: 3px solid var(--line);
+            display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 28px; }
+  .bottom .left { margin-right: auto; font-size: 15px; }
+
+  /* ---------- D3 수학 ---------- */
+  .dots { display: flex; gap: 10px; align-items: center; }
+  .dot { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); display: grid; place-items: center; font-family: 'Jua'; }
+  .dot.done { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .dot.now { border-color: var(--coral); color: var(--coral); }
+  .math { display: grid; grid-template-columns: 520px 1fr; gap: 22px; padding: 22px 26px; height: calc(720px - 64px - 84px); }
+  .qcard { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .qhead { display: flex; gap: 14px; align-items: center; }
+  .bubble, .qhint, .toast { text-wrap: pretty; }
+  .bubble { background: var(--cream); border-radius: 16px; padding: 14px 16px; font-size: 19px; line-height: 1.6; position: relative; }
+  .mine { border-bottom: 3px solid var(--mustard); font-weight: bold; padding: 0 2px; }
+  .facts { display: grid; grid-template-columns: 1fr; gap: 8px; font-size: 16px; }
+  .facts div { background: var(--cream); border-radius: 10px; padding: 8px 12px; }
+  .answer { padding: 22px 26px; display: flex; flex-direction: column; gap: 18px; }
+  .answer h3 { font-family: 'Jua'; font-weight: normal; margin: 0; font-size: 22px; }
+  .slots { display: flex; align-items: center; gap: 8px; font-family: 'Jua'; font-size: 30px; flex-wrap: wrap;
+           background: var(--cream); border-radius: 16px; padding: 18px; min-height: 92px; }
+  .slot { min-width: 70px; height: 56px; border: 3px dashed var(--coral-soft); border-radius: 12px; display: grid; place-items: center; padding: 0 10px; background: #fff; }
+  .slot.filled { border: 3px solid var(--teal); }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { font-family: 'Jua'; font-size: 26px; min-width: 64px; height: 56px; padding: 0 14px; border-radius: 12px; background: #fff;
+          border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); display: grid; place-items: center; }
+  .chip.picked { background: var(--mustard); border-color: #d9a42f; transform: translateY(-4px); }
+  .chip.used { opacity: .3; }
+  .memo { position: absolute; left: 26px; bottom: 100px; width: 520px; height: 150px; border-radius: 14px;
+          background: repeating-linear-gradient(#ffffffee 0 31px, #cfe7e4 31px 32px); border: 2px solid var(--teal);
+          font-family: 'Jua'; color: #6a8f8b; padding: 8px 14px; font-size: 22px; }
+
+  /* ---------- D4 영업 ---------- */
+  .shopScene { position: absolute; inset: 0; background:
+      repeating-conic-gradient(#e9f3ef 0 25%, #fdfaf3 0 50%) 0 0/60px 60px; }
+  .shopScene .ph { position: absolute; left: 50%; top: 20%; transform: translate(-50%, -50%); text-align: center; font-family: 'Jua'; font-size: 22px; color: #9a8670;
+                   background: #ffffffcc; padding: 14px 22px; border-radius: 14px; }
+  .hud { position: absolute; font-family: 'Jua'; background: #fffdf8f2; border: 3px solid var(--brown); border-radius: 16px; box-shadow: 0 4px 0 #5b463644; }
+  .clock { left: 20px; top: 18px; padding: 8px 18px; display: flex; gap: 14px; align-items: center; font-size: 26px; }
+  .clockbar { width: 220px; height: 12px; border-radius: 99px; background: var(--cream2); overflow: hidden; }
+  .clockbar i { display: block; height: 100%; width: 34%; background: var(--teal); }
+  .sales { right: 20px; top: 18px; padding: 8px 18px; display: flex; gap: 16px; align-items: center; font-size: 26px; }
+  .pause { width: 44px; height: 44px; border-radius: 12px; background: var(--cream2); display: grid; place-items: center; font-size: 20px; }
+  .pop { position: absolute; right: 380px; top: 104px; font-family: 'Jua'; color: #d9a42f; font-size: 22px; }
+  .toasts { position: absolute; right: 20px; top: 110px; display: flex; flex-direction: column; gap: 10px; width: 330px; }
+  .toast { font-family: 'Jua'; font-size: 17px; background: #fff; border-left: 8px solid var(--teal); border-radius: 12px; padding: 10px 14px; box-shadow: 0 3px 0 #5b463622; }
+  .toast.warn { border-color: var(--coral); }
+  .stock { left: 50%; transform: translateX(-50%); bottom: 16px; padding: 10px 18px; display: flex; gap: 26px; font-size: 18px; }
+  .stock .it { display: flex; align-items: center; gap: 10px; }
+  .meter { width: 130px; height: 14px; border-radius: 99px; background: var(--cream2); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--mustard); }
+  .actor { position: absolute; font-family: 'Jua'; font-size: 14px; text-align: center; }
+  .actor .body { width: 46px; height: 60px; border-radius: 20px 20px 12px 12px; margin: 0 auto 2px; border: 3px solid var(--brown); }
+  .me .body { background: linear-gradient(#ffd9b8 0 45%, var(--teal) 45%); }
+  .me::before { content: ''; display: block; width: 34px; height: 12px; margin: 0 auto -3px; background: #F8D74A; border: 3px solid var(--brown); border-radius: 10px 10px 2px 2px; }
+  .next { position: absolute; top: -26px; right: -26px; background: #fff; border: 2px solid var(--brown); border-radius: 10px; padding: 1px 6px; font-size: 13px; }
+  .table { position: absolute; width: 86px; height: 56px; border-radius: 12px; background: #e7c79b; border: 3px solid var(--brown); }
+  .table.dirty::after { content: '!'; position: absolute; top: -30px; left: 30px; width: 26px; height: 26px; border-radius: 50%; background: var(--coral); color: #fff; display: grid; place-items: center; font-family: 'Jua'; }
+  .wait { position: absolute; width: 50px; height: 8px; border-radius: 99px; background: var(--cream2); border: 2px solid var(--brown); overflow: hidden; }
+  .wait i { display: block; height: 100%; background: var(--coral); }
+
+  /* ---------- D5 보고서 ---------- */
+  .report { display: grid; grid-template-columns: 300px 1fr; height: calc(720px - 64px - 84px); }
+  .side { padding: 18px 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; background: var(--cream2); }
+  .side .bubble { background: #fff; font-size: 17px; line-height: 1.5; padding: 10px 14px; }
+  .scroll { padding: 20px 24px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; overflow: hidden; align-content: start; }
+  .sec { padding: 14px 18px; }
+  .sec h4 { font-family: 'Jua'; font-weight: normal; font-size: 19px; margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .receipt { background: #fffdf7; border: 0; border-radius: 4px; box-shadow: 0 3px 12px #5b463622;
+             mask: radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) 0 0/16px 100% repeat-x; padding-bottom: 20px; }
+  .rrow { display: flex; justify-content: space-between; font-size: 16px; padding: 3px 0; }
+  .rrow.minus span:last-child { color: #c9675a; }
+  .rrow.total { border-top: 2px dashed var(--brown); margin-top: 6px; padding-top: 8px; font-family: 'Jua'; font-size: 22px; }
+  .rank { font-family: 'Jua'; font-size: 16px; background: var(--cream); border-radius: 10px; padding: 6px 10px; margin-top: 8px; }
+  .up { color: #d9a42f; } .down { color: var(--coral); }
+  .vs { display: grid; grid-template-columns: 1fr 70px 70px; gap: 4px 10px; font-size: 16px; align-items: center; }
+  .vs .h { font-family: 'Jua'; color: #9a8670; font-size: 14px; }
+  .stamp { display: inline-block; margin-top: 10px; font-family: 'Jua'; color: var(--teal); border: 3px solid var(--teal); border-radius: 10px; padding: 4px 10px; transform: rotate(-4deg); }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 110px; padding: 0 4px; border-bottom: 2px solid var(--brown); }
+  .chart div { flex: 1; background: var(--teal); border-radius: 6px 6px 0 0; position: relative; }
+  .chart div.busy { background: var(--coral); }
+  .xl { display: flex; gap: 6px; font-size: 12px; color: #9a8670; padding: 2px 4px 0; }
+  .xl span { flex: 1; text-align: center; }
+  .q { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 2px dashed var(--line); font-size: 15px; }
+  .q .ok, .q .no { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: 'Jua'; }
+  .q .ok { background: var(--teal); } .q .no { background: var(--coral); }
+  .qhint { grid-column: 1 / 4; font-size: 14px; background: var(--cream); border-radius: 12px; padding: 8px 12px; font-size: 15px; }
+  .mini { display: inline-block; white-space: nowrap; margin-top: 6px; font-family: 'Jua'; font-size: 15px; padding: 6px 12px; border-radius: 10px; background: var(--teal); color: #fff; box-shadow: 0 3px 0 #378a82; }
+  .say { margin: 4px 0; font-size: 16px; white-space: nowrap; }
+
+  /* ---------- T4 전광판 ---------- */
+  .board { background: radial-gradient(circle at 50% -20%, #7a5d47, var(--brown) 60%); color: var(--cream); padding: 26px 50px; }
+  .board h1 { font-family: 'Jua'; font-weight: normal; font-size: 46px; margin: 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .board h1 small { font-size: 22px; color: var(--mustard); }
+  .brow { display: grid; grid-template-columns: 70px 1fr 300px 240px; align-items: center; gap: 18px; height: 56px; margin-top: 4px;
+          padding: 0 22px; border-radius: 14px; background: #ffffff10; font-family: 'Jua'; font-size: 28px; }
+  .brow.top3 { background: #f2c14e2a; }
+  .brow .r { font-size: 32px; color: var(--mustard); }
+  .brow .nm { display: flex; align-items: center; gap: 14px; }
+  .brow .nm .sign { width: 26px; height: 26px; border-radius: 7px; }
+  .brow .prog { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+  .brow .prog .meter { width: 180px; height: 14px; background: #ffffff22; }
+  .brow .money { text-align: right; }
+  .brow .mv { font-size: 18px; margin-left: 8px; }
+  .neg { color: var(--coral-soft); }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#d2">영업 계획서</a><a href="#d3">수학 계획서</a><a href="#d4">영업 화면</a><a href="#d5">사장님의 보고서</a><a href="#t4">전광판</a>
+</nav>
+
+<!-- ================= D2 영업 계획서 ================= -->
+<h2 class="cap" id="d2">D2 · 영업 계획서</h2>
+<div class="frame">
+  <div class="top">
+    <div class="shop"><span class="sign"></span>민트버거 분점 <span class="day">3일차</span></div>
+    <div class="cash"><span><span class="coin"></span>1,580,000원</span><span class="gear">⚙</span></div>
+  </div>
+  <div class="plan">
+    <div class="tabs">
+      <div class="tab on">🍔 메뉴·가격</div>
+      <div class="tab">🥬 재료</div>
+      <div class="tab">🧑‍🍳 사람</div>
+      <div class="tab">📣 광고</div>
+      <div class="tab">🏠 가게</div>
+      <div class="tab">🎯 예상</div>
+    </div>
+    <div class="form">
+      <h3>오늘 팔 메뉴와 가격</h3>
+      <div class="menuRow">
+        <div class="burger">🍔</div>
+        <div><div class="name">기본 버거</div><div class="muted hint">재료 1세트 1,500원</div></div>
+        <div class="stepper"><b>−</b><span class="val">4,000원</span><b>+</b></div>
+        <div class="muted hint">본점 가격 4,000원 <span class="toggle" style="display:inline-block;vertical-align:middle;margin-left:10px"></span></div>
+      </div>
+      <div class="menuRow">
+        <div class="burger">🧀</div>
+        <div><div class="name">치즈 버거 <span class="day" style="font-size:13px">NEW</span></div><div class="muted hint">재료 1세트 1,800원</div></div>
+        <div class="stepper"><b>−</b><span class="val">4,500원</span><b>+</b></div>
+        <div class="muted hint">본점 가격 4,500원 <span class="toggle" style="display:inline-block;vertical-align:middle;margin-left:10px"></span></div>
+      </div>
+      <div class="tip">☔ 오늘 뉴스: <b>하루 종일 폭우</b></div>
+    </div>
+    <div class="timeline">
+      <h4>오늘 시간표</h4>
+      <div class="hours"><span></span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span></div>
+      <div class="lane grid-bg"><span class="lbl">알바 1</span><div class="bar" style="grid-column: 3 / 7; background: var(--coral)">11~15시</div></div>
+      <div class="lane grid-bg"><span class="lbl">알바 2</span><span class="muted" style="grid-column: 2 / 12; padding-left:6px; font-size:22px">＋</span></div>
+      <div class="lane grid-bg"><span class="lbl">광고</span><div class="bar" style="grid-column: 3 / 7; background: var(--mustard); color: var(--brown)">전단지 4시간</div></div>
+      <div class="lane grid-bg"><span class="lbl">재료 추가</span><span class="muted hint" style="grid-column: 2 / 12; padding-left:6px">없음</span></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <span class="btn sub">어제와 같게</span>
+    <span class="btn">제출 →</span>
+  </div>
+</div>
+
+<!-- ================= D3 수학 계획서 ================= -->
+<h2 class="cap" id="d3">D3 · 수학 계획서</h2>
+<div class="frame">
+  <div class="top">
+    <div class="shop"><span class="sign"></span>민트버거 분점 <span class="day">3일차</span> <span style="margin-left:14px" class="jua">수학 계획서</span></div>
+    <div class="dots"><span class="dot done">1</span><span class="dot now">2</span><span class="dot">3</span></div>
+  </div>
+  <div class="math">
+    <div class="card qcard">
+      <div class="qhead"><div class="boss" style="width:86px;height:86px"></div><div class="jua" style="font-size:22px">일차식 · 순이익 식 만들기</div></div>
+      <div class="bubble">
+        기본 버거를 <b>x</b>개 판다고 해 보자.<br>1번에서 매출 식은 <span class="mine">4</span>x였지?<br>
+        지출은 재료비 <span class="mine">1.5</span>x에, 하루 고정비 <span class="mine">260</span>이 더 들어.<br>
+        <b>순이익 = 매출 − 지출</b>을 식으로 만들어 보렴.
+      </div>
+      <div class="facts">
+        <div>고정비 260 (천 원) = 요리사 80 + 임대료 50<br>+ 알바 <span class="mine">40</span> + 광고 <span class="mine">50</span> + 테이블 <span class="mine">40</span></div>
+      </div>
+    </div>
+    <div class="card answer">
+      <div class="slots">
+        <span>순이익 =</span><span class="slot filled">4x</span><span>−</span><span>(</span>
+        <span class="slot filled">1.5x</span><span>+</span><span class="slot">　</span><span>)</span>
+        <span>=</span><span class="slot">　</span>
+      </div>
+      <div class="chips">
+        <span class="chip used">4x</span><span class="chip used">1.5x</span><span class="chip picked">260</span>
+        <span class="chip">2.5x − 260</span><span class="chip">5.5x + 260</span><span class="chip">2.5x + 260</span><span class="chip">170</span>
+      </div>
+    </div>
+  </div>
+  <div class="memo">연습장 ✏️ &nbsp; 4x − 1.5x = 2.5x ...</div>
+  <div class="bottom">
+    <span class="btn sub" style="margin-right:auto">✏️ 연습장</span>
+    <span class="btn sub">← 이전</span>
+    <span class="btn">다음 →</span>
+  </div>
+</div>
+
+<!-- ================= D4 영업 ================= -->
+<h2 class="cap" id="d4">D4 · 영업 화면</h2>
+<div class="frame">
+  <div class="shopScene"><div class="ph">가게 그림 자리</div></div>
+  <div class="table dirty" style="left:300px;top:430px"></div>
+  <div class="table" style="left:430px;top:500px"></div>
+  <div class="actor me" style="left:600px;top:350px"><div class="body"></div>나<span class="next">🧽 다음</span></div>
+  <div class="wait" style="left:190px;top:250px"><i style="width:65%"></i></div>
+  <div class="hud clock"><span>☔ 3일차</span><span>13:20</span><span class="clockbar"><i></i></span></div>
+  <div class="hud sales"><span><span class="coin"></span>오늘 매출 182,500원</span><span class="pause">❚❚</span></div>
+  <div class="pop">+4,500</div>
+  <div class="toasts">
+    <div class="toast">🧑‍🍳 알바가 출근했어요 (11시)</div>
+    <div class="toast">📣 전단지 광고 시작!</div>
+    <div class="toast warn">🍔 주방이 밀려요 — 기다리는 손님 7명</div>
+  </div>
+  <div class="hud stock">
+    <div class="it">🍔 기본 <span class="meter"><i style="width:48%"></i></span> 38개</div>
+    <div class="it">🧀 치즈 <span class="meter"><i style="width:70%"></i></span> 28개</div>
+  </div>
+</div>
+
+<!-- ================= D5 보고서 ================= -->
+<h2 class="cap" id="d5">D5 · 사장님의 보고서</h2>
+<div class="frame">
+  <div class="top">
+    <div class="shop"><span class="sign"></span>민트버거 분점 <span class="day">3일차</span> <span style="margin-left:14px" class="jua">사장님의 보고서</span></div>
+    <div class="cash"><span><span class="coin"></span>1,576,000원</span></div>
+  </div>
+  <div class="report">
+    <div class="side">
+      <div class="boss" style="width:120px;height:120px"></div>
+      <div class="bubble">비 오는 날인데도<br><b>101개</b>를 팔았구나.<br>그런데 <b>24,000원</b> 손해야.<br>왜 그랬을까?</div>
+    </div>
+    <div class="scroll">
+      <div class="sec receipt">
+        <h4>🧾 오늘의 장사</h4>
+        <div class="rrow"><span>매출 (기본 77 · 치즈 24)</span><span>+416,000</span></div>
+        <div class="rrow minus"><span>재료비</span><span>−180,000</span></div>
+        <div class="rrow minus"><span>요리사 · 임대료</span><span>−130,000</span></div>
+        <div class="rrow minus"><span>알바</span><span>−40,000</span></div>
+        <div class="rrow minus"><span>광고 · 테이블</span><span>−90,000</span></div>
+        <div class="rrow total"><span>순이익</span><span class="down">−24,000원</span></div>
+        <div class="rank">3일을 마친 24명 중 <b>15등</b> <span class="down">▼3</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="sec card">
+        <h4>🎯 계획 vs 실제</h4>
+        <div class="vs">
+          <span class="h"></span><span class="h">예상</span><span class="h">실제</span>
+          <span>버거 판매량</span><span>100개</span><span>101개</span>
+          <span>순이익</span><span>−10,000</span><span class="down">−24,000</span>
+        </div>
+        <span class="stamp">예상 보너스 +20,000원</span>
+      </div>
+      <div class="sec card">
+        <h4>⏰ 시간대별 손님</h4>
+        <div class="chart">
+          <div style="height:17%"></div><div class="busy" style="height:58%"></div><div class="busy" style="height:100%"></div><div class="busy" style="height:88%"></div>
+          <div style="height:46%"></div><div style="height:25%"></div><div style="height:33%"></div><div style="height:46%"></div><div class="busy" style="height:71%"></div><div style="height:46%"></div>
+        </div>
+        <div class="xl"><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span></div>
+      </div>
+      </div>
+      <div class="sec card">
+        <h4>✏️ 수학 계획서 돌아보기</h4>
+        <div class="q"><span class="ok">✓</span><span>1. 매출 식</span><span class="muted">4x</span></div>
+        <div class="q"><span class="no">✗</span><span>2. 순이익 식</span><span class="muted">2.5x + 260</span>
+          <div class="qhint">🧑‍🍳 "괄호 앞의 <b>−</b>는<br>괄호 안 <b>모든</b> 항에 붙는단다."<br><span class="mini">다시 풀어 보기</span></div></div>
+        <div class="q"><span class="ok">✓</span><span>3. x = 100 대입</span><span class="muted">−10</span></div>
+      </div>
+      <div class="sec card" style="grid-column: 1 / 4">
+        <h4>💬 사장님 한마디</h4>
+        <div class="say">"점심에 주방이 밀려서 손님 <b>26명</b>이 그냥 돌아갔단다. 만드는 손이 모자랐던 건 아닐까?"</div>
+        <div class="say">"치즈 버거 재료 <b>16개</b>를 버렸구나. 비 오는 날 몇 개면 충분했을까?"</div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom">
+    <span class="btn sub">↺ 다시하기</span>
+    <span class="btn teal">다음 날로 →</span>
+  </div>
+</div>
+
+<!-- ================= T4 전광판 ================= -->
+<h2 class="cap" id="t4">T4 · 전광판</h2>
+<div class="frame board">
+  <h1>🍔 1학년 3반 버거 순위 <small>참여 코드 482 915</small></h1>
+  <div class="brow top3"><span class="r">1</span><span class="nm"><span class="sign" style="background:var(--coral)"></span>노을버거</span><span class="prog"><span class="meter"><i style="width:60%"></i></span>9/15일</span><span class="money">3,412,000원<span class="mv up">▲1</span></span></div>
+  <div class="brow top3"><span class="r">2</span><span class="nm"><span class="sign" style="background:var(--teal)"></span>민트버거</span><span class="prog"><span class="meter"><i style="width:53%"></i></span>8/15일</span><span class="money">3,205,500원<span class="mv down">▼1</span></span></div>
+  <div class="brow top3"><span class="r">3</span><span class="nm"><span class="sign" style="background:var(--mustard)"></span>치즈왕국</span><span class="prog"><span class="meter"><i style="width:60%"></i></span>9/15일</span><span class="money">2,980,000원</span></div>
+  <div class="brow"><span class="r">4</span><span class="nm"><span class="sign" style="background:#8fb8de"></span>빵빵버거</span><span class="prog"><span class="meter"><i style="width:47%"></i></span>7/15일</span><span class="money">2,544,000원<span class="mv up">▲2</span></span></div>
+  <div class="brow"><span class="r">5</span><span class="nm"><span class="sign" style="background:#b9a3d9"></span>17번 가게</span><span class="prog"><span class="meter"><i style="width:53%"></i></span>8/15일</span><span class="money">2,310,000원</span></div>
+  <div class="brow"><span class="r">6</span><span class="nm"><span class="sign" style="background:var(--coral)"></span>달빛패티</span><span class="prog"><span class="meter"><i style="width:40%"></i></span>6/15일</span><span class="money">2,102,500원</span></div>
+  <div class="brow"><span class="r">7</span><span class="nm"><span class="sign" style="background:var(--teal)"></span>바삭바삭</span><span class="prog"><span class="meter"><i style="width:47%"></i></span>7/15일</span><span class="money">1,987,000원<span class="mv down">▼1</span></span></div>
+  <div class="brow"><span class="r">8</span><span class="nm"><span class="sign" style="background:var(--mustard)"></span>버거나라</span><span class="prog"><span class="meter"><i style="width:40%"></i></span>6/15일</span><span class="money">1,760,000원</span></div>
+  <div class="brow"><span class="r">9</span><span class="nm"><span class="sign" style="background:#8fb8de"></span>해피번</span><span class="prog"><span class="meter"><i style="width:33%"></i></span>5/15일</span><span class="money">1,655,000원</span></div>
+  <div class="brow"><span class="r">10</span><span class="nm"><span class="sign" style="background:#b9a3d9"></span>꿀버거</span><span class="prog"><span class="meter"><i style="width:27%"></i></span>4/15일</span><span class="money">1,498,000원</span></div>
+</div>
+</body>
+</html>

@@ -4,7 +4,7 @@
 
 ## 명령
 ```bash
-npm run dev       # 시제품 (http://localhost:5173, 주소에 ?fast 를 붙이면 영업이 10배 빠름 — 개발 중에만)
+npm run dev       # 시제품 (http://localhost:5173). 개발 중에만: ?fast 영업 10배 빠름, ?day=N 그 날 아침으로 바로 가기(기록 덮음) → docs/시험플레이.md
 npm run check     # 타입 검사 + 자기 점검 (엔진 행동 기록 재계산, 수학 문제 정답 채점)
 npm run balance   # 밸런스 시뮬레이션 (약 25초)
 ```

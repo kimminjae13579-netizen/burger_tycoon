@@ -36,7 +36,7 @@ function MathReview({ qs, row, readOnly, onRetry }: { qs: Q[]; row: DayRow; read
   const [open, setOpen] = useState<number | null>(null);
   const [raw, setRaw] = useState<string[]>([]);
   const shown = (q: Q, a: Ans) => q.kind === 'sort' ? '카드 나누기' : q.kind === 'plot' ? '점 찍기' : q.kind === 'stem' ? '줄기와 잎 그림' : q.kind === 'choice' ? (q.options![a[0] ?? -1] ?? '빈칸') : q.kind === 'coef'
-    ? q.parts!.map((p, i) => p + (i < a.length ? (a[i]?.toLocaleString('ko-KR') ?? '□') : '')).join('') : `${a[0]?.toLocaleString('ko-KR') ?? '빈칸'}${q.unit ?? ''}`;
+    ? q.parts!.map((p, i) => p + (i < a.length ? (a[i]?.toLocaleString('ko-KR') ?? '□') : '')).join('') : a[0] == null ? '빈칸' : `${a[0].toLocaleString('ko-KR')}${q.unit ?? ''}`;
   return (
     <div className="sec card">
       <h4>✏️ 수학 계획서 돌아보기</h4>

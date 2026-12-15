@@ -12,6 +12,7 @@ import { lastPlan, load, newSave, pastResults, store, todayRow } from './save.ts
 import type { Ans, DayRow, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
+import { jumpSave } from './dev.ts';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
 import './style.css';
 
@@ -144,8 +145,19 @@ const Confirm = ({ text, ok, onOk, onCancel }: { text: string; ok: string; onOk:
 
 type Screen = 'main' | 'morning' | 'math' | 'planTalk' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number };
 
+// 개발용 ?day=N (1~16, 16 = 15일을 마친 끝 화면): 그 날 아침으로 바로 가기. 한 번 적용하고 주소에서 지워 새로고침해도 다시 덮지 않는다
+const jumpDay = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('day')) : 0;
+function startSave() {
+  const s = load();
+  if (!(jumpDay >= 1 && jumpDay <= DAYS + 1)) return s;
+  const j = jumpSave(jumpDay, s?.student.shop_name, s?.student.sign_color);
+  store(j);
+  history.replaceState(null, '', location.pathname + location.search.replace(/([?&])day=\d+&?/, '$1').replace(/[?&]$/, ''));
+  return j;
+}
+
 function App() {
-  const [save, setSave] = useState<Save | null>(load);
+  const [save, setSave] = useState<Save | null>(startSave);
   const [screen, setScreen] = useState<Screen>('main');
   const [askRetry, setAskRetry] = useState(false);
   const scale = useScale();

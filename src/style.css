@@ -266,3 +266,20 @@ input.val::-webkit-inner-spin-button { display: none; }
 .coach .bubble { flex: 1; font-size: 18px; border: 0; padding: 4px 6px; background: none; }
 .bubble.think { border: 3px dashed var(--teal); }
 .bubble.think::before { content: '🤔 '; }
+
+/* 수학: 점 찍기 */
+.plot { background: #fff; border: 2px solid var(--line); border-radius: 12px; cursor: crosshair; font-size: 13px; }
+.plot .gl { stroke: var(--line); }
+.plot .ax { stroke: var(--brown); stroke-width: 2; }
+.plot text { fill: var(--brown); }
+.plot .lbl { font-family: 'Jua'; font-size: 14px; }
+.plot .pt { fill: var(--coral); stroke: var(--brown); stroke-width: 2; }
+
+/* 그림 모음 (?design) */
+.sheet { position: fixed; inset: 0; overflow: auto; padding: 24px 40px 60px; }
+.sheet h1 { font-weight: normal; margin: 0 0 4px; }
+.sheet h2 { font-weight: normal; margin: 28px 0 12px; }
+.sheetGrid { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.sheetCard { background: #fffaf0; border: 2px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 460px; text-align: center; }
+.sheetArt { position: relative; display: grid; place-items: center; background: #f1d3a1; border-radius: 10px; overflow: hidden; }
+.sheetArt .none { color: #b09a80; font-size: 14px; }

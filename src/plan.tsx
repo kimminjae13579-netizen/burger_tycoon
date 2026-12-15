@@ -8,8 +8,8 @@ import type { Plan, Shift } from './engine/day.ts';
 
 export const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 const CLOSE = OPEN_HOUR + HOURS;
-const ICON: Record<ItemId, string> = {
-  basic: '🍔', cheese: '🧀', chicken: '🍗', bulgogi: '🥩', shrimp: '🦐', premium: '👑', soda: '🥤', fries: '🍟', icecream: '🍦',
+export const ICON: Record<ItemId, string> = {
+  basic: '🍔', cheese: '🧀', chicken: '🍗', bulgogi: '🥩', shrimp: '🦐', premium: '👑', soda: '🥤', cider: '🫧', fries: '🍟', icecream: '🍦',
 };
 export const itemName = (it: ItemId) => (it in MENUS ? MENUS[it as keyof typeof MENUS].name : SIDES[it as keyof typeof SIDES].name);
 const unlockOf = (it: ItemId) => (it in MENUS ? MENUS[it as keyof typeof MENUS].unlock : SIDES[it as keyof typeof SIDES].unlock);
@@ -156,7 +156,7 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [] }:
             <div className="menuRow">
               <div className="icon">🪑</div>
               <div><div className="name">테이블 <New show={day === TABLES.unlock} /></div><div className="muted small">1개 {won(TABLES.price)} · 지금 {tables}개</div></div>
-              <Stepper value={Math.max(tables, plan.tables)} step={1} min={tables} max={Math.max(tables, owned.includes('interior') ? TABLES.maxInterior : TABLES.max)} set={(v) => up((p) => { p.tables = v; })} />
+              <Stepper value={Math.max(tables, plan.tables)} step={1} min={tables} max={Math.max(tables, TABLES.max)} set={(v) => up((p) => { p.tables = v; })} />
               <div className="muted small right">{plan.tables > tables ? won((plan.tables - tables) * TABLES.price) : ''}</div>
             </div>
             {upgrades.map((u) => (

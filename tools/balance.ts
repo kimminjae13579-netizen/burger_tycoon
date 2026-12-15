@@ -1,6 +1,6 @@
 // 밸런스 시뮬레이션: 여러 전략으로 15일을 자동 플레이해 한 전략만 이기지 않는지 본다 (docs/공식.md 12번).
 // 실행: node tools/balance.ts
-import { ADS, DAYS, MENUS, NEWS, SIDES, START_CASH, TABLES, UPGRADES } from '../src/engine/config.ts';
+import { ADS, ALBA, COOK, DAYS, MENUS, NEWS, SIDES, START_CASH, TABLES, UPGRADES } from '../src/engine/config.ts';
 import type { AdId, ItemId, MenuId, UpgradeId } from '../src/engine/config.ts';
 import { basePrice, priceFactor, simulateDay, unlockedMenus, unlockedSides } from '../src/engine/day.ts';
 import type { DayResult, Plan, Shift, ShopState, Skill } from '../src/engine/day.ts';
@@ -10,10 +10,10 @@ const round500 = (x: number) => Math.max(500, Math.round(x / 500) * 500);
 const items = (day: number): ItemId[] => [...unlockedMenus(day), ...unlockedSides(day)];
 const unlockedAds = (day: number) => (Object.keys(ADS) as AdId[]).filter((a) => ADS[a].unlock <= day);
 const unlockedUpgrades = (s: ShopState) => (Object.keys(UPGRADES) as UpgradeId[]).filter((u) => UPGRADES[u].unlock <= s.day && !s.owned.includes(u));
-const maxTables = (s: ShopState) => (s.owned.includes('interior') ? TABLES.maxInterior : TABLES.max);
+const maxTables = (_s: ShopState) => TABLES.max;
 
 // ---------- 규칙형 전략 (학생이 어림으로 정하는 계획) ----------
-type Rule = { mult: number; qtyF: number; albas: number; staff: number; tables: number | 'max'; ad?: 'max'; machine?: boolean; buy: 'all' | 'none' | UpgradeId[] };
+type Rule = { mult: number; qtyF: number; albas: number; staff: number; tables: number | 'max'; ad?: 'max'; buy: 'all' | 'none' | UpgradeId[] };
 
 // 재료 수: 어제 판 메뉴는 어제 판매량 기준(다 팔렸으면 20% 더), 새 메뉴는 손님 수 어림.
 function rulePlan(s: ShopState, o: Rule, prev?: DayResult): Plan {
@@ -42,7 +42,6 @@ function rulePlan(s: ShopState, o: Rule, prev?: DayResult): Plan {
   return {
     prices, qty, ads, buy,
     albas: Array(o.albas).fill(FULL), staff: Array(o.staff).fill(FULL),
-    machine: o.machine ? FULL : undefined,
     tables: o.tables === 'max' ? maxTables(s) : o.tables,
     group: !!news.group,
     predict: burgers,
@@ -71,10 +70,9 @@ function variants(s: ShopState, p: Plan): Plan[] {
     for (const d of steps) out.push({ ...p, prices: { ...p.prices, [it]: round500(base + d) } });
   }
   const shiftSets: Shift[][] = [[], [FULL], [FULL, FULL], [{ from: 11, to: 14 }], [{ from: 17, to: 20 }], [{ from: 11, to: 14 }, { from: 17, to: 20 }]];
-  if (s.day >= 2) for (const a of shiftSets) out.push({ ...p, albas: a });
-  if (s.day >= 5) for (const a of shiftSets) out.push({ ...p, staff: a });
+  if (s.day >= ALBA.unlock) for (const a of shiftSets) out.push({ ...p, albas: a });
+  if (s.day >= COOK.staffUnlock) for (const a of shiftSets) out.push({ ...p, staff: a });
   if (s.day >= TABLES.unlock) for (let t = s.tables ?? TABLES.start; t <= maxTables(s); t++) out.push({ ...p, tables: t });
-  if (s.day >= 12) for (const m of [undefined, FULL, { from: 11, to: 14 }, { from: 17, to: 20 }, { from: 11, to: 20 }]) out.push({ ...p, machine: m });
   out.push({ ...p, ads: [] });
   for (const a of unlockedAds(s.day)) for (const at of [10, 12, 14, 16, 17]) out.push({ ...p, ads: [{ type: a, at }] });
   if (NEWS[s.day].group) { out.push({ ...p, group: true }); out.push({ ...p, group: false }); }
@@ -84,7 +82,7 @@ function variants(s: ShopState, p: Plan): Plan[] {
 function optimize(s: ShopState, skill: Skill, buy: UpgradeId[]): Eval {
   const start: Plan = {
     prices: Object.fromEntries(items(s.day).map((i) => [i, round500(basePrice(i, [...s.owned, ...buy]))])),
-    qty: {}, albas: s.day >= 2 ? [FULL] : [], staff: [], ads: [], buy, tables: 8, group: true, predict: 0,
+    qty: {}, albas: s.day >= ALBA.unlock ? [FULL] : [], staff: [], ads: [], buy, tables: 8, group: true, predict: 0,
   };
   const st = { ...s, owned: s.owned };
   let best = evalPlan(st, start, skill);
@@ -134,15 +132,14 @@ function middlePlan(s: ShopState, _k: Skill, prev?: DayResult, pp?: Plan): Plan 
   }
   if (news.group) qty.basic = (qty.basic ?? 0) + news.group.qty;
   let staffN = pp?.staff.length ?? 0;
-  if (s.day >= 5 && prev) staffN = prev.lost.capacity > 10 ? Math.min(2, staffN + 1) : prev.lost.capacity === 0 ? Math.max(0, staffN - 1) : staffN;
+  if (s.day >= COOK.staffUnlock && prev) staffN = prev.lost.capacity > 10 ? Math.min(2, staffN + 1) : prev.lost.capacity === 0 ? Math.max(0, staffN - 1) : staffN;
   let tables = pp?.tables ?? 8;
   if (prev) tables = prev.lost.seat > 3 ? tables + 2 : prev.lost.seat === 0 ? Math.max(6, tables - 1) : tables;
   const buy = unlockedUpgrades(s).filter((u) => s.cash >= UPGRADES[u].cost + 500_000).slice(0, 1); // 여유 있을 때 하나씩
   const ads = unlockedAds(s.day).includes('online') && prev && prev.lost.capacity < 5 ? [{ type: 'online' as AdId, at: 14 }] : [];
   return {
     prices, qty, ads, buy,
-    albas: s.day >= 2 ? [FULL] : [], staff: Array(staffN).fill(FULL),
-    machine: s.day >= 12 && prev && prev.lost.capacity > 10 ? { from: 11, to: 20 } : undefined,
+    albas: s.day >= ALBA.unlock ? [FULL] : [], staff: Array(staffN).fill(FULL),
     tables: Math.min(maxTables(s), tables), group: !!news.group, predict: Math.round(burgers * 0.9),
   };
 }
@@ -175,7 +172,6 @@ const STRATEGIES: Strategy[] = [
   { name: '광고 몰빵', plan: (s, _k, p) => rulePlan(s, { mult: 1, qtyF: 1.3, albas: 1, staff: 1, tables: 10, ad: 'max', buy: 'none' }, p) },
   { name: '업그레이드 몰빵', plan: (s, _k, p) => rulePlan(s, { mult: 1, qtyF: 1, albas: 1, staff: 1, tables: 'max', buy: 'all' }, p) },
   { name: '절약', plan: (s, _k, p) => rulePlan(s, { mult: 1.1, qtyF: 0.9, albas: 0, staff: 0, tables: 6, buy: 'none' }, p) },
-  { name: '기계 항상', plan: (s, _k, p) => rulePlan(s, { mult: 1, qtyF: 1.1, albas: 1, staff: 0, tables: 10, machine: true, buy: ['tools'] }, p) },
 ];
 const SKILLS: Skill[] = ['busy', 'normal', 'idle'];
 const SKILL_NAME: Record<Skill, string> = { busy: '열심', normal: '보통', idle: '가만히' };
@@ -195,7 +191,7 @@ function play(st: Strategy, skill: Skill, startCash: number): Run {
     prevPlan = plan;
     const r = simulateDay(s, plan, skill);
     prev = r;
-    log.push(`${d}일 기본${plan.prices.basic} 알바${plan.albas.length} 직원${plan.staff.length} 테이블${plan.tables} 광고${plan.ads.map((a) => a.type + a.at).join('') || '-'} 기계${plan.machine ? plan.machine.from + '-' + plan.machine.to : '-'} 판매${r.burgersSold} 놓침${r.lost.capacity}/${r.lost.seat}/${r.lost.ingredient}`);
+    log.push(`${d}일 기본${plan.prices.basic} 알바${plan.albas.length} 직원${plan.staff.length} 테이블${plan.tables} 광고${plan.ads.map((a) => a.type + a.at).join('') || '-'} 판매${r.burgersSold} 놓침${r.lost.capacity}/${r.lost.seat}/${r.lost.ingredient}`);
     for (const u of r.owned) if (!s.owned.includes(u)) bought.push(`${UPGRADES[u].name} ${d}일`);
     s = { day: d, cash: s.cash + r.profit + r.bonus, owned: r.owned, tables: r.tables };
     min = Math.min(min, s.cash);

@@ -2,9 +2,9 @@
 // 조작: WASD(또는 화살표)로 걷기, Space로 가까운 일 하기 (주문 받기·버거 들기·치우기·가져다주기·재료 주문), Esc로 멈춤.
 // shortcut: 캐릭터·가구는 CSS 도형으로 그린다. 9-6에서 그림으로 바꾼다.
 import { useEffect, useRef, useState } from 'react';
-import { ADS, COOK, HOURS, MENUS, OPEN_HOUR, PLAY_SECONDS, RESTOCK, TABLES, WAIT_QUEUE_MIN } from './engine/config.ts';
+import { ADS, COOK, DRINKS, HOURS, MENUS, SIDES, OPEN_HOUR, PLAY_SECONDS, RESTOCK, TABLES, WAIT_QUEUE_MIN } from './engine/config.ts';
 import type { ItemId, MenuId } from './engine/config.ts';
-import { orderable, runDay, unitCost } from './engine/day.ts';
+import { isDrink, orderable, runDay, unitCost } from './engine/day.ts';
 import type { Action, DayResult, Live, Plan, ShopState } from './engine/day.ts';
 import { itemName, won } from './plan.tsx';
 
@@ -33,7 +33,7 @@ const SHIRT = ['#8fb8de', '#b9a3d9', '#9ccf8f', '#f2a65a', '#e7838f', '#7fc8c0']
 const pick = <T,>(a: T[], n: number) => a[Math.abs(n) % a.length];
 const clock = (t: number) => `${OPEN_HOUR + Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
-function Chibi({ n, shirt, hair, hat, small }: { n: number; shirt?: string; hair?: string; hat?: 'cap' | 'chef'; small?: boolean }) {
+export function Chibi({ n, shirt, hair, hat, small }: { n: number; shirt?: string; hair?: string; hat?: 'cap' | 'chef'; small?: boolean }) {
   return (
     <div className={'chibi' + (small ? ' small' : '')} style={{ '--skin': pick(SKIN, n), '--hair': hair ?? pick(HAIR, n * 3 + 1), '--shirt': shirt ?? pick(SHIRT, n * 7 + 2) } as React.CSSProperties}>
       <div className="cbody" /><div className="chead" /><div className={hat ? `hat ${hat}` : 'hair'} />
@@ -51,7 +51,7 @@ const TUTORIAL = [
   '주방 창구에 버거가 나오면 Space로 들고, 기다리는 손님 자리에서 Space로 가져다줘.',
   '재료가 모자라면 📦에서 Space로 더 주문해. 값은 1.2배고, 30분 뒤에 와. 이제 해 보자!',
 ];
-const ICON: Partial<Record<ItemId, string>> = { soda: '🥤', basic: '🍔', cheese: '🧀', chicken: '🍗', bulgogi: '🥩', shrimp: '🦐', premium: '👑' };
+const ICON: Partial<Record<ItemId, string>> = { soda: '🥤', cider: '🫧', basic: '🍔', cheese: '🧀', chicken: '🍗', bulgogi: '🥩', shrimp: '🦐', premium: '👑' };
 
 type Props = { state: ShopState; plan: Plan; tutorial: boolean; onFinish: (r: DayResult, log: Action[]) => void };
 
@@ -145,7 +145,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
       plan.ads.forEach((a) => { if (a.at === hour) say(`${ADS[a.type].name} 광고 시작!`); });
     }
     for (const [it, n] of Object.entries(L.ing)) {
-      if ((it in MENUS || it === 'soda') && n === 0 && !soldOut.current.has(it)) { soldOut.current.add(it); say(`${itemName(it as ItemId)} 재료가 떨어졌어요`); }
+      if ((it in MENUS || isDrink(it as ItemId)) && n === 0 && !soldOut.current.has(it)) { soldOut.current.add(it); say(`${itemName(it as ItemId)} 재료가 떨어졌어요`); }
     }
     if (L.left > 0) say('손님이 기다리다 떠났어요', true);
   }
@@ -254,10 +254,9 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
   const seats = L?.seats ?? Array.from({ length: Math.max(state.tables ?? TABLES.start, state.day >= TABLES.unlock ? plan.tables : 0) }, () => ({ state: 'clean' as const, seatedAt: 0, until: 0, byPlayer: false }));
   const onPass = seats.filter((s, i) => s.state === 'ready' && i !== m.carry).length;
   const menus = (Object.keys(plan.prices) as MenuId[]).filter((x) => x in MENUS && MENUS[x].unlock <= state.day);
-  const stock: ItemId[] = plan.prices.soda != null ? [...menus, 'soda'] : menus;
+  const stock: ItemId[] = [...menus, ...DRINKS.filter((d) => plan.prices[d] != null && SIDES[d].unlock <= state.day)];
   const hour = OPEN_HOUR + Math.floor(t / 60);
   const cooks = 1 + (state.day >= COOK.staffUnlock ? plan.staff.filter((s) => s.from <= hour && hour < s.to).length : 0);
-  const machineOn = state.day >= COOK.machineUnlock && plan.machine && plan.machine.from <= hour && hour < plan.machine.to;
   const queue = (L?.queue ?? []).filter((c) => c.seat == null); // 주문하고 앉은 손님은 자리에서 그림
   const allSold = !!L && pendingAt.current <= t && menus.every((x) => (L.ing[x] ?? 0) === 0);
 
@@ -266,7 +265,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
       <div className="wall"><div className="awning" /></div>
       <div className="kitchen" style={{ left: KITCHEN.x, top: KITCHEN.y, width: KITCHEN.w, height: KITCHEN.h }}>
         <div className="grill" />
-        <div className="cooks">{Array.from({ length: cooks }, (_, i) => <Chibi key={i} n={i + 40} hat="chef" shirt="#fff" small />)}{machineOn && <span className="robot">🤖</span>}</div>
+        <div className="cooks">{Array.from({ length: cooks }, (_, i) => <Chibi key={i} n={i + 40} hat="chef" shirt="#fff" small />)}</div>
       </div>
       <div className={'pass' + (onPass && m.carry == null ? ' ready' : '')} style={{ left: PASS.x, top: PASS.y, width: PASS.w, height: PASS.h }}>
         {'🍔'.repeat(Math.min(onPass, 4))}{onPass > 4 ? `+${onPass - 4}` : ''}
@@ -277,7 +276,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
 
       {queue.slice(0, 18).map((c, i) => (
         <div key={i} className="spot" style={{ left: 66 + (i % 6) * 48, top: 335 + Math.floor(i / 6) * 74 }}>
-          {!c.ordered && i < 6 && <span className="ask">{ICON[c.menu]}{c.set ? '🥤' : ''}</span>}
+          {!c.ordered && i < 6 && <span className="ask">{ICON[c.menu]}{c.drink ? ICON[c.drink] : ''}</span>}
           <Chibi n={c.arrive * 7 + i} small />
           <span className="wait"><i style={{ width: `${Math.min(100, ((t - c.arrive) / WAIT_QUEUE_MIN) * 100)}%` }} /></span>
         </div>

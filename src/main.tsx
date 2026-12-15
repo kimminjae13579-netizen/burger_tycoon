@@ -9,6 +9,7 @@ import { firstPlan, PlanSheet, won } from './plan.tsx';
 import { gradeAll, PastReports, Report } from './report.tsx';
 import { lastPlan, load, newSave, pastResults, store, todayRow } from './save.ts';
 import type { Ans, DayRow, Save } from './save.ts';
+import { Sheet } from './sheet.tsx';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
 import './style.css';
 
@@ -21,7 +22,6 @@ const unlocksOn = (d: number) => [
   ...(ALBA.unlock === d ? ['알바'] : []),
   ...(COOK.staffUnlock === d ? ['일반 직원'] : []),
   ...Object.values(UPGRADES).filter((u) => u.unlock === d).map((u) => u.name),
-  ...(COOK.machineUnlock === d ? ['자동 조리 기계'] : []),
   ...(TABLES.unlock === d ? ['테이블 사기'] : []),
 ];
 
@@ -232,4 +232,6 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+// 개발용 그림 모음: 주소에 ?design
+const design = import.meta.env.DEV && location.search.includes('design');
+createRoot(document.getElementById('root')!).render(design ? <Sheet /> : <App />);

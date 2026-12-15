@@ -1,6 +1,6 @@
 // 하루 영업 계산. 같은 입력이면 항상 같은 결과 (무작위 없음). 게임 속 1분 단위로 진행한다.
 import {
-  ADS, ALBA, BOX_BASE_PLUS, BULK, COOK, DELIVER_MIN, EAT_IN, EAT_MIN, HOURS, HOUR_SHARE, INTERIOR_SHOP_MULT,
+  ADS, ALBA, BOX_BASE_PLUS, BULK, COOK, DELIVER_MIN, EAT_IN, EAT_MIN, DRINKS, HOURS, HOUR_SHARE,
   MENUS, NEWS, OPEN_HOUR, ORDER, PLAYER_ACTION_MIN, PLAYER_ORDER_MIN, PLAYER_CLEAN_MIN, PREDICT_BONUS, PRICE_FACTOR_MAX, PRICE_K, RENT, RESTOCK, ORDER_MIX,
   SEAT_LOSS_CAP, SIDES, TABLES, UPGRADES, WAIT_QUEUE_MIN, WAIT_SEAT_MIN,
 } from './config.ts';
@@ -15,7 +15,6 @@ export type Plan = {
   staff: Shift[];
   ads: { type: AdId; at: number }[];
   buy: UpgradeId[];
-  machine?: Shift;
   tables: number; // 오늘 쓸 테이블 수 (가진 것보다 많으면 그만큼 산다)
   group?: boolean;
   predict: number; // 예상 버거 판매량
@@ -38,7 +37,7 @@ export type DayResult = {
   waste: Partial<Record<ItemId, number>>;
   groupDone: boolean;
   revenue: number;
-  cost: { ingredient: number; fixed: number; labor: number; ads: number; machine: number; tables: number; upgrades: number };
+  cost: { ingredient: number; fixed: number; labor: number; ads: number; fee: number; tables: number; upgrades: number };
   profit: number;
   bonus: number;
   hourlyArrivals: number[];
@@ -81,7 +80,7 @@ const ownedAfter = (state: ShopState, plan: Plan) =>
 const tablesOf = (state: ShopState, plan: Plan, owned: UpgradeId[]) => {
   const have = state.tables ?? TABLES.start;
   if (state.day < TABLES.unlock) return have;
-  return Math.max(have, Math.min(owned.includes('interior') ? TABLES.maxInterior : TABLES.max, Math.floor(plan.tables)));
+  return Math.max(have, Math.min(TABLES.max, Math.floor(plan.tables)));
 };
 
 // 지출은 모두 계획서로 정해진다 (판매량과 무관). 엔진과 수학 계획서가 같이 쓴다.
@@ -96,21 +95,21 @@ export function planCost(state: ShopState, plan: Plan): DayResult['cost'] {
   const wage = news.wage ?? 1;
   const albas = day >= ALBA.unlock ? plan.albas.slice(0, ALBA.max) : [];
   const staff = day >= COOK.staffUnlock ? plan.staff.slice(0, COOK.staffMax) : [];
-  const machine = day >= COOK.machineUnlock ? plan.machine : undefined;
   const owned = ownedAfter(state, plan);
   return {
     ingredient: Math.round(ingredient),
     fixed: COOK.baseWage + RENT,
     labor: Math.round(albas.reduce((s, a) => s + hoursOf(a) * ALBA.wage * wage, 0) + staff.reduce((s, a) => s + hoursOf(a) * COOK.staffWage * wage, 0)),
     ads: plan.ads.filter((a) => ADS[a.type].unlock <= day).reduce((s, a) => s + (a.type === 'flyer' && news.flyerCost ? news.flyerCost : ADS[a.type].cost), 0),
-    machine: Math.round(machine ? hoursOf(machine) * COOK.machineCost * (news.machineCost ?? 1) : 0),
+    fee: news.fee && plan.prices[news.fee.menu] != null && MENUS[news.fee.menu].unlock <= day ? news.fee.cost : 0,
     tables: (tablesOf(state, plan, owned) - (state.tables ?? TABLES.start)) * TABLES.price,
     upgrades: owned.filter((u) => !state.owned.includes(u)).reduce((s, u) => s + UPGRADES[u].cost, 0),
   };
 }
 
-// menu 'soda' = 콜라만 사는 손님 (조리·자리 없이 주문 받으면 바로 받아 감), set = 버거 + 콜라 세트
-export type Customer = { menu: MenuId | 'soda'; set: boolean; arrive: number; eatIn: boolean; ordered: boolean; seat?: number };
+// menu가 음료 = 음료만 사는 손님 (조리·자리 없이 주문 받으면 바로 받아 감), drink = 세트(버거 + 음료)의 음료
+export const isDrink = (it: ItemId) => DRINKS.includes(it as SideId);
+export type Customer = { menu: MenuId | SideId; drink?: SideId; arrive: number; eatIn: boolean; ordered: boolean; seat?: number };
 // 매장 손님 자리: 주문하면 앉아서 기다림(wait) → 버거가 나옴(ready) → 받아서 먹음(eating) → 떠나면 더러움(dirty) → 치움(cleaning)
 export type Seat = { state: 'clean' | 'wait' | 'ready' | 'eating' | 'dirty' | 'cleaning'; until: number; seatedAt: number; byPlayer: boolean };
 // 지금 주문을 받을 수 있는 첫 손님: 포장 손님, 또는 빈자리가 있는 매장 손님
@@ -140,8 +139,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   const news = NEWS[day] ?? { title: '', talk: '' };
   const owned = ownedAfter(state, plan);
   const k = news.priceK ?? PRICE_K;
-  const shopMult = owned.includes('interior') ? INTERIOR_SHOP_MULT : 1;
-  const crowdMult = (news.crowd ?? 1) * shopMult;
+  const crowdMult = news.crowd ?? 1;
   const menus = unlockedMenus(day).filter((m) => plan.prices[m] != null);
   const sides = unlockedSides(day).filter((s) => plan.prices[s] != null);
   const cap = news.ingredientCap ?? Infinity;
@@ -174,15 +172,18 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   const seatLossCap = Math.floor(expectedTotal * SEAT_LOSS_CAP);
 
   const tables = tablesOf(state, plan, owned);
-  // 콜라: 세트로 사는 비율과 콜라만 사는 손님 (콜라 값·더위 뉴스에 따라)
-  const pfCola = sides.includes('soda') ? priceFactor(plan.prices.soda!, SIDES.soda.base, k) * (news.sideRate?.soda ?? 1) : 0;
-  const setShare = Math.min(1, ORDER_MIX.setShare * Math.min(1, pfCola));
-  let accSet = 0, accCola = 0, restockCost = 0, sets = 0;
+  // 음료: 세트로 사는 비율과 음료만 사는 손님 (음료 값·더위 뉴스에 따라). 음료가 둘이면 반씩
+  const drinks = DRINKS.filter((d) => sides.includes(d));
+  const pfD: Partial<Record<SideId, number>> = {};
+  for (const d of drinks) pfD[d] = priceFactor(plan.prices[d]!, SIDES[d].base, k) * (news.sideRate?.[d] ?? 1);
+  const pfAvg = drinks.length ? drinks.reduce((s, d) => s + pfD[d]!, 0) / drinks.length : 0;
+  const setShare = Math.min(1, ORDER_MIX.setShare * Math.min(1, pfAvg));
+  const accD: Partial<Record<SideId, number>> = {};
+  let accSet = 0, setNo = 0, restockCost = 0, sets = 0;
   const pending: { at: number; qty: Partial<Record<ItemId, number>> }[] = [];
   const seats: Seat[] = Array.from({ length: tables }, () => ({ state: 'clean' as const, until: 0, seatedAt: 0, byPlayer: false }));
   const albas: Worker[] = day >= ALBA.unlock ? plan.albas.slice(0, ALBA.max).map((s) => ({ shift: s, freeAt: 0 })) : [];
   const staff = day >= COOK.staffUnlock ? plan.staff.slice(0, COOK.staffMax) : [];
-  const machine = day >= COOK.machineUnlock ? plan.machine : undefined;
   const eatInRate = news.eatIn ?? EAT_IN;
 
   let playerFreeAt = 0;
@@ -274,7 +275,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     }
 
     // 조리 능력 (분당)
-    let rate = COOK.baseRate + staff.filter((s) => on(s, hour)).length * COOK.staffRate + (on(machine, hour) ? COOK.machineRate : 0);
+    let rate = COOK.baseRate + staff.filter((s) => on(s, hour)).length * COOK.staffRate;
     if (owned.includes('tools')) rate *= COOK.toolMult;
     budget = Math.min(budget + rate / 60, 1 + rate / 60);
 
@@ -288,17 +289,16 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         const eatIn = accEat >= 1;
         if (eatIn) accEat -= 1;
         accSet += setShare;
-        const set = accSet >= 1;
-        if (set) accSet -= 1;
-        queue.push({ menu: m, set, arrive: t, eatIn, ordered: false });
+        const drink = accSet >= 1 ? drinks[setNo++ % drinks.length] : undefined;
+        if (drink) accSet -= 1;
+        queue.push({ menu: m, drink, arrive: t, eatIn, ordered: false });
         arrived++;
         hourlyArrivals[h]++;
       }
     }
-    accCola += (ORDER_MIX.colaCrowd * pfCola * crowdMult * shareAt(h)) / 60;
-    while (accCola >= 1) {
-      accCola -= 1;
-      queue.push({ menu: 'soda', set: false, arrive: t, eatIn: false, ordered: false });
+    for (const d of drinks) {
+      accD[d] = (accD[d] ?? 0) + (ORDER_MIX.drinkCrowd / drinks.length * pfD[d]! * crowdMult * shareAt(h)) / 60;
+      while (accD[d]! >= 1) { accD[d]! -= 1; queue.push({ menu: d, arrive: t, eatIn: false, ordered: false }); }
     }
 
     // 알바·요리사는 지금 만들어 줄 수 있는 손님(포장, 또는 빈자리가 있는 매장 손님)의 주문을 받는다 (아래 줄 처리에서)
@@ -332,7 +332,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         }
       }
       if (!c.ordered) {
-        if (c.menu === 'soda') takeOrder(c, t); // 콜라만 사는 손님은 계산대에서 바로 따라 줌 (주문 받는 시간을 안 씀)
+        if (isDrink(c.menu)) takeOrder(c, t); // 음료만 사는 손님은 계산대에서 바로 따라 줌 (주문 받는 시간을 안 씀)
         else if (orderBudget < 1) continue;
         else { orderBudget--; takeOrder(c, t); }
       }
@@ -342,11 +342,12 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         sold[it] = (sold[it] ?? 0) + 1;
         revenue += price;
       };
-      if (c.menu === 'soda') { sell('soda', plan.prices.soda!); live.sales.push({ menu: 'soda', seat: -1 }); drop(); continue; }
+      if (isDrink(c.menu)) { sell(c.menu, plan.prices[c.menu]!); live.sales.push({ menu: c.menu, seat: -1 }); drop(); continue; }
       if (budget < 1) continue;
       budget--;
       sell(c.menu, plan.prices[c.menu]!);
-      if (c.set && (ing.soda ?? 0) > 0) { sell('soda', plan.prices.soda! - ORDER_MIX.setDiscount); sets++; } // 콜라가 떨어지면 버거만
+      const d = c.drink && [c.drink, ...drinks].find((x) => (ing[x] ?? 0) > 0); // 고른 음료가 떨어지면 다른 음료, 다 떨어지면 버거만
+      if (d) { sell(d, plan.prices[d]! - ORDER_MIX.setDiscount); sets++; }
       hourlySold[h]++;
       live.sales.push({ menu: c.menu, seat: c.seat ?? -1 });
       if (c.seat != null) {
@@ -363,7 +364,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   lost.capacity += queue.length; // 문 닫을 때 줄에 남은 손님
 
   const burgersSold = menus.reduce((n, m) => n + (sold[m] ?? 0), 0);
-  for (const s of sides.filter((x) => x !== 'soda')) {
+  for (const s of sides.filter((x) => !isDrink(x))) {
     const want = Math.floor(burgersSold * SIDES[s].rate * (news.sideRate?.[s] ?? 1) * priceFactor(plan.prices[s]!, SIDES[s].base, k));
     const n = Math.min(want, ing[s] ?? 0);
     sold[s] = n;

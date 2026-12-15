@@ -27,6 +27,7 @@ export function AnswerInput({ q, raw, set }: { q: Q; raw: string[]; set: (r: str
       <span key={i} className="row">{p}{i < q.parts!.length - 1 && <input className="ans short" inputMode="decimal" value={raw[i] ?? ''} onChange={(e) => put(i, e.target.value)} />}</span>
     ))}</div>;
   }
+  if (q.kind === 'plot') return <Plot q={q} raw={raw} put={put} />;
   const cards = q.cards!;
   const box = (sign: string, label: string) => (
     <div className="sortBox" onClick={() => { if (pick != null) { put(pick, sign); setPick(null); } }}>
@@ -43,6 +44,32 @@ export function AnswerInput({ q, raw, set }: { q: Q; raw: string[]; set: (r: str
     <div className="row sortRow">{box('1', '+')}{box('-1', '−')}</div>
   </>;
 }
+// 좌표평면에 점 찍기: 누른 곳에서 가장 가까운 x 칸에, y는 snap 단위로 맞춰 점 하나
+const PW = 560, PH = 330, PL = 84, PB = 44, PT = 14, PR = 24;
+function Plot({ q, raw, put }: { q: Q; raw: string[]; put: (i: number, v: string) => void }) {
+  const { xs, yMax, yStep, snap, x, y } = q.plot!;
+  const gx = (v: number) => PL + (v / xs.at(-1)!) * (PW - PL - PR);
+  const gy = (v: number) => PH - PB - (v / yMax) * (PH - PB - PT);
+  const ys = Array.from({ length: yMax / yStep + 1 }, (_, i) => i * yStep);
+  const click = (e: React.MouseEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * PW, py = ((e.clientY - r.top) / r.height) * PH;
+    const i = xs.reduce((b, v, j) => (Math.abs(gx(v) - px) < Math.abs(gx(xs[b]) - px) ? j : b), 0);
+    const v = Math.round((((PH - PB - py) / (PH - PB - PT)) * yMax) / snap) * snap;
+    put(i, String(Math.min(yMax, Math.max(0, v))));
+  };
+  return (
+    <svg className="plot" viewBox={`0 0 ${PW} ${PH}`} width={PW} height={PH} onClick={click}>
+      {ys.map((v) => <g key={v}><line x1={PL} x2={PW - PR} y1={gy(v)} y2={gy(v)} className="gl" /><text x={PL - 8} y={gy(v) + 5} textAnchor="end">{v.toLocaleString('ko-KR')}</text></g>)}
+      {[0, ...xs].map((v) => <g key={v}><line x1={gx(v)} x2={gx(v)} y1={PT} y2={PH - PB} className="gl" /><text x={gx(v)} y={PH - PB + 20} textAnchor="middle">{v}</text></g>)}
+      <line x1={PL} x2={PW - PR} y1={PH - PB} y2={PH - PB} className="ax" /><line x1={PL} x2={PL} y1={PT} y2={PH - PB} className="ax" />
+      <text x={PW - PR} y={PH - 4} textAnchor="end" className="lbl">{x}</text>
+      <text x={PL + 6} y={PT + 14} className="lbl">{y}</text>
+      {xs.map((v, i) => raw[i] ? <circle key={v} cx={gx(v)} cy={gy(Number(raw[i]))} r={8} className="pt" /> : null)}
+    </svg>
+  );
+}
+
 export const toAns = (q: Q, raw: string[]): Ans => q.answer.map((_, i) => parseNum(raw[i] ?? ''));
 
 function Memo({ onClose }: { onClose: () => void }) {

@@ -1,6 +1,6 @@
 // D5 사장님의 보고서 + S5 지난 보고서
 import { useState } from 'react';
-import { DAYS, HOURS, MENUS, OPEN_HOUR, ORDER_MIX } from './engine/config.ts';
+import { DAYS, HOURS, MENUS, NEWS, OPEN_HOUR, ORDER_MIX } from './engine/config.ts';
 import type { ItemId, MenuId } from './engine/config.ts';
 import { unitCost } from './engine/day.ts';
 import type { DayResult, Plan } from './engine/day.ts';
@@ -34,7 +34,7 @@ export function ownerSays(day: number, plan: Plan, r: DayResult): string[] {
 function MathReview({ qs, row, readOnly, onRetry }: { qs: Q[]; row: DayRow; readOnly: boolean; onRetry: (i: number, a: Ans) => void }) {
   const [open, setOpen] = useState<number | null>(null);
   const [raw, setRaw] = useState<string[]>([]);
-  const shown = (q: Q, a: Ans) => q.kind === 'sort' ? '카드 나누기' : q.kind === 'coef'
+  const shown = (q: Q, a: Ans) => q.kind === 'sort' ? '카드 나누기' : q.kind === 'plot' ? '점 찍기' : q.kind === 'coef'
     ? q.parts!.map((p, i) => p + (i < a.length ? (a[i]?.toLocaleString('ko-KR') ?? '□') : '')).join('') : `${a[0]?.toLocaleString('ko-KR') ?? '빈칸'}${q.unit ?? ''}`;
   return (
     <div className="sec card">
@@ -66,7 +66,7 @@ export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => 
   const r = row.result!;
   const max = Math.max(1, ...r.hourlyArrivals);
   const c = r.cost;
-  const costRows: [string, number][] = [['재료비', c.ingredient], ['요리사 · 임대료', c.fixed], ['알바 · 직원', c.labor], ['광고', c.ads], ['테이블 구입', c.tables], ['자동 조리 기계', c.machine], ['가게 개선', c.upgrades]];
+  const costRows: [string, number][] = [['재료비', c.ingredient], ['요리사 · 임대료', c.fixed], ['알바 · 직원', c.labor], ['광고', c.ads], ['테이블 구입', c.tables], [NEWS[row.day]?.fee?.name ?? '기타', c.fee ?? 0], ['가게 개선', c.upgrades]];
   return (
     <div className="report">
       <div className="side">

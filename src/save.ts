@@ -1,0 +1,40 @@
+// 시제품 저장: 브라우저 안(localStorage). 모양은 docs/DB구조.md 의 students 한 줄 + days 줄 목록과 같다.
+import { START_CASH, TABLES } from './engine/config.ts';
+import type { UpgradeId } from './engine/config.ts';
+import type { Action, DayResult, Plan } from './engine/day.ts';
+
+export type Stage = 'math' | 'plan' | 'play' | 'report'; // 하루 순서: 수학 계획서 → 영업 계획서 → 영업 → 보고서
+export type Student = {
+  shop_name: string; sign_color: string;
+  day: number; stage: Stage; cash: number; owned: UpgradeId[]; retries: number;
+  tables?: number; // 가진 테이블 (없으면 처음 수)
+};
+export type Ans = (number | null)[];
+export type DayRow = {
+  day: number; active: boolean; plan: Plan; // 영업 계획서를 내기 전(수학만 낸 때)에는 planned가 없다
+  planned?: boolean;
+  math_answers?: Ans[]; math_result?: boolean[];
+  math_retry?: ({ ans: Ans; ok: boolean } | null)[]; // 보고서 안에서 문항마다 한 번
+  actions?: Action[];
+  result?: DayResult; profit?: number; cash_after?: number;
+};
+export type Save = { student: Student; days: DayRow[] };
+
+// 키 이름을 바꾸면 저장된 기록을 못 읽는다.
+const KEY = 'burger_tycoon_save_v1';
+
+export function load(): Save | null {
+  const raw = localStorage.getItem(KEY);
+  return raw ? (JSON.parse(raw) as Save) : null;
+}
+export function store(s: Save) {
+  localStorage.setItem(KEY, JSON.stringify(s));
+}
+export function newSave(shop_name: string, sign_color: string): Save {
+  return { student: { shop_name, sign_color, day: 1, stage: 'math', cash: START_CASH, owned: [], retries: 0, tables: TABLES.start }, days: [] };
+}
+export const todayRow = (s: Save) => s.days.find((d) => d.active && d.day === s.student.day);
+export const lastPlan = (s: Save) => s.days.filter((d) => d.active && d.day < s.student.day).at(-1)?.plan;
+// 오늘 전까지의 결과 (오래된 것부터) — 수학 문제가 지난 기록을 쓴다
+export const pastResults = (s: Save, day: number) =>
+  s.days.filter((d) => d.active && d.day < day && d.result).sort((a, b) => a.day - b.day).map((d) => d.result!);

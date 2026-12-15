@@ -73,7 +73,7 @@ function variants(s: ShopState, p: Plan): Plan[] {
   const shiftSets: Shift[][] = [[], [FULL], [FULL, FULL], [{ from: 11, to: 14 }], [{ from: 17, to: 20 }], [{ from: 11, to: 14 }, { from: 17, to: 20 }]];
   if (s.day >= 2) for (const a of shiftSets) out.push({ ...p, albas: a });
   if (s.day >= 5) for (const a of shiftSets) out.push({ ...p, staff: a });
-  if (s.day >= 2) for (let t = TABLES.min; t <= maxTables(s); t++) out.push({ ...p, tables: t });
+  if (s.day >= TABLES.unlock) for (let t = s.tables ?? TABLES.start; t <= maxTables(s); t++) out.push({ ...p, tables: t });
   if (s.day >= 12) for (const m of [undefined, FULL, { from: 11, to: 14 }, { from: 17, to: 20 }, { from: 11, to: 20 }]) out.push({ ...p, machine: m });
   out.push({ ...p, ads: [] });
   for (const a of unlockedAds(s.day)) for (const at of [10, 12, 14, 16, 17]) out.push({ ...p, ads: [{ type: a, at }] });
@@ -197,7 +197,7 @@ function play(st: Strategy, skill: Skill, startCash: number): Run {
     prev = r;
     log.push(`${d}일 기본${plan.prices.basic} 알바${plan.albas.length} 직원${plan.staff.length} 테이블${plan.tables} 광고${plan.ads.map((a) => a.type + a.at).join('') || '-'} 기계${plan.machine ? plan.machine.from + '-' + plan.machine.to : '-'} 판매${r.burgersSold} 놓침${r.lost.capacity}/${r.lost.seat}/${r.lost.ingredient}`);
     for (const u of r.owned) if (!s.owned.includes(u)) bought.push(`${UPGRADES[u].name} ${d}일`);
-    s = { day: d, cash: s.cash + r.profit + r.bonus, owned: r.owned };
+    s = { day: d, cash: s.cash + r.profit + r.bonus, owned: r.owned, tables: r.tables };
     min = Math.min(min, s.cash);
     profits.push(r.profit + r.bonus);
   }

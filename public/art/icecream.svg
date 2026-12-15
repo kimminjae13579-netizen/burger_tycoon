@@ -1,0 +1,36 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Generated icon">
+<g id="waffle-cone">
+<path id="Vector" d="M77 143H179L134 232C130 240 126 240 122 232L77 143Z" fill="#F2C14E"/>
+<path id="Vector_2" d="M154 143H179L134 232C130.667 238 127.667 239.333 125 236L154 143Z" fill="#DDA63E"/>
+<g id="Clip path group">
+<mask id="mask0_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="77" y="143" width="102" height="95">
+<g id="cone-clip">
+<path id="Vector_3" d="M77 143H179L134 232C130 240 126 240 122 232L77 143Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_0_1)">
+<g id="Group">
+<path id="Vector_4" d="M76 151L147 222M94 143L158 207M119 143L167 191M145 143L177 175M180 150L108 222M162 143L98 207M137 143L89 191M111 143L79 175" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#C99137"/>
+</g>
+</g>
+</g>
+<path id="Vector_5" d="M77 143H179L134 232C130 240 126 240 122 232L77 143Z" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+</g>
+<g id="strawberry-scoop">
+<path id="Vector_6" d="M72 133C64 121 67 103 78 91C90 77 108 72 128 73C158 72 183 89 188 114C191 126 186 137 179 143V158C179 170 163 170 163 158V149C152 153 139 150 128 150C113 155 102 151 94 148C80 153 66 145 72 133Z" fill="#F28C7C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_7" d="M182 116C187 126 180 137 173 140V158C172.333 161.333 171 161.333 169 158V144C153 149 142 143 128 146C115 151 104 146 96 144C86 148 78 145 77 140C97 140 107 144 121 140C140 135 165 144 182 116Z" fill="#E77B70"/>
+<path id="Vector_8" d="M78.9999 112C79.9999 98 95.9999 86 109 88C115 89 113 96 108 97C95.9999 100 89.9999 104 85.9999 114C82.9999 120 77.9999 118 78.9999 112Z" fill="#FFC0AC"/>
+</g>
+<g id="vanilla-scoop">
+<path id="Vector_9" d="M86 81C79 69 86 48 99 40C114 29 137 30 151 39C169 49 176 66 170 81C179 93 169 104 157 100C148 108 135 103 128 102C117 108 106 103 101 100C88 104 77 94 86 81Z" fill="#FFF4E0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_10" d="M163 57C173 71 160 86 150 89C135 95 120 90 109 95C116 100 122 101 128 97C139 98 148 103 155 95C165 100 172 94 165 83C169 75 169 64 163 57Z" fill="#EFDCB9"/>
+<path id="Vector_11" d="M96 65C97 53 109 44 120 44C126 44 126 50 121 52C110 54 105 60 103 67C101 73 95 71 96 65Z" fill="white"/>
+</g>
+<g id="cherry">
+<path id="Vector_12" d="M132 31C132 22 138 15 146 14" stroke-width="5" stroke-linecap="round" stroke="#5B4636"/>
+<path id="Vector_13" d="M132 29C143 23 152 31 150 41C148 51 137 57 129 53C119 50 114 41 118 34C121 28 127 26 132 29Z" fill="#E87570" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_14" d="M122 36C124 32 129 32 130 35C131 38 127 41 124 40C122 40 121 38 122 36Z" fill="#FFC3AE"/>
+</g>
+</g>
+</svg>

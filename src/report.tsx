@@ -4,6 +4,7 @@ import { DAYS, HOURS, MENUS, NEWS, OPEN_HOUR, ORDER_MIX } from './engine/config.
 import type { ItemId, MenuId } from './engine/config.ts';
 import { unitCost } from './engine/day.ts';
 import type { DayResult, Plan } from './engine/day.ts';
+import { Boss } from './art.tsx';
 import { grade } from './math.ts';
 import type { Q } from './math.ts';
 import { AnswerInput, toAns } from './mathSheet.tsx';
@@ -71,7 +72,7 @@ export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => 
   return (
     <div className="report">
       <div className="side">
-        <div className="boss" style={{ width: 120, height: 120 }} />
+        <Boss size={120} pose={r.profit >= 0 ? 'report' : 'think'} />
         <div className="bubble">오늘 <b>{r.burgersSold}개</b>를 팔았구나.<br />{r.profit >= 0 ? <><b>{won(r.profit)}</b>을 벌었어!</> : <>그런데 <b>{won(-r.profit)}</b> 손해야.<br />왜 그랬을까?</>}</div>
         <div className="bubble"><b>💬 사장님 한마디</b>{ownerSays(row.day, row.plan, r).map((l, i) => <div key={i} className="say">"{l}"</div>)}</div>
       </div>

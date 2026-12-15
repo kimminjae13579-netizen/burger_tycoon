@@ -5,6 +5,7 @@ import type { Action, DayResult, Plan } from './engine/day.ts';
 import { applyMath, makeQuestions } from './math.ts';
 import { MathSheet } from './mathSheet.tsx';
 import { Play } from './play.tsx';
+import { Boss } from './art.tsx';
 import { firstPlan, PlanSheet, won } from './plan.tsx';
 import { gradeAll, PastReports, Report } from './report.tsx';
 import { lastPlan, load, newSave, pastResults, store, todayRow } from './save.ts';
@@ -37,7 +38,6 @@ function useScale() {
   return s;
 }
 
-const Boss = ({ size }: { size: number }) => <div className="boss" style={{ width: size, height: size }} />;
 
 function TopBar({ save, title, cash }: { save: Save; title?: string; cash?: number }) {
   const st = save.student;
@@ -79,7 +79,7 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
     <>
       <TopBar save={save} />
       <div className="mainScene">
-        <div className="shopFront"><div className="signboard" style={{ background: st.sign_color }}>{st.shop_name}</div><div className="door">🍔</div></div>
+        <div className="shopFront"><div className="signboard" style={{ background: st.sign_color }}>{st.shop_name}</div></div>
         <div className="mainSide">
           {done ? <div className="card final">
             <div className="jua big">🎉 15일 영업 끝!</div>

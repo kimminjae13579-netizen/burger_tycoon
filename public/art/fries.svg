@@ -1,0 +1,35 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Generated icon">
+<g id="fries">
+<g id="fry-left">
+<path id="Vector" d="M65.9999 151L41.9999 64C41.3333 60.6667 42.6666 58.3333 45.9999 57L60.9999 53C64.3333 52.3333 66.6666 53.6667 67.9999 57L91.9999 145L65.9999 151Z" fill="#F2C14E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_2" d="M53 65L67 114" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF0C7"/>
+</g>
+<g id="fry-right">
+<path id="Vector_3" d="M166 147L188 59C188.667 55.6667 190.667 54.3333 194 55L209 59C212.333 59.6667 213.667 61.6667 213 65L191 154L166 147Z" fill="#F2C14E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_4" d="M197 66L186 111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF0C7"/>
+</g>
+<g id="fry-tall">
+<path id="Vector_5" d="M88 144L78 35C78 31.6667 79.6667 29.6667 83 29L99 28C102.333 28 104.333 29.6667 105 33L115 142L88 144Z" fill="#F2C14E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_6" d="M88 40L94 99" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF0C7"/>
+</g>
+<g id="fry-center-right">
+<path id="Vector_7" d="M139 145L150 40C150.667 36.6667 152.667 35.3333 156 36L172 38C175.333 38.6667 176.667 40.6667 176 44L165 148L139 145Z" fill="#F2C14E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_8" d="M159 47L153 101" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF0C7"/>
+</g>
+<g id="fry-center">
+<path id="Vector_9" d="M115 151L111 64C111 60.6667 112.667 59 116 59L132 58C135.333 58 137 59.6667 137 63L142 151H115Z" fill="#F2C14E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_10" d="M121 70L123 110" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#FFF0C7"/>
+</g>
+</g>
+<g id="carton">
+<path id="Vector_11" d="M45 115C44.3334 111.667 46 110.333 50 111C102 130.333 154 130.333 206 111C210 110.333 211.667 111.667 211 115L193 214C192.333 220.667 188.667 224.333 182 225H74C67.3334 224.333 63.6667 220.667 63 214L45 115Z" fill="#F28C7C"/>
+<path id="Vector_12" d="M194 115L178 205C177.333 209.667 174.667 212 170 212H63V214C63.6667 220.667 67.3333 224.333 74 225H182C188.667 224.333 192.333 220.667 193 214L211 115C211.667 111.667 210 110.333 206 111L194 115Z" fill="#E67D6F"/>
+<path id="Vector_13" d="M60 131L73 194" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#FFD5BD"/>
+<path id="Vector_14" d="M45 115C44.3334 111.667 46 110.333 50 111C102 130.333 154 130.333 206 111C210 110.333 211.667 111.667 211 115L193 214C192.333 220.667 188.667 224.333 182 225H74C67.3334 224.333 63.6667 220.667 63 214L45 115Z" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+</g>
+<g id="heart">
+<path id="Vector_15" d="M128 198C122 194 101 180 101 166C101 152 119 148 128 160C137 148 155 152 155 166C155 180 134 194 128 198Z" fill="white"/>
+</g>
+</g>
+</svg>

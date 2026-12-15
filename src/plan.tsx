@@ -1,5 +1,6 @@
 // D2 영업 계획서
 import { useState } from 'react';
+import { Boss } from './art.tsx';
 import type { CoachStep } from './story.ts';
 import { ADS, ALBA, BULK, COOK, HOURS, MENUS, NEWS, OPEN_HOUR, PRICE_STEP, SIDES, TABLES, UPGRADES } from './engine/config.ts';
 import type { AdId, ItemId, UpgradeId } from './engine/config.ts';
@@ -8,9 +9,9 @@ import type { Plan, Shift } from './engine/day.ts';
 
 export const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 const CLOSE = OPEN_HOUR + HOURS;
-export const ICON: Record<ItemId, string> = {
-  basic: '🍔', cheese: '🧀', chicken: '🍗', bulgogi: '🥩', shrimp: '🦐', premium: '👑', soda: '🥤', cider: '🫧', fries: '🍟', icecream: '🍦',
-};
+// 메뉴 그림 (public/art, Figma에서 만든 SVG). 글자 크기에 맞춰 커진다
+export const ICON = Object.fromEntries((['basic', 'cheese', 'chicken', 'bulgogi', 'shrimp', 'premium', 'soda', 'cider', 'fries', 'icecream'] as ItemId[])
+  .map((it) => [it, <img className="ico" src={`/art/${it}.svg`} alt="" />])) as Record<ItemId, React.ReactElement>;
 export const itemName = (it: ItemId) => (it in MENUS ? MENUS[it as keyof typeof MENUS].name : SIDES[it as keyof typeof SIDES].name);
 const unlockOf = (it: ItemId) => (it in MENUS ? MENUS[it as keyof typeof MENUS].unlock : SIDES[it as keyof typeof SIDES].unlock);
 
@@ -216,7 +217,7 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
 
       {step < coach.length && (
         <div className="coach">
-          <div className="boss" style={{ width: 70, height: 70 }} />
+          <Boss size={70} />
           <div className="bubble">{coach[step].text}</div>
           <button className="btn small teal" onClick={nextStep}>{step < coach.length - 1 ? '다음 ▶' : '알겠어요'}</button>
         </div>

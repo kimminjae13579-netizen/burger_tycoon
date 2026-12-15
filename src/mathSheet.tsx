@@ -1,5 +1,6 @@
 // D3 수학 계획서 (맞았는지는 보여 주지 않는다)
 import { useRef, useState } from 'react';
+import { Boss } from './art.tsx';
 import { encodeLeaves } from './math.ts';
 import type { Fig, Q } from './math.ts';
 import type { Ans } from './save.ts';
@@ -145,7 +146,7 @@ export function MathSheet({ qs, onSubmit }: { qs: Q[]; onSubmit: (a: Ans[]) => v
     <>
       <div className="math">
         <div className="card qcard">
-          <div className="row"><div className="boss" style={{ width: 86, height: 86 }} /><div className="jua big">{i + 1}. {q.title}</div></div>
+          <div className="row"><Boss size={86} pose="think" /><div className="jua big">{i + 1}. {q.title}</div></div>
           <div className="bubble big"><Mine text={q.text} /></div>
           {q.fig && <FigView fig={q.fig} />}
           {q.decides && <div className="decides">📌 {q.decides}</div>}

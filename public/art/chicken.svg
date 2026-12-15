@@ -1,0 +1,37 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Generated icon" clip-path="url(#clip0_0_1)">
+<g id="background">
+</g>
+<g id="bottom-bun">
+<path id="Vector_2" d="M48 166C99.3333 155.333 153.333 155.333 210 166L207 188C201 208 164 217 125 214C85 213 53 202 49 184L48 166Z" fill="#F2C14E" stroke-width="6" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_3" d="M54 180C88 198 167 204 204 180L201 190C183 214 79 216 56 190L54 180Z" fill="#DFA444"/>
+<path id="Vector_4" d="M69 196C80.3333 200.667 92.6667 203.333 106 204" stroke-width="5" stroke-linecap="round" stroke="#FFF4E0"/>
+</g>
+<g id="lettuce">
+<path id="Vector_5" d="M45 152C60 141 191 141 211 155L219 169C219.667 174.333 215.333 177 206 177C203.333 187 196.667 188.667 186 182C177.333 192 168 192.667 158 184C149.333 192 140.333 192 131 184C119 191.333 109 190.667 101 182C90.3333 188 81.3333 187 74 179C64 185 56.3333 183.667 51 175C39.6667 175 35.3333 171.333 38 164L45 152Z" fill="#A6CB79" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_6" d="M57 166C69.6667 160.667 81 161.667 91 169M147 172C157.667 164.667 168.333 164 179 170M191 164L204 168" stroke-width="4" stroke-linecap="round" stroke="#79AB62"/>
+</g>
+<g id="crispy-chicken">
+<path id="Vector_7" d="M42 125L51 116L67 118L79 111L95 116L112 110L129 116L148 112L163 118L184 115L196 123L211 124L216 134L227 141L222 153L225 162L212 169L200 167L189 177L173 173L159 180L145 174L128 179L115 173L99 177L86 170L70 174L60 166L44 165L41 155L30 150L34 137L30 131L42 125Z" fill="#EAA048" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_8" d="M46 131L57 125L71 129L82 121L97 126L113 120L130 127L147 121L165 129L182 125L193 133L207 132L213 144L202 149L189 145L173 153L158 146L142 151L126 146L110 151L94 145L79 149L64 141L49 145L40 140L46 131Z" fill="#F6BB60"/>
+<path id="Vector_9" d="M49 153L57 149L64 154M84 160L93 157M112 164L120 159L128 162M149 157L156 153M174 164L182 159L190 161M205 151L212 147" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#C77C37"/>
+</g>
+<g id="mayonnaise">
+<path id="Vector_10" d="M48 108C81 94 175 95 209 111L211 123C208.333 129 202.333 130.667 193 128L174 125C170 125 167.333 128.333 166 135C164 144 154 143 152 135C150.667 129.667 146.667 127.333 140 128L102 126C96.6667 125.333 93 127.667 91 133C87 142 77 138 76 130C76 126 72.3333 124.667 65 126C53.6667 126.667 46.6667 124.333 44 119L48 108Z" fill="#FFF4E0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+</g>
+<g id="top-bun">
+<path id="Vector_11" d="M44 108C46 74 73 47 112 43C155 38 198 60 210 94C212.667 100.667 213.333 106.667 212 112C207 127 163 130 125 127C84 125 49 122 44 108Z" fill="#F2C14E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#5B4636"/>
+<path id="Vector_12" d="M58 89C67 67 87 55 111 53C132 51 151 56 162 63C132 55 87 57 66 91C62.6667 95.6667 60 95 58 89Z" fill="#FFF4E0"/>
+<path id="Vector_13" d="M49 106C87 119 170 125 208 104L207 113C181 132 69 124 49 111V106Z" fill="#DFA444"/>
+<path id="Vector_14" d="M44 108C49 122 84 125 125 127C163 130 207 127 212 112" stroke-width="6" stroke-linecap="round" stroke="#5B4636"/>
+</g>
+<g id="sesame-seeds">
+<path id="Vector_15" d="M83 83L87 77M108 69L114 71M139 63L144 67M163 78L169 79M186 93L189 99M138 91L140 97M107 100L113 98M67 103L72 100M165 110L171 108" stroke-width="5" stroke-linecap="round" stroke="#FFF4E0"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_1">
+<rect width="256" height="256" fill="white"/>
+</clipPath>
+</defs>
+</svg>

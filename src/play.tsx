@@ -6,7 +6,8 @@ import { ADS, COOK, DRINKS, HOURS, MENUS, SIDES, OPEN_HOUR, PLAY_SECONDS, RESTOC
 import type { ItemId, MenuId } from './engine/config.ts';
 import { isDrink, orderable, runDay, unitCost } from './engine/day.ts';
 import type { Action, DayResult, Live, Plan, ShopState } from './engine/day.ts';
-import { itemName, won } from './plan.tsx';
+import { Boss, Person } from './art.tsx';
+import { ICON, itemName, won } from './plan.tsx';
 
 const MINUTE_MS_REAL = (PLAY_SECONDS * 1000) / (HOURS * 60);
 // 개발 중 확인용: 주소에 ?fast 를 붙이면 10배 빠르게 (배포판에서는 꺼짐)
@@ -27,19 +28,8 @@ const inRect = (p: P, r: Rect) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y &
 const dist = (p: P, r: Rect) => Math.hypot(Math.max(r.x - p.x, 0, p.x - (r.x + r.w)), Math.max(r.y - p.y, 0, p.y - (r.y + r.h)));
 const REACH = 34;
 
-const SKIN = ['#ffd9b8', '#f5c49c', '#e8b48a', '#ffe0c7'];
-const HAIR = ['#5B4636', '#2f2a28', '#c77d4a', '#e9b949', '#8b5a3c', '#d16d6d'];
-const SHIRT = ['#8fb8de', '#b9a3d9', '#9ccf8f', '#f2a65a', '#e7838f', '#7fc8c0'];
-const pick = <T,>(a: T[], n: number) => a[Math.abs(n) % a.length];
 const clock = (t: number) => `${OPEN_HOUR + Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
-export function Chibi({ n, shirt, hair, hat, small }: { n: number; shirt?: string; hair?: string; hat?: 'cap' | 'chef'; small?: boolean }) {
-  return (
-    <div className={'chibi' + (small ? ' small' : '')} style={{ '--skin': pick(SKIN, n), '--hair': hair ?? pick(HAIR, n * 3 + 1), '--shirt': shirt ?? pick(SHIRT, n * 7 + 2) } as React.CSSProperties}>
-      <div className="cbody" /><div className="chead" /><div className={hat ? `hat ${hat}` : 'hair'} />
-    </div>
-  );
-}
 
 type Target = { k: 'order' } | { k: 'pick' } | { k: 'store' } | { k: 'clean'; seat: number } | { k: 'serve'; seat: number };
 const LABEL = { order: '주문 받기', pick: '버거 들기', store: '재료 주문', clean: '치우기', serve: '가져다주기' };
@@ -51,7 +41,6 @@ const TUTORIAL = [
   '주방 창구에 버거가 나오면 Space로 들고, 기다리는 손님 자리에서 Space로 가져다줘.',
   '재료가 모자라면 📦에서 Space로 더 주문해. 값은 1.2배고, 30분 뒤에 와. 이제 해 보자!',
 ];
-const ICON: Partial<Record<ItemId, string>> = { soda: '🥤', cider: '🫧', basic: '🍔', cheese: '🧀', chicken: '🍗', bulgogi: '🥩', shrimp: '🦐', premium: '👑' };
 
 type Props = { state: ShopState; plan: Plan; tutorial: boolean; onFinish: (r: DayResult, log: Action[]) => void };
 
@@ -264,20 +253,19 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
     <div className="floor">
       <div className="wall"><div className="awning" /></div>
       <div className="kitchen" style={{ left: KITCHEN.x, top: KITCHEN.y, width: KITCHEN.w, height: KITCHEN.h }}>
-        <div className="grill" />
-        <div className="cooks">{Array.from({ length: cooks }, (_, i) => <Chibi key={i} n={i + 40} hat="chef" shirt="#fff" small />)}</div>
+        <div className="cooks">{Array.from({ length: cooks }, (_, i) => <Person key={i} who={i ? 'staff' : 'cook'} small />)}</div>
       </div>
       <div className={'pass' + (onPass && m.carry == null ? ' ready' : '')} style={{ left: PASS.x, top: PASS.y, width: PASS.w, height: PASS.h }}>
-        {'🍔'.repeat(Math.min(onPass, 4))}{onPass > 4 ? `+${onPass - 4}` : ''}
+        {Array.from({ length: Math.min(onPass, 4) }, (_, k) => <span key={k}>{ICON.basic}</span>)}{onPass > 4 ? `+${onPass - 4}` : ''}
       </div>
       <div className="counter" style={{ left: COUNTER.x, top: COUNTER.y, width: COUNTER.w, height: COUNTER.h }}><span>계산대</span></div>
       <div className="floorDoor" />
-      <div className="store" style={{ left: STORE.x, top: STORE.y, width: STORE.w, height: STORE.h }}>📦📞</div>
+      <div className="store" style={{ left: STORE.x, top: STORE.y, width: STORE.w, height: STORE.h }} />
 
       {queue.slice(0, 18).map((c, i) => (
         <div key={i} className="spot" style={{ left: 66 + (i % 6) * 48, top: 335 + Math.floor(i / 6) * 74 }}>
           {!c.ordered && i < 6 && <span className="ask">{ICON[c.menu]}{c.drink ? ICON[c.drink] : ''}</span>}
-          <Chibi n={c.arrive * 7 + i} small />
+          <Person who={{ customer: c.arrive * 7 + i }} small />
           <span className="wait"><i style={{ width: `${Math.min(100, ((t - c.arrive) / WAIT_QUEUE_MIN) * 100)}%` }} /></span>
         </div>
       ))}
@@ -289,28 +277,28 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
           <div key={i} className={`table ${s.state}${m.carry === i ? ' target' : ''}`} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
             <span className="chair l" /><span className="chair r" />
             <span className="tno">{i + 1}</span>
-            {['wait', 'ready', 'eating'].includes(s.state) && <div className="seated"><Chibi n={s.seatedAt * 5 + i} small />{s.state === 'eating' ? <span className="plate">🍔</span> : <span className="ask">⏳</span>}</div>}
-            {s.state === 'dirty' && <><span className="crumbs">🍟🥤</span><span className="alert">!</span></>}
-            {s.state === 'cleaning' && <span className="sparkle">✨</span>}
+            {['wait', 'ready', 'eating'].includes(s.state) && <div className="seated"><Person who={{ customer: s.seatedAt * 5 + i }} small />{s.state === 'eating' ? <span className="plate">{ICON.basic}</span> : <span className="ask"><img className="ico" src="/art/wait.svg" alt="" /></span>}</div>}
+            {s.state === 'dirty' && <><img className="crumbs" src="/art/trash.svg" alt="" /><span className="alert">!</span></>}
+            {s.state === 'cleaning' && <img className="sparkle" src="/art/sparkle.svg" alt="" />}
           </div>
         );
       })}
 
       {(L?.albas ?? []).map((a, i) => a == null ? null : (
         <div key={i} className="spot" style={a === 'counter' ? { left: 70 + i * 46, top: 200 } : { left: tableRect(a).x - 40, top: tableRect(a).y + 10 }}>
-          <Chibi n={i + 90} shirt="#F28C7C" hair="#5B4636" small />
+          <Person who="alba" small />
         </div>
       ))}
 
       <div ref={meEl} className="meWrap">
-        {m.carry != null && <span className="carry">🍔 {m.carry + 1}번</span>}
+        {m.carry != null && <span className="carry">{ICON.basic} {m.carry + 1}번</span>}
         {prompt && !stop.current && <span className="prompt"><b>Space</b> {prompt}</span>}
-        <div className="flip"><Chibi n={3} shirt="#4FB3A9" hat="cap" /></div>
+        <div className="flip"><Person who="me" /></div>
       </div>
 
-      <div className="pill dayPill">{state.day}일차</div>
-      <div className="clockBadge" style={{ '--p': `${(t / (HOURS * 60)) * 100}%` } as React.CSSProperties}><span>{clock(t)}</span></div>
-      <div className="pill salesPill"><span className="coin" />{won(L?.revenue ?? 0)}
+      <div className="pill dayPill"><small>DAY</small>{state.day}일차</div>
+      <div className="clockBadge" style={{ '--p': `${(t / (HOURS * 60)) * 100}%` } as React.CSSProperties}><small>TIME</small>{clock(t)}</div>
+      <div className="pill salesPill"><div><small>오늘 매출</small>{won(L?.revenue ?? 0)}</div>
         <button className="sq" onClick={() => setPaused(true)} aria-label="멈춤">❚❚</button></div>
       {L?.group && <div className="pill groupPill">🏫 단체 주문 {L.group.done ? '완료!' : `${L.group.made} / ${L.group.qty}`}</div>}
       {pop && <div key={pop.n} className="pop">{pop.text}</div>}
@@ -327,7 +315,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
 
       {tut >= 0 && (
         <div className="modal" onClick={nextTut}>
-          <div className="row tutorial"><div className="boss" style={{ width: 150, height: 150 }} /><div className="bubble big">{TUTORIAL[tut]}</div></div>
+          <div className="row tutorial"><Boss size={150} /><div className="bubble big">{TUTORIAL[tut]}</div></div>
         </div>
       )}
       {shop && (

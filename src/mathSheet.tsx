@@ -1,6 +1,7 @@
 // D3 수학 계획서 (맞았는지는 보여 주지 않는다)
 import { useRef, useState } from 'react';
-import type { Q } from './math.ts';
+import { encodeLeaves } from './math.ts';
+import type { Fig, Q } from './math.ts';
 import type { Ans } from './save.ts';
 
 export const parseNum = (s: string): number | null => {
@@ -28,6 +29,16 @@ export function AnswerInput({ q, raw, set }: { q: Q; raw: string[]; set: (r: str
     ))}</div>;
   }
   if (q.kind === 'plot') return <Plot q={q} raw={raw} put={put} />;
+  if (q.kind === 'choice') {
+    return <div className="choices">{q.options!.map((o, i) => (
+      <button key={i} className={'chip' + (raw[0] === String(i) ? ' picked' : '')} onClick={() => put(0, String(i))}>{o}</button>
+    ))}</div>;
+  }
+  if (q.kind === 'stem') {
+    return <table className="stem"><thead><tr><th>줄기</th><th>잎</th></tr></thead><tbody>{q.stems!.map((st, i) => (
+      <tr key={st}><td>{st}</td><td><input className="ans" value={raw[i] ?? ''} onChange={(e) => put(i, e.target.value)} /></td></tr>
+    ))}</tbody></table>;
+  }
   const cards = q.cards!;
   const box = (sign: string, label: string) => (
     <div className="sortBox" onClick={() => { if (pick != null) { put(pick, sign); setPick(null); } }}>
@@ -70,7 +81,31 @@ function Plot({ q, raw, put }: { q: Q; raw: string[]; put: (i: number, v: string
   );
 }
 
-export const toAns = (q: Q, raw: string[]): Ans => q.answer.map((_, i) => parseNum(raw[i] ?? ''));
+export const toAns = (q: Q, raw: string[]): Ans => q.answer.map((_, i) => (q.kind === 'stem' ? encodeLeaves(raw[i] ?? '') : parseNum(raw[i] ?? '')));
+
+// 문제와 함께 보는 그래프 (꺾은선: 누적 / 막대: 히스토그램)
+export function FigView({ fig }: { fig: Fig }) {
+  const W = 520, H = 190, L = 48, B = 40, T = 12, R = 12;
+  const max = Math.ceil(Math.max(...fig.values) / 10) * 10, n = fig.values.length;
+  const bars = fig.type === 'bars', step = (W - L - R) / (bars ? n : n - 1);
+  const gx = (i: number) => L + i * step, gy = (v: number) => H - B - (v / max) * (H - B - T);
+  const ys = Array.from({ length: max / (max > 50 ? 20 : 5) + 1 }, (_, i) => i * (max > 50 ? 20 : 5));
+  return (
+    <svg className="plot fig" viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
+      {ys.map((v) => <g key={v}><line x1={L} x2={W - R} y1={gy(v)} y2={gy(v)} className="gl" /><text x={L - 6} y={gy(v) + 4} textAnchor="end">{v}</text></g>)}
+      {bars ? fig.values.map((v, i) => <g key={i}>
+        <rect x={gx(i)} y={gy(v)} width={step} height={gy(0) - gy(v)} className="hbar" />
+        <text x={gx(i) + step / 2} y={H - B + 16} textAnchor="middle" fontSize="11">{fig.labels[i]}</text></g>)
+        : <>
+          <polyline points={fig.values.map((v, i) => `${gx(i)},${gy(v)}`).join(' ')} className="ln" />
+          {fig.values.map((v, i) => <g key={i}><circle cx={gx(i)} cy={gy(v)} r={4} className="pt" /><text x={gx(i)} y={H - B + 16} textAnchor="middle">{fig.labels[i]}</text></g>)}
+        </>}
+      <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="ax" /><line x1={L} x2={L} y1={T} y2={H - B} className="ax" />
+      <text x={W - R} y={H - 4} textAnchor="end" className="lbl">{fig.x}</text>
+      <text x={L + 6} y={T + 14} className="lbl">{fig.y}</text>
+    </svg>
+  );
+}
 
 function Memo({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -112,6 +147,8 @@ export function MathSheet({ qs, onSubmit }: { qs: Q[]; onSubmit: (a: Ans[]) => v
         <div className="card qcard">
           <div className="row"><div className="boss" style={{ width: 86, height: 86 }} /><div className="jua big">{i + 1}. {q.title}</div></div>
           <div className="bubble big"><Mine text={q.text} /></div>
+          {q.fig && <FigView fig={q.fig} />}
+          {q.decides && <div className="decides">📌 {q.decides}</div>}
         </div>
         <div className="card answer">
           <div className="dots">{qs.map((_, j) => (

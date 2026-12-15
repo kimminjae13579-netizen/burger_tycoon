@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ADS, ALBA, COOK, DAYS, MENUS, NEWS, SIDES, START_CASH, TABLES, UPGRADES } from './engine/config.ts';
 import type { Action, DayResult, Plan } from './engine/day.ts';
-import { makeQuestions } from './math.ts';
+import { applyMath, makeQuestions } from './math.ts';
 import { MathSheet } from './mathSheet.tsx';
 import { Play } from './play.tsx';
 import { firstPlan, PlanSheet, won } from './plan.tsx';
 import { gradeAll, PastReports, Report } from './report.tsx';
 import { lastPlan, load, newSave, pastResults, store, todayRow } from './save.ts';
 import type { Ans, DayRow, Save } from './save.ts';
+import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
 import './style.css';
@@ -71,13 +72,21 @@ const START_LABEL = { math: '오늘 영업 시작', plan: '이어서: 영업 계
 function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPast: () => void }) {
   const st = save.student;
   const done = st.day > DAYS;
+  const rows = save.days.filter((d) => d.active && d.result);
+  const best = rows.reduce<DayRow | undefined>((b, d) => (!b || d.result!.profit > b.result!.profit ? d : b), undefined);
+  const marks = rows.flatMap((d) => d.math_result ?? []);
   return (
     <>
       <TopBar save={save} />
       <div className="mainScene">
         <div className="shopFront"><div className="signboard" style={{ background: st.sign_color }}>{st.shop_name}</div><div className="door">🍔</div></div>
         <div className="mainSide">
-          {done ? <div className="jua big">15일 끝!</div> : <button className="btn huge" onClick={onStart}>{START_LABEL[st.stage]}</button>}
+          {done ? <div className="card final">
+            <div className="jua big">🎉 15일 영업 끝!</div>
+            <div className="rrow total"><span>최종 자산</span><span>{won(st.cash)}</span></div>
+            {best && <div className="rrow"><span>가장 많이 번 날</span><span>{best.day}일차 {won(best.result!.profit)}</span></div>}
+            <div className="rrow"><span>수학 계획서</span><span>{marks.length}문제 중 {marks.filter(Boolean).length}문제 맞힘</span></div>
+          </div> : <button className="btn huge" onClick={onStart}>{START_LABEL[st.stage]}</button>}
           {save.days.some((d) => d.active && d.result) && <button className="btn sub" onClick={onPast}>지난 보고서</button>}
         </div>
       </div>
@@ -168,7 +177,7 @@ function App() {
     const toPlan = () => go(THINK_PLAN[st.day]?.length ? 'planTalk' : 'plan');
 
     const submitMath = (a: Ans[]) => {
-      const days = [...save.days.filter((d) => !(d.active && d.day === st.day)), { day: st.day, active: true, plan: initial, math_answers: a, math_result: gradeAll(qs, a), math_retry: qs.map(() => null) }];
+      const days = [...save.days.filter((d) => !(d.active && d.day === st.day)), { day: st.day, active: true, plan: applyMath(qs, a, initial).plan, math_answers: a, math_result: gradeAll(qs, a), math_retry: qs.map(() => null) }];
       if (update({ student: { ...st, stage: 'plan' }, days })) toPlan();
     };
     const submitPlan = (plan: Plan) => {
@@ -198,7 +207,7 @@ function App() {
       next={qs.length ? '수학 계획서 쓰기 →' : '계획서 쓰러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
     else if (screen === 'math') body = <><TopBar save={save} title="수학 계획서" /><MathSheet qs={qs} onSubmit={submitMath} /></>;
     else if (screen === 'planTalk') body = <Talk key={'p' + st.day} save={save} title="영업 계획서 쓰기 전에" lines={(THINK_PLAN[st.day] ?? []).map((text) => ({ text, kind: 'think' as const }))} next="영업 계획서 쓰기 →" onNext={() => go('plan')} />;
-    else if (screen === 'plan') body = <><TopBar save={save} title="영업 계획서" /><PlanSheet key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={initial} onSubmit={submitPlan} coach={tried ? undefined : COACH[st.day]} /></>;
+    else if (screen === 'plan') body = <><TopBar save={save} title="영업 계획서" /><PlanSheet key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={tried ? undefined : COACH[st.day]} /></>;
     else if (screen === 'play') body = <Play key={st.day} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} />;
     else if (screen === 'report') body = <>
       <TopBar save={save} title="사장님의 보고서" cash={row!.cash_after} />
@@ -232,6 +241,6 @@ function App() {
   );
 }
 
-// 개발용 그림 모음: 주소에 ?design
+// 개발용 그림 모음: 주소에 ?design, 수학 계획서 모음: ?math
 const design = import.meta.env.DEV && location.search.includes('design');
-createRoot(document.getElementById('root')!).render(design ? <Sheet /> : <App />);
+createRoot(document.getElementById('root')!).render(design ? <Sheet /> : import.meta.env.DEV && location.search.includes('math') ? <MathAll /> : <App />);

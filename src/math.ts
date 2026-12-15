@@ -1,6 +1,7 @@
 // 수학 계획서: 문제를 만들고 채점한다 (docs/수학.md). 같은 날이면 늘 같은 문제.
 // 돈은 원 단위 (20,000원처럼 전체 숫자). 문제 글의 {…}는 내 기록에서 온 숫자 (화면에서 밑줄).
-import { COOK, MENUS, PRICE_K, RENT } from './engine/config.ts';
+import { ADS, COOK, HOUR_SHARE, MATH_FX, MENUS, NEWS, OPEN_HOUR, PRICE_K, PRICE_STEP, RENT, TABLES } from './engine/config.ts';
+import type { AdId } from './engine/config.ts';
 import type { MenuId } from './engine/config.ts';
 import { priceFactor } from './engine/day.ts';
 import type { DayResult, Plan } from './engine/day.ts';
@@ -8,15 +9,39 @@ import type { DayResult, Plan } from './engine/day.ts';
 export type Q = {
   title: string;
   text: string;
-  kind: 'number' | 'coef' | 'sort' | 'plot';
+  kind: 'number' | 'coef' | 'sort' | 'plot' | 'choice' | 'stem';
   parts?: string[]; // coef: 빈칸 사이 글 (빈칸 수 + 1개)
   cards?: string[]; // sort: + 칸 / − 칸으로 나눌 카드
   plot?: { xs: number[]; yMax: number; yStep: number; snap: number; x: string; y: string }; // plot: x마다 점 하나 (답 = y 값들)
+  options?: string[]; // choice: 보기 (답 = 고른 번호)
+  stems?: number[]; // stem: 줄기마다 잎 칸 (답 = encodeLeaves)
+  fig?: Fig; // 문제와 함께 보여 줄 그래프
   unit?: string;
   answer: number[]; // sort는 카드마다 +1 / −1
   hint: (ans: (number | null)[]) => string;
+  // 결정 문항: 학생 답을 오늘 영업 계획에 넣는다 (맞든 틀리든). 돌려주는 것 = 영업 계획서에서 잠글 칸
+  decides?: string; // 문제 아래 안내 ("이 답이 오늘 … 돼요")
+  apply?: (ans: (number | null)[], p: Plan) => string[];
 };
 
+type A = (number | null)[];
+export function applyMath(qs: Q[], answers: A[], plan: Plan) {
+  const p = structuredClone(plan);
+  const locked = qs.flatMap((q, i) => q.apply?.(answers[i] ?? [], p) ?? []);
+  return { plan: p, locked };
+}
+// 학생이 쓴 수를 쓸 수 있는 범위로 (빈칸·이상한 값이면 d)
+const pick = (v: number | null | undefined, lo: number, hi: number, d: number) => (v == null || !Number.isFinite(v) ? d : Math.min(hi, Math.max(lo, Math.round(v))));
+const setPrice = (p: Plan, m: MenuId, v: number | null | undefined) => {
+  const b = MENUS[m].base;
+  p.prices[m] = Math.round(pick(v, b / 2, b * 2, b) / PRICE_STEP) * PRICE_STEP;
+  p.qty[m] ??= 0;
+};
+
+export type Fig = { type: 'line' | 'bars'; labels: string[]; values: number[]; x: string; y: string };
+// 잎 칸 글자(예: '4 2 4')를 순서와 상관없는 수 하나로: 1 + 작은 수부터의 숫자 (빈 칸 = 1). shortcut: 답 칸이 수만 저장하기 때문, 글자 답이 더 생기면 저장 형식을 바꾼다
+export const encodeLeaves = (t: string) => Number('1' + [...t.replace(/\D/g, '')].sort().join(''));
+const r2 = (x: number) => Math.round(x * 100) / 100;
 const near = (a: number | null | undefined, b: number) => a != null && Math.abs(a - b) < 0.011;
 const w = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
@@ -29,8 +54,8 @@ const guests = (m: MenuId, p: number) => Math.round(MENUS[m].crowd * priceFactor
 const table = (m: MenuId, ps: number[]) => ps.map((p) => `${w(p)} → 손님 ${guests(m, p)}명`).join('\n');
 
 // 수학 계획서는 영업 계획서보다 먼저 푼다. 문제 숫자는 본점 기록과 오늘 뉴스 (docs/수학.md).
-// plan·prev(어제 계획, 지난 결과)는 4일 이후 문항이 쓴다.
-export function makeQuestions(day: number, _plan: Plan, _prev: DayResult[]): Q[] {
+// prev(지난 결과, 오래된 것부터)는 13·15일 문항이 쓴다.
+export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] {
   if (day === 1) {
     const c = MENUS.basic.cost, F = COOK.baseWage + RENT;
     const ps = [3500, 4000, 4500, 5000];
@@ -56,6 +81,7 @@ export function makeQuestions(day: number, _plan: Plan, _prev: DayResult[]): Q[]
       },
       {
         title: '가장 좋은 가격', kind: 'number', unit: '원', answer: [best],
+        decides: '답한 가격이 오늘 기본 버거 가격이 돼요.', apply: ([v], p) => { setPrice(p, 'basic', v); return ['price:basic']; },
         text: `본점에서 가격마다 손님이 이만큼 왔어.\n${table('basic', ps)}\n버거 1개 재료비는 ${w(c)}이야.\n요리사와 임대료는 합해서 ${w(F)}이야.\n순이익이 가장 큰 가격은 몇 원일까?`,
         hint: ([v]) => {
           if (near(v, ps.at(-1)!)) return '비싸면 1개당 많이 남지만 손님이 줄어. 가격마다 순이익을 계산해 비교해 보렴.';
@@ -85,6 +111,7 @@ export function makeQuestions(day: number, _plan: Plan, _prev: DayResult[]): Q[]
       },
       {
         title: '가장 좋은 가격', kind: 'number', unit: '원', answer: [best],
+        decides: '답한 가격이 오늘 치즈 버거 가격이 돼요.', apply: ([v], p) => { setPrice(p, 'cheese', v); return ['price:cheese']; },
         text: `${head}\n치즈 버거 1개 재료비는 ${w(c)}이야.\n(가격 − 재료비) × 손님이 가장 큰 가격은 몇 원일까?`,
         hint: ([v]) => (near(v, ps.at(-1)!) || near(v, ps[0]) ? '가장 비싼 값이나 가장 싼 값이 늘 좋은 건 아니야. 가격마다 계산해 비교해 보렴.' : '가격마다 (가격 − 재료비) × 손님을 계산해 보렴.'),
       },
@@ -111,8 +138,288 @@ export function makeQuestions(day: number, _plan: Plan, _prev: DayResult[]): Q[]
         text: `늘어나는 점심 매출이 ${w(goal)}이 되려면\n테이블을 몇 개 더 놓아야 할까?`,
         hint: ([v]) => (near(v, goal * per) ? 'y에 넣고 x를 구해야 해. 곱하지 말고 나눠 보렴.' : `2번 식의 y에 ${goal.toLocaleString('ko-KR')}을 넣어 보렴.`),
       },
+      {
+        title: '테이블 사기', kind: 'number', unit: '개', answer: [TABLES.max - TABLES.start],
+        text: `우리 가게도 테이블을 1개 더 놓으면 점심 매출이 하루 ${w(per)} 늘어.\n테이블은 1개 ${w(TABLES.price)}이고, 한 번 사면 15일까지 계속 써.\n오늘 테이블을 몇 개 더 살까? (0~${TABLES.max - TABLES.start}개)`,
+        decides: '답한 개수만큼 오늘 테이블을 사요.',
+        apply: ([v], p) => { p.tables = TABLES.start + pick(v, 0, TABLES.max - TABLES.start, 0); return ['tables']; },
+        hint: () => `테이블 1개 값(${w(TABLES.price)})을 며칠이면 벌 수 있을지, 남은 날과 비교해 보렴.`,
+      },
     ];
   }
-  // shortcut: 4~15일 문항은 9-5에서 만든다. 그 전까지는 수학 계획서 없이 지나간다.
+  if (day === 4) {
+    const per = HOUR_SHARE.map((s) => Math.round(s * 100));
+    const cum = per.reduce((a, n) => [...a, a.at(-1)! + n], [0]);
+    const fig: Fig = { type: 'line', labels: cum.map((_, i) => `${OPEN_HOUR + i}`), values: cum, x: '시각', y: '누적 손님(명)' };
+    const opts = ['10~11시', '12~13시', '15~16시', '18~19시'];
+    const most = opts.findIndex((o) => o === `${OPEN_HOUR + per.indexOf(Math.max(...per))}~${OPEN_HOUR + per.indexOf(Math.max(...per)) + 1}시`);
+    const head = '본점에 문을 연 뒤 온 손님을 모두 더해 간 그래프야.';
+    return [
+      {
+        title: '1시간 동안 온 손님', kind: 'number', unit: '명', answer: [cum[3] - cum[2]], fig,
+        text: `${head}\n12시부터 13시까지 1시간 동안 온 손님은 몇 명일까?`,
+        hint: ([v]) => (near(v, cum[3]) ? '그건 13시까지 모두 온 손님이야. 12시까지 온 손님을 빼 보렴.' : '13시의 값에서 12시의 값을 빼 보렴.'),
+      },
+      {
+        title: '가장 붐비는 때', kind: 'choice', options: opts, answer: [most], fig,
+        text: `${head}\n1시간 동안 손님이 가장 많이 온 때는 언제일까?`,
+        hint: () => '그래프가 가장 가파르게 올라가는 곳을 찾아보렴.',
+      },
+      {
+        title: '알바 부를 시간', kind: 'coef', parts: ['', '시부터 ', '시까지'], answer: [12, 14], fig,
+        decides: '답한 시간에 오늘 알바 1명이 일해요.',
+        apply: ([a, b], p) => {
+          const from = pick(a, OPEN_HOUR, OPEN_HOUR + 9, -1);
+          p.albas = from < 0 ? [] : [{ from, to: pick(b, from + 1, OPEN_HOUR + 10, from + 1) }];
+          return ['albas'];
+        },
+        text: `${head}\n1시간에 손님이 15명 이상 오는 점심때만 알바를 부르려면\n몇 시부터 몇 시까지 부를까?`,
+        hint: () => '1시간마다 그래프가 얼마나 올라가는지 빼서 구하고, 15명 이상인 때를 찾아보렴.',
+      },
+    ];
+  }
+
+  if (day === 5) {
+    const m = MENUS.basic.base - MENUS.basic.cost, goal = 5000;
+    const fc = NEWS[day].flyerCost ?? ADS.flyer.cost, f = ADS.flyer, o = ADS.online;
+    const fx = (goal + fc) / m, ox = (goal + o.cost) / m;
+    const ok = [f.hours * f.perHour >= fx, o.hours * o.perHour >= ox];
+    const opts = ['전단지', '온라인', '둘 다', '둘 다 못 함'];
+    const head = `광고는 이래.\n전단지: ${w(fc)}, ${f.hours}시간 동안 1시간에 손님 ${f.perHour}명 더\n온라인: ${w(o.cost)}, ${o.hours}시간 동안 1시간에 손님 ${o.perHour}명 더\n버거 1개를 팔면 ${w(m)}이 남아.`;
+    return [
+      {
+        title: '전단지 손님', kind: 'number', unit: '명', answer: [f.hours * f.perHour],
+        text: `${head}\n전단지로 늘어나는 손님은 모두 몇 명일까?`,
+        hint: () => '1시간에 늘어나는 손님 × 광고 시간을 계산해 보렴.',
+      },
+      {
+        title: '전단지 방정식', kind: 'number', unit: '명', answer: [fx],
+        text: `${head}\n광고비를 빼고 ${w(goal)}을 더 벌려면 전단지로 손님이 몇 명 더 와야 할까?\n더 오는 손님을 x명이라 하고 방정식을 세워 보렴.`,
+        hint: ([v]) => (near(v, goal / m) ? '광고비도 벌어야 해. 2,500x − 광고비 = 5,000이란다.' : `${m}x − ${fc} = ${goal}을 풀어 보렴.`),
+      },
+      {
+        title: '온라인 방정식', kind: 'number', unit: '명', answer: [ox],
+        text: `${head}\n온라인 광고로 ${w(goal)}을 더 벌려면 손님이 몇 명 더 와야 할까?`,
+        hint: () => `${m}x − ${o.cost} = ${goal}을 풀어 보렴.`,
+      },
+      {
+        title: '어떤 광고', kind: 'choice', options: opts,
+        decides: '고른 광고를 오늘 해요. 시작 시각은 영업 계획서에서 정해요.',
+        apply: ([i], p) => {
+          const types = ([['flyer'], ['online'], ['flyer', 'online'], []] as AdId[][])[i ?? 3] ?? [];
+          p.ads = types.map((type) => ({ type, at: p.ads.find((x) => x.type === type)?.at ?? 11 }));
+          return ['ads'];
+        }, answer: [ok[0] && ok[1] ? 2 : ok[0] ? 0 : ok[1] ? 1 : 3],
+        text: `${head}\n${w(goal)}을 더 벌 수 있는 광고는?`,
+        hint: () => '광고마다 늘어나는 손님 수와, 방정식으로 구한 필요한 손님 수를 비교해 보렴.',
+      },
+    ];
+  }
+
+  if (day === 6) {
+    const fee = NEWS[day].fee!.cost, p = MENUS.chicken.base, c = MENUS.chicken.cost, p2 = 6000;
+    const head = `치킨 버거를 팔려면 오늘 튀김기 대여비 ${w(fee)}이 들어.\n치킨 버거 1개 재료비는 ${w(c)}이야.`;
+    return [
+      {
+        title: '치킨 버거 순이익 식', kind: 'coef', parts: ['순이익 = ', 'x − ', ''], answer: [p - c, fee],
+        text: `${head}\n치킨 버거를 ${w(p)}에 x개 팔 때 순이익을 식으로 나타내 보렴.`,
+        hint: ([a]) => (near(a, p) ? '1개 팔 때마다 재료비가 들지?' : '순이익 = (가격 − 재료비) × x − 대여비란다.'),
+      },
+      {
+        title: '본전이 되는 판매량', kind: 'number', unit: '개', answer: [fee / (p - c)],
+        text: `${head}\n${w(p)}에 팔면 몇 개를 팔아야 본전(순이익 0원)일까?`,
+        hint: ([v]) => (near(v, fee / p) ? '재료비도 빼야 해. 1개에 남는 돈으로 나눠 보렴.' : `${p - c}x − ${fee} = 0을 풀어 보렴.`),
+      },
+      {
+        title: '값을 올리면', kind: 'number', unit: '개', answer: [fee / (p2 - c)],
+        text: `${head}\n${w(p2)}에 팔면 몇 개를 팔아야 본전일까?`,
+        hint: () => `${p2 - c}x − ${fee} = 0을 풀어 보렴.`,
+      },
+      {
+        title: '치킨 버거를 팔까', kind: 'choice', options: ['판다', '안 판다'], answer: [MENUS.chicken.crowd > fee / (p - c) ? 0 : 1],
+        text: `${head}\n본점에서는 치킨 버거를 ${w(p)}에 팔면 하루 약 ${MENUS.chicken.crowd}개가 팔렸어.\n오늘 치킨 버거를 팔까?`,
+        decides: '판다 → 메뉴에 들어가고 대여비가 들어요. 안 판다 → 메뉴에서 빠져요.',
+        apply: ([i], pl) => { if (i === 0) setPrice(pl, 'chicken', pl.prices.chicken); else delete pl.prices.chicken; return ['menu:chicken']; },
+        hint: () => '2번에서 구한 본전이 되는 판매량과, 하루에 팔릴 개수를 비교해 보렴.',
+      },
+    ];
+  }
+
+  if (day === 7) {
+    const g = NEWS[day].group!, rate = COOK.staffRate, wage = COOK.staffWage * (NEWS[day].wage ?? 1);
+    const k = g.qty / rate, hours = g.due - g.at, need = Math.ceil(k / hours);
+    const head = `학교에서 버거 ${g.qty}개 단체 주문이 왔어. 직원 1명은 1시간에 버거 ${rate}개를 만들어.\n직원 수에 따라 ${g.qty}개를 만드는 데 걸리는 시간이야.\n1명 → ${k}시간, 2명 → ${k / 2}시간`;
+    return [
+      {
+        title: '3명이면', kind: 'number', unit: '시간', answer: [k / 3],
+        text: `${head}\n직원이 3명이면 몇 시간 걸릴까?`,
+        hint: ([v]) => (near(v, k / 2 - 1.5) || near(v, k - 3) ? '사람이 2배가 되면 시간은 반이 돼. 빼지 말고 나눠 보렴.' : '(직원 수) × (시간)이 늘 같단다.'),
+      },
+      {
+        title: '반비례 식', kind: 'coef', parts: ['y = ', ' ÷ x'], answer: [k],
+        text: `${head}\n직원 x명이 걸리는 시간을 y시간이라고 할 때, 식으로 나타내 보렴.`,
+        hint: () => 'x × y가 얼마로 늘 같은지 보렴.',
+      },
+      {
+        title: '직원 몇 명', kind: 'number', unit: '명', answer: [need],
+        text: `${head}\n${g.at}시부터 ${g.due}시까지 ${hours}시간 안에 만들려면 직원이 몇 명 있어야 할까? (최대 ${COOK.staffMax}명)`,
+        decides: `답한 수만큼 오늘 ${g.at}~${g.due}시에 직원이 일해요. 단체 주문을 받을지는 영업 계획서에서 정해요.`,
+        apply: ([v], p) => { p.staff = Array.from({ length: pick(v, 0, COOK.staffMax, 0) }, () => ({ from: g.at, to: g.due })); return ['staff']; },
+        hint: () => `2번 식에서 y가 ${hours} 이하가 되는 가장 작은 x를 찾아보렴.`,
+      },
+      {
+        title: '인건비', kind: 'number', unit: '원', answer: [need * hours * wage],
+        text: `직원 시급은 ${w(wage)}이야.\n직원 ${need}명이 ${hours}시간 일하면 인건비는 몇 원일까?`,
+        hint: () => '사람 수 × 시간 × 시급을 계산해 보렴.',
+      },
+    ];
+  }
+
+  if (day === 8) {
+    const r = 6, deg = 45, people = 40;
+    const head = `불고기 버거 시식 행사야.\n반지름 ${r}cm인 둥근 버거를 중심각 ${deg}°인 부채꼴 조각으로 잘라.`;
+    return [
+      {
+        title: '몇 조각', kind: 'number', unit: '조각', answer: [360 / deg],
+        text: `${head}\n버거 1개로 몇 명에게 줄 수 있을까?`,
+        hint: () => `한 바퀴는 360°야. 360 ÷ ${deg}를 계산해 보렴.`,
+      },
+      {
+        title: '조각의 넓이', kind: 'number', unit: 'π cm²', answer: [(r * r * deg) / 360],
+        text: `${head}\n조각 1개의 넓이는 몇 π cm²일까?`,
+        hint: ([v]) => (near(v, r * r) ? '그건 버거 전체의 넓이야. 중심각만큼만 구해 보렴.' : `원의 넓이 π × ${r} × ${r}에 ${deg}/360을 곱해 보렴.`),
+      },
+      {
+        title: '조각의 호', kind: 'number', unit: 'π cm', answer: [(2 * r * deg) / 360],
+        text: `${head}\n조각 1개의 둥근 부분(호)의 길이는 몇 π cm일까?`,
+        hint: () => `원의 둘레 2 × π × ${r}에 ${deg}/360을 곱해 보렴.`,
+      },
+      {
+        title: '시식용 버거', kind: 'number', unit: '개', answer: [Math.ceil(people / (360 / deg))],
+        text: `${head}\n시식 손님 ${people}명에게 한 조각씩 주려면 버거가 몇 개 필요할까?`,
+        decides: `답한 개수만큼 불고기 재료로 시식 버거를 만들어요. 맛본 손님의 절반이 오늘 불고기 버거를 사러 와요.`,
+        apply: ([v], p) => { p.sample = pick(v, 0, MATH_FX.sampleMax, 0); return []; },
+        hint: () => '1번에서 구한 버거 1개의 조각 수로 나눠 보렴.',
+      },
+    ];
+  }
+
+  if (day === 9) {
+    const box = (a: number, b: number, c: number) => 2 * (a * b + b * c + c * a);
+    const A = box(10, 10, 8), B = box(12, 12, 6), cr = 5, ch = 8, C = 2 * cr * cr + 2 * cr * ch;
+    const head = '값이 같은 포장 상자 3개야. 겉넓이가 클수록 상자 재료비가 많이 들어.\n가: 가로 10cm, 세로 10cm, 높이 8cm 사각기둥\n나: 가로 12cm, 세로 12cm, 높이 6cm 사각기둥\n다: 밑면 반지름 5cm, 높이 8cm 원기둥';
+    return [
+      { title: '가 상자', kind: 'number', unit: 'cm²', answer: [A], text: `${head}\n가 상자의 겉넓이는 몇 cm²일까?`,
+        hint: ([v]) => (near(v, 10 * 10 * 8) ? '그건 부피야. 여섯 면의 넓이를 더해 보렴.' : '(밑넓이 × 2) + (옆넓이)를 구해 보렴.') },
+      { title: '나 상자', kind: 'number', unit: 'cm²', answer: [B], text: `${head}\n나 상자의 겉넓이는 몇 cm²일까?`,
+        hint: () => '(밑넓이 × 2) + (옆넓이)를 구해 보렴.' },
+      { title: '다 상자', kind: 'number', unit: 'π cm²', answer: [C], text: `${head}\n다 상자의 겉넓이는 몇 π cm²일까?`,
+        hint: ([v]) => (near(v, cr * cr + 2 * cr * ch) ? '밑면이 위아래 2개란다.' : `밑면 2개(π × ${cr} × ${cr} × 2) + 옆면(2 × π × ${cr} × ${ch})을 더해 보렴.`) },
+      { title: '어떤 상자', kind: 'choice', options: ['가', '나', '다'],
+        decides: '고른 상자를 오늘부터 포장 손님에게 써요. 상자값은 겉넓이 1cm²에 1원이에요.', apply: ([i], p) => { p.box = pick(i, 0, 2, 0); return []; }, answer: [[A, B, C * Math.PI].indexOf(Math.min(A, B, C * Math.PI))],
+        text: `${head}\n재료비가 가장 적게 드는 상자는? (π는 약 3.14)`, hint: () => '다 상자의 겉넓이에 3.14를 곱해 가, 나와 비교해 보렴.' },
+    ];
+  }
+
+  if (day === 10) {
+    const v = (r: number, n: number) => (4 / 3) * r * r * r * n;
+    const a = v(2, 3), b = v(3, 2), c = v(4.5, 1);
+    const head = '값이 같은 아이스크림 3가지야. 공 모양 아이스크림의 부피가 작을수록 재료비가 적게 들어.\n3단: 반지름 2cm 공 3개\n2단: 반지름 3cm 공 2개\n1단: 반지름 4.5cm 공 1개';
+    return [
+      { title: '3단', kind: 'number', unit: 'π cm³', answer: [a], text: `${head}\n3단 아이스크림의 부피는 몇 π cm³일까?`,
+        hint: ([x]) => (near(x, v(2, 1)) ? '공이 3개란다.' : '구의 부피는 4/3 × π × 반지름 × 반지름 × 반지름이야.') },
+      { title: '2단', kind: 'number', unit: 'π cm³', answer: [b], text: `${head}\n2단 아이스크림의 부피는 몇 π cm³일까?`,
+        hint: ([x]) => (near(x, v(3, 1)) ? '공이 2개란다.' : '구의 부피는 4/3 × π × 반지름 × 반지름 × 반지름이야.') },
+      { title: '1단', kind: 'number', unit: 'π cm³', answer: [c], text: `${head}\n1단 아이스크림의 부피는 몇 π cm³일까?`,
+        hint: () => '4/3 × 4.5 × 4.5 × 4.5를 계산해 보렴.' },
+      { title: '어떤 아이스크림', kind: 'choice', options: ['3단', '2단', '1단'],
+        decides: '고른 아이스크림을 오늘부터 팔아요. 재료비는 부피(π 앞의 수) 1에 10원이에요.', apply: ([i], p) => { p.cone = pick(i, 0, 2, 1); return []; }, answer: [[a, b, c].indexOf(Math.min(a, b, c))],
+        text: `${head}\n재료비가 가장 적게 드는 아이스크림은?`, hint: () => '세 부피의 π 앞 수를 비교해 보렴.' },
+    ];
+  }
+
+  if (day === 11) {
+    const data = [5000, 5500, 6000, 6000, 6000, 6500, 6500, 7000, 7000, 7500];
+    const s = [...data].sort((x, y) => x - y), mean = data.reduce((x, y) => x + y, 0) / data.length;
+    const median = (s[4] + s[5]) / 2;
+    const head = `손님 10명에게 새우 버거의 알맞은 가격을 물었어.\n${data.map((x) => x.toLocaleString('ko-KR')).join(', ')} (원)`;
+    return [
+      { title: '평균', kind: 'number', unit: '원', answer: [mean], text: `${head}\n평균은 몇 원일까?`, hint: () => '모두 더해서 10으로 나눠 보렴.' },
+      { title: '중앙값', kind: 'number', unit: '원', answer: [median], text: `${head}\n중앙값은 몇 원일까?`,
+        hint: () => '작은 것부터 늘어놓으면 가운데 값이 2개야. 두 값의 평균을 구해 보렴.' },
+      { title: '최빈값', kind: 'number', unit: '원', answer: [6000], text: `${head}\n최빈값은 몇 원일까?`, hint: () => '가장 많이 나온 값을 찾아보렴.' },
+      { title: '어떤 대푯값', kind: 'choice', options: ['평균', '중앙값', '최빈값'], answer: [2],
+        decides: '고른 대푯값이 오늘 새우 버거 가격이 돼요.',
+        apply: ([i], p) => { p.prices.shrimp = [mean, median, 6000][i ?? 2] ?? 6000; p.qty.shrimp ??= 0; return ['price:shrimp']; },
+        text: `${head}\n가장 많은 손님이 좋다고 한 가격으로 정하려면 어떤 대푯값을 쓸까?`, hint: () => '"가장 많이" 나온 값을 뭐라고 했는지 떠올려 보렴.' },
+    ];
+  }
+
+  if (day === 12) {
+    const ages = [13, 15, 17, 22, 24, 24, 28, 31, 35, 36, 38, 39, 41, 45, 52, 58];
+    const stems = [1, 2, 3, 4, 5];
+    const leaves = stems.map((st) => ages.filter((a) => Math.floor(a / 10) === st).map((a) => a % 10));
+    const top = leaves.map((l) => l.length).indexOf(Math.max(...leaves.map((l) => l.length)));
+    const head = `본점에 온 손님 ${ages.length}명의 나이야.\n${ages.join(', ')} (살)`;
+    return [
+      { title: '줄기와 잎 그림', kind: 'stem', stems, answer: leaves.map((l) => encodeLeaves(l.join(' '))),
+        text: `${head}\n십의 자리를 줄기, 일의 자리를 잎으로 줄기와 잎 그림을 그려 보렴.\n잎은 작은 수부터 띄어 써.`,
+        hint: () => '나이마다 일의 자리 숫자를 그 줄기 줄에 하나씩 적었는지, 같은 숫자도 여러 번 적었는지 보렴.' },
+      { title: '광고 대상', kind: 'choice', options: stems.map((st) => `${st}0대`), answer: [top],
+        decides: `고른 나이대에 광고해요. 손님이 가장 많은 나이대면 오늘 광고 효과가 ${MATH_FX.adHit}배, 아니면 ${MATH_FX.adMiss}배예요.`,
+        apply: ([i], p) => { p.adHit = i === top; return []; },
+        text: `${head}\n손님이 가장 많은 나이대에 맞춰 광고하려면 어느 나이대일까?`, hint: () => '잎이 가장 많은 줄기를 찾아보렴.' },
+      { title: '그 나이대 손님', kind: 'number', unit: '명', answer: [leaves[top].length],
+        text: `${head}\n그 나이대 손님은 몇 명일까?`, hint: () => '그 줄기의 잎 수를 세어 보렴.' },
+    ];
+  }
+
+  if (day === 13) {
+    const y = prev.at(-1);
+    const N = y ? y.hourlyArrivals.reduce((a, b) => a + b, 0) : 150, n = y ? y.hourlyArrivals[2] + y.hourlyArrivals[3] : 60;
+    const mine = r2(n / N), fr = r2(70 / 200);
+    const head = `점심(12~14시) 손님의 비율을 친구 가게와 비교해 보자.\n${y ? '어제 내 가게' : '내 가게(본점 기록)'}: 손님 {${N}}명 중 점심 손님 {${n}}명\n친구 가게: 손님 200명 중 점심 손님 70명`;
+    return [
+      { title: '친구 가게', kind: 'number', answer: [fr], text: `${head}\n친구 가게 점심 손님의 상대도수는? (소수 둘째 자리까지)`, hint: () => '(점심 손님) ÷ (전체 손님)이야.' },
+      { title: '내 가게', kind: 'number', answer: [mine], text: `${head}\n내 가게 점심 손님의 상대도수는? (소수 둘째 자리까지 반올림)`,
+        hint: ([v]) => (near(v, n) ? '상대도수는 전체에 대한 비율이야. 전체 손님으로 나눠 보렴.' : `${n} ÷ ${N}을 계산해 반올림해 보렴.`) },
+      { title: '어느 가게', kind: 'choice', options: ['내 가게', '친구 가게', '같다'], answer: [mine > fr ? 0 : mine < fr ? 1 : 2],
+        text: `${head}\n점심 손님의 비율이 더 높은 가게는?`, hint: () => '손님 수가 아니라 상대도수끼리 비교해 보렴.' },
+    ];
+  }
+
+  if (day === 14) {
+    const labels = ['0~4천', '4천~8천', '8천~1만2천', '1만2천~1만6천', '1만6천~2만'], values = [12, 20, 10, 6, 2];
+    const total = values.reduce((a, b) => a + b, 0), over = values.slice(2).reduce((a, b) => a + b, 0), day100 = 100;
+    const fig: Fig = { type: 'bars', labels, values, x: '한 번에 쓴 돈(원)', y: '손님(명)' };
+    const head = `본점 손님 ${total}명이 한 번에 쓴 돈을 히스토그램으로 나타냈어.`;
+    return [
+      { title: '8,000원 이상', kind: 'number', unit: '명', answer: [over], fig, text: `${head}\n8,000원 이상 쓴 손님은 몇 명일까?`, hint: () => '8천 원부터 오른쪽 막대의 높이를 모두 더해 보렴.' },
+      { title: '몇 %', kind: 'number', unit: '%', answer: [(over / total) * 100], fig, text: `${head}\n8,000원 이상 쓴 손님은 전체의 몇 %일까?`, hint: () => `${over} ÷ ${total} × 100을 계산해 보렴.` },
+      { title: '프리미엄 버거 손님', kind: 'number', unit: '명', answer: [(over / total) * day100], fig,
+        decides: '답한 수만큼 오늘 프리미엄 버거 재료를 사요.',
+        apply: ([v], p) => { p.prices.premium ??= MENUS.premium.base; p.qty.premium = pick(v, 0, 999, 0); return ['qty:premium']; },
+        text: `${head}\n하루 손님 ${day100}명도 같은 비율이라면, 8,000원짜리 프리미엄 버거를 살 만한 손님은 몇 명일까?`, hint: () => '2번에서 구한 비율을 100명에 곱해 보렴.' },
+    ];
+  }
+
+  if (day === 15) {
+    const sold = prev.length ? prev.map((r) => r.burgersSold) : [80, 95, 70, 110, 120, 90, 130, 100, 115, 140, 125, 150, 135, 160];
+    const ads = prev.length ? prev.map((r) => r.cost.ads > 0) : sold.map((_, i) => i % 2 === 1);
+    const mean = r2(sold.reduce((a, b) => a + b, 0) / sold.length);
+    const best = sold.indexOf(Math.max(...sold)) + 1;
+    const avg = (f: boolean) => { const x = sold.filter((_, i) => ads[i] === f); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null; };
+    const yes = avg(true), no = avg(false);
+    const head = `${prev.length ? '내 가게' : '본점'}의 ${sold.length}일 동안 버거 판매량이야.\n${sold.map((n, i) => `${i + 1}일 ${n}${ads[i] ? '(광고)' : ''}`).join(', ')}`;
+    return [
+      { title: '평균 판매량', kind: 'number', unit: '개', answer: [mean], text: `${head}\n하루 평균 판매량은? (소수 둘째 자리까지 반올림)`, hint: () => '모두 더해 날 수로 나눠 보렴.' },
+      { title: '가장 많이 판 날', kind: 'number', unit: '일', answer: [best], text: `${head}\n버거를 가장 많이 판 날은 며칠째일까?`, hint: () => '가장 큰 수를 찾아 그날이 며칠째인지 보렴.' },
+      { title: '광고의 효과', kind: 'choice', options: ['많았다', '적거나 같았다', '비교할 수 없다'],
+        decides: '"많았다"를 고르면 오늘 광고를 할 수 있고, 아니면 오늘은 광고를 하지 않아요.',
+        apply: ([i], p) => { if (i === 0) return []; p.ads = []; return ['ads']; },
+        answer: [yes == null || no == null ? 2 : yes > no ? 0 : 1],
+        text: `${head}\n광고한 날의 평균 판매량은 광고 안 한 날보다 많았을까?`, hint: () => '광고한 날끼리, 안 한 날끼리 평균을 따로 구해 비교해 보렴. 한쪽이 없으면 비교할 수 없단다.' },
+    ];
+  }
   return [];
 }

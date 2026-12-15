@@ -312,6 +312,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
       <div className="clockBadge" style={{ '--p': `${(t / (HOURS * 60)) * 100}%` } as React.CSSProperties}><span>{clock(t)}</span></div>
       <div className="pill salesPill"><span className="coin" />{won(L?.revenue ?? 0)}
         <button className="sq" onClick={() => setPaused(true)} aria-label="멈춤">❚❚</button></div>
+      {L?.group && <div className="pill groupPill">🏫 단체 주문 {L.group.done ? '완료!' : `${L.group.made} / ${L.group.qty}`}</div>}
       {pop && <div key={pop.n} className="pop">{pop.text}</div>}
       {msg && <div className="pill banner">{msg}</div>}
       {allSold && !done ? (
@@ -335,14 +336,14 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
             <p className="jua big">재료 추가 주문 <span className="muted small">{RESTOCK.delayMin}분 뒤 도착</span></p>
             {stock.map((x) => (
               <div className="row" key={x}>
-                <span className="name">{ICON[x]} {itemName(x)}</span><span className="muted small">1개 {won(unitCost(x, state.day) * RESTOCK.markup)}</span>
+                <span className="name">{ICON[x]} {itemName(x)}</span><span className="muted small">1개 {won(unitCost(x, state.day, plan) * RESTOCK.markup)}</span>
                 <button className="sq" disabled={!shop[x]} onClick={() => setShop({ ...shop, [x]: (shop[x] ?? 0) - 10 })}>−</button>
                 <span className="val">{shop[x] ?? 0}</span>
                 <button className="sq" onClick={() => setShop({ ...shop, [x]: (shop[x] ?? 0) + 10 })}>+</button>
               </div>
             ))}
             <div className="row end">
-              <b>{won(stock.reduce((s, x) => s + (shop[x] ?? 0) * unitCost(x, state.day) * RESTOCK.markup, 0))}</b>
+              <b>{won(stock.reduce((s, x) => s + (shop[x] ?? 0) * unitCost(x, state.day, plan) * RESTOCK.markup, 0))}</b>
               <button className="btn sub" onClick={() => setShop(null)}>닫기</button>
               <button className="btn teal" disabled={!stock.some((x) => shop[x])} onClick={() => {
                 const t = nowT();

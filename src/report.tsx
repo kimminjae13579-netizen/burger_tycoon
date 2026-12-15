@@ -23,7 +23,7 @@ export function ownerSays(day: number, plan: Plan, r: DayResult): string[] {
   }
   const waste = (Object.entries(r.waste) as [ItemId, number][]).filter(([, n]) => n > 0);
   const wasteN = waste.reduce((s, [, n]) => s + n, 0);
-  if (wasteN) out.push([waste.reduce((s, [it, n]) => s + n * unitCost(it, day), 0), `재료 ${wasteN}개를 버렸구나. 아깝지 않니?`]);
+  if (wasteN) out.push([waste.reduce((s, [it, n]) => s + n * unitCost(it, day, plan), 0), `재료 ${wasteN}개를 버렸구나. 아깝지 않니?`]);
   if (r.lost.seat) out.push([r.lost.seat * avg, `앉을 자리가 없어서 ${r.lost.seat}명이 떠났어. 테이블이 몇 개 필요했을까?`]);
   const lines = out.sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => x[1]);
   if (r.bonus > 0) lines.push('예상한 판매량이 실제와 거의 같았어! 계산을 잘했구나.');
@@ -34,7 +34,7 @@ export function ownerSays(day: number, plan: Plan, r: DayResult): string[] {
 function MathReview({ qs, row, readOnly, onRetry }: { qs: Q[]; row: DayRow; readOnly: boolean; onRetry: (i: number, a: Ans) => void }) {
   const [open, setOpen] = useState<number | null>(null);
   const [raw, setRaw] = useState<string[]>([]);
-  const shown = (q: Q, a: Ans) => q.kind === 'sort' ? '카드 나누기' : q.kind === 'plot' ? '점 찍기' : q.kind === 'coef'
+  const shown = (q: Q, a: Ans) => q.kind === 'sort' ? '카드 나누기' : q.kind === 'plot' ? '점 찍기' : q.kind === 'stem' ? '줄기와 잎 그림' : q.kind === 'choice' ? (q.options![a[0] ?? -1] ?? '빈칸') : q.kind === 'coef'
     ? q.parts!.map((p, i) => p + (i < a.length ? (a[i]?.toLocaleString('ko-KR') ?? '□') : '')).join('') : `${a[0]?.toLocaleString('ko-KR') ?? '빈칸'}${q.unit ?? ''}`;
   return (
     <div className="sec card">
@@ -64,9 +64,10 @@ type Props = { row: DayRow; qs: Q[]; cashBefore: number; readOnly?: boolean; onR
 
 export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => {} }: Props) {
   const r = row.result!;
+  const g = NEWS[row.day].group;
   const max = Math.max(1, ...r.hourlyArrivals);
   const c = r.cost;
-  const costRows: [string, number][] = [['재료비', c.ingredient], ['요리사 · 임대료', c.fixed], ['알바 · 직원', c.labor], ['광고', c.ads], ['테이블 구입', c.tables], [NEWS[row.day]?.fee?.name ?? '기타', c.fee ?? 0], ['가게 개선', c.upgrades]];
+  const costRows: [string, number][] = [['재료비', c.ingredient], ['포장 상자', c.pack ?? 0], ['요리사 · 임대료', c.fixed], ['알바 · 직원', c.labor], ['광고', c.ads], ['테이블 구입', c.tables], [NEWS[row.day]?.fee?.name ?? '기타', c.fee ?? 0], ['가게 개선', c.upgrades]];
   return (
     <div className="report">
       <div className="side">
@@ -79,7 +80,9 @@ export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => 
           <h4>🧾 {row.day}일차 장사</h4>
           {(Object.entries(r.sold) as [ItemId, number][]).map(([it, n]) => <div className="rrow" key={it}><span>{itemName(it)} {n}개</span><span>+{won(n * (row.plan.prices[it] ?? 0))}</span></div>)}
           {r.sets > 0 && <div className="rrow minus"><span>세트 할인 {r.sets}개</span><span>−{won(r.sets * ORDER_MIX.setDiscount)}</span></div>}
-          {r.groupDone && <div className="rrow"><span>단체 주문</span><span>포함</span></div>}
+          {g && row.plan.group && (r.groupDone
+            ? <div className="rrow"><span>단체 주문 {g.qty}개</span><span>+{won(g.qty * (row.plan.prices[g.menu] ?? MENUS[g.menu].base) * g.discount)}</span></div>
+            : <div className="rrow minus"><span>단체 주문 {g.due}시까지 못 만듦</span><span>+0원</span></div>)}
           {costRows.filter(([, v]) => v > 0).map(([l, v]) => <div className="rrow minus" key={l}><span>{l}</span><span>−{won(v)}</span></div>)}
           <div className="rrow total"><span>순이익</span><span className={r.profit < 0 ? 'down' : ''}>{won(r.profit)}</span></div>
           {r.bonus > 0 && <div className="rrow"><span>예상 보너스</span><span>+{won(r.bonus)}</span></div>}

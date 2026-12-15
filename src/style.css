@@ -120,7 +120,7 @@ input.val::-webkit-inner-spin-button { display: none; }
 
 /* 수학 계획서 */
 .math { display: grid; grid-template-columns: 520px 1fr; gap: 22px; padding: 22px 26px; height: calc(720px - 64px - 84px); }
-.qcard { padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.qcard { padding: 22px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
 .mine { border-bottom: 3px solid var(--mustard); font-weight: bold; padding: 0 2px; }
 .answer { padding: 22px 26px; display: flex; flex-direction: column; gap: 20px; }
 .dots { display: flex; gap: 10px; }
@@ -283,3 +283,18 @@ input.val::-webkit-inner-spin-button { display: none; }
 .sheetCard { background: #fffaf0; border: 2px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 460px; text-align: center; }
 .sheetArt { position: relative; display: grid; place-items: center; background: #f1d3a1; border-radius: 10px; overflow: hidden; }
 .sheetArt .none { color: #b09a80; font-size: 14px; }
+.plot.fig { cursor: default; margin-top: 10px; flex-shrink: 0; max-width: 100%; height: auto; }
+.plot .hbar { fill: var(--mustard); stroke: var(--brown); stroke-width: 1.5; }
+.plot .ln { fill: none; stroke: var(--coral); stroke-width: 3; }
+.choices { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.stem { border-collapse: collapse; font-size: 20px; }
+.stem th, .stem td { border-bottom: 2px solid var(--line); padding: 6px 12px; }
+.stem td:first-child { border-right: 3px solid var(--brown); text-align: center; font-family: 'Jua'; }
+.groupPill { right: 20px; top: 84px; font-size: 20px; }
+.final { min-width: 340px; padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+.mathAll { max-width: 900px; margin: 0 auto; }
+.mathAll section { padding: 20px 26px; margin: 18px 0; }
+.maq { padding: 12px 0; border-top: 2px dashed var(--line); line-height: 1.7; }
+.lock { display: contents; }
+.lockTag { white-space: nowrap; font-family: 'Jua'; font-size: 13px; background: var(--brown); color: #fff; border-radius: 8px; padding: 2px 8px; margin-left: 6px; }
+.decides { font-family: 'Jua'; font-size: 17px; background: var(--cream2); border: 2px solid var(--mustard); border-radius: 12px; padding: 10px 14px; }

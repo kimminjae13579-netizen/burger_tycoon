@@ -19,7 +19,7 @@ export const MENUS: Record<MenuId, { name: string; unlock: number; base: number;
   chicken: { name: '치킨 버거', unlock: 6, base: 5000, cost: 2000, crowd: 40, beef: false },
   bulgogi: { name: '불고기 버거', unlock: 8, base: 5500, cost: 2200, crowd: 40, beef: true },
   shrimp: { name: '새우 버거', unlock: 11, base: 6000, cost: 2500, crowd: 35, beef: false },
-  premium: { name: '프리미엄 버거', unlock: 14, base: 8000, cost: 3500, crowd: 25, beef: true },
+  premium: { name: '프리미엄 버거', unlock: 14, base: 8000, cost: 3500, crowd: 35, beef: true },
 };
 
 export const SIDES: Record<SideId, { name: string; unlock: number; base: number; cost: number; rate: number }> = {
@@ -46,9 +46,10 @@ export const WAIT_QUEUE_MIN = 60; // 조리 기다리다 떠나는 시간
 export const SEAT_LOSS_CAP = 0.10; // 자리 때문에 떠나는 손님 상한 (그날 예상 손님 대비)
 
 export const COOK = {
-  baseRate: 12, baseWage: 80_000,
+  baseRate: 14, baseWage: 80_000,
   staffRate: 10, staffWage: 15_000, staffMax: 2, staffUnlock: 7,
   toolMult: 1.3,
+  fryRate: 12, // 치킨 버거는 튀김기가 따로 튀기고 주문도 따로 받는다 (주방 능력을 쓰지 않음)
 };
 export const ALBA = { wage: 10_000, unlock: 4, max: 2, cleanMin: 5 };
 // 주문 받기: 주문을 받은 손님만 조리한다. 학생은 계산대에서 Space 한 번에 1명(게임 속 1분에 최대 1명).
@@ -59,6 +60,13 @@ export const PLAYER_ACTION_MIN = 8; // 사장이 걸어가 청소·서빙하는 
 export const PLAYER_CLEAN_MIN = 3; // 영업 화면에서 학생이 자리에 도착한 뒤 치우는 데 드는 게임 속 시간
 export const PLAY_SECONDS = 180; // 영업 직접 운영 시간 (실제 3분 = 게임 속 10시간)
 export const RENT = 50_000;
+// 수학 계획서 결정의 효과 (docs/공식.md). 상자: 9일부터 포장 손님 1명마다 겉넓이 × 1원 (가·나·다),
+// 아이스크림: 10일부터 재료비 = 부피(π 앞 수) × 10원 (3단·2단·1단), 시식: 8일 버거 1개 = 8조각, 맛본 손님(최대 40명)의 절반이 불고기 손님으로,
+// 광고 대상: 12일 맞으면 광고 효과 adHit배, 틀리면 adMiss배. 수치는 추정 (측정 아님)
+export const MATH_FX = {
+  boxFrom: 9, boxCost: [520, 576, 408], coneFrom: 10, coneCost: [320, 720, 1215],
+  sampleDay: 8, samplePieces: 8, sampleMax: 40, sampleBack: 0.5, adDay: 12, adHit: 1.3, adMiss: 0.7,
+};
 
 export const BULK = [{ min: 100, off: 0.2 }, { min: 50, off: 0.1 }];
 // 영업 중 재료 추가 주문: 값 1.2배, 주문하고 30분 뒤 도착

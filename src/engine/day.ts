@@ -1,6 +1,6 @@
 // 하루 영업 계산. 같은 입력이면 항상 같은 결과 (무작위 없음). 게임 속 1분 단위로 진행한다.
 import {
-  ADS, ALBA, BOX_BASE_PLUS, BULK, COOK, DELIVER_MIN, EAT_IN, EAT_MIN, DRINKS, HOURS, HOUR_SHARE,
+  ADS, ALBA, BOX_BASE_PLUS, MATH_FX, BULK, COOK, DELIVER_MIN, EAT_IN, EAT_MIN, DRINKS, HOURS, HOUR_SHARE,
   MENUS, NEWS, OPEN_HOUR, ORDER, PLAYER_ACTION_MIN, PLAYER_ORDER_MIN, PLAYER_CLEAN_MIN, PREDICT_BONUS, PRICE_FACTOR_MAX, PRICE_K, RENT, RESTOCK, ORDER_MIX,
   SEAT_LOSS_CAP, SIDES, TABLES, UPGRADES, WAIT_QUEUE_MIN, WAIT_SEAT_MIN,
 } from './config.ts';
@@ -18,6 +18,8 @@ export type Plan = {
   tables: number; // 오늘 쓸 테이블 수 (가진 것보다 많으면 그만큼 산다)
   group?: boolean;
   predict: number; // 예상 버거 판매량
+  // 수학 계획서에서 정한 것 (MATH_FX). box·cone은 다음 날로 이어지고, sample·adHit은 그날만 쓴다
+  box?: number; cone?: number; sample?: number; adHit?: boolean;
 };
 // 밸런스 시뮬레이션용: 사장의 움직임을 3가지 습관으로 흉내 낸다.
 export type Skill = 'busy' | 'normal' | 'idle';
@@ -37,7 +39,7 @@ export type DayResult = {
   waste: Partial<Record<ItemId, number>>;
   groupDone: boolean;
   revenue: number;
-  cost: { ingredient: number; fixed: number; labor: number; ads: number; fee: number; tables: number; upgrades: number };
+  cost: { ingredient: number; pack?: number; fixed: number; labor: number; ads: number; fee: number; tables: number; upgrades: number };
   profit: number;
   bonus: number;
   hourlyArrivals: number[];
@@ -63,8 +65,9 @@ export function basePrice(item: ItemId, owned: UpgradeId[]): number {
 export function priceFactor(price: number, base: number, k: number): number {
   return Math.min(PRICE_FACTOR_MAX, Math.max(0, 1 - (k * (price - base)) / base));
 }
-export function unitCost(item: ItemId, day: number): number {
+export function unitCost(item: ItemId, day: number, plan?: Plan): number {
   const news = NEWS[day] ?? { title: '', talk: '' };
+  if (item === 'icecream' && day >= MATH_FX.coneFrom) return MATH_FX.coneCost[plan?.cone ?? 1];
   if (item in MENUS) {
     const m = MENUS[item as MenuId];
     return m.cost * (m.beef && news.beefCost ? news.beefCost : 1);
@@ -91,7 +94,7 @@ export function planCost(state: ShopState, plan: Plan): DayResult['cost'] {
   const n = (q: number | undefined) => Math.min(cap, Math.max(0, Math.floor(q ?? 0)));
   const items = [...unlockedMenus(day), ...unlockedSides(day)].filter((it) => plan.prices[it] != null);
   let ingredient = 0;
-  for (const it of items) ingredient += n(plan.qty[it]) * unitCost(it, day) * (1 - bulkOff(n(plan.qty[it])));
+  for (const it of items) ingredient += n(plan.qty[it]) * unitCost(it, day, plan) * (1 - bulkOff(n(plan.qty[it])));
   const wage = news.wage ?? 1;
   const albas = day >= ALBA.unlock ? plan.albas.slice(0, ALBA.max) : [];
   const staff = day >= COOK.staffUnlock ? plan.staff.slice(0, COOK.staffMax) : [];
@@ -157,10 +160,16 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     pf[m] = priceFactor(plan.prices[m]!, basePrice(m, owned), k);
     demand[m] = MENUS[m].crowd * pf[m]! * crowdMult;
   }
+  // 8일 시식: 시식 버거만큼 불고기 재료를 쓰고, 맛본 손님의 일부가 불고기 손님으로 온다
+  if (day === MATH_FX.sampleDay && plan.sample && demand.bulgogi != null) {
+    const n = Math.min(plan.sample, ing.bulgogi ?? 0);
+    ing.bulgogi = (ing.bulgogi ?? 0) - n;
+    demand.bulgogi += Math.min(MATH_FX.sampleMax, n * MATH_FX.samplePieces) * MATH_FX.sampleBack;
+  }
   const adPerHour = (hour: number) => {
     let n = 0;
     for (const a of plan.ads) if (ADS[a.type].unlock <= day && a.at <= hour && hour < a.at + ADS[a.type].hours) n += ADS[a.type].perHour;
-    return n * (news.adMult ?? 1);
+    return n * (news.adMult ?? 1) * (day === MATH_FX.adDay && plan.adHit != null ? (plan.adHit ? MATH_FX.adHit : MATH_FX.adMiss) : 1);
   };
   const shareAt = (h: number) => HOUR_SHARE[h] * (news.evening && h >= 7 && h <= 9 ? news.evening : 1);
   let expectedTotal = 0;
@@ -179,7 +188,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   const pfAvg = drinks.length ? drinks.reduce((s, d) => s + pfD[d]!, 0) / drinks.length : 0;
   const setShare = Math.min(1, ORDER_MIX.setShare * Math.min(1, pfAvg));
   const accD: Partial<Record<SideId, number>> = {};
-  let accSet = 0, setNo = 0, restockCost = 0, sets = 0;
+  let accSet = 0, setNo = 0, restockCost = 0, sets = 0, pack = 0;
   const pending: { at: number; qty: Partial<Record<ItemId, number>> }[] = [];
   const seats: Seat[] = Array.from({ length: tables }, () => ({ state: 'clean' as const, until: 0, seatedAt: 0, byPlayer: false }));
   const albas: Worker[] = day >= ALBA.unlock ? plan.albas.slice(0, ALBA.max).map((s) => ({ shift: s, freeAt: 0 })) : [];
@@ -190,7 +199,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   let playerRest = 0; // normal 습관: 일 하나 끝내면 그만큼 쉼
   const acc: Partial<Record<MenuId, number>> = {};
   let accEat = 0;
-  let budget = 0;
+  let budget = 0, fry = 0, gBudget = 0;
   let orderBudget = 0;
   const queue: Customer[] = [];
   const sold: Partial<Record<ItemId, number>> = {};
@@ -243,7 +252,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
           const q = Math.min(cap, Math.max(0, Math.floor(a.qty[it] ?? 0)));
           if (!q) continue;
           qty[it] = q;
-          restockCost += q * unitCost(it, day) * RESTOCK.markup;
+          restockCost += q * unitCost(it, day, plan) * RESTOCK.markup;
         }
         pending.push({ at: t + RESTOCK.delayMin, qty });
       }
@@ -274,10 +283,13 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       }
     }
 
-    // 조리 능력 (분당)
-    let rate = COOK.baseRate + staff.filter((s) => on(s, hour)).length * COOK.staffRate;
+    // 조리 능력 (분당). 단체 주문 시간에는 직원이 단체 주문만 만든다
+    const staffOn = staff.filter((s) => on(s, hour)).length;
+    const grouping = !!group && !groupDone && hour >= group.at && hour < group.due;
+    let rate = COOK.baseRate + (grouping ? 0 : staffOn * COOK.staffRate);
     if (owned.includes('tools')) rate *= COOK.toolMult;
     budget = Math.min(budget + rate / 60, 1 + rate / 60);
+    fry = Math.min(fry + COOK.fryRate / 60, 1 + COOK.fryRate / 60);
 
     // 손님 도착
     for (const m of menus) {
@@ -302,16 +314,17 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     }
 
     // 알바·요리사는 지금 만들어 줄 수 있는 손님(포장, 또는 빈자리가 있는 매장 손님)의 주문을 받는다 (아래 줄 처리에서)
-    const orderRate = albaCounter ? rate : rate * ORDER.cookShare;
+    const orderRate = (albaCounter ? rate : rate * ORDER.cookShare) + (menus.includes('chicken') ? COOK.fryRate : 0);
     orderBudget = Math.min(orderBudget + orderRate / 60, 1 + orderRate / 60);
 
     // 단체 주문 우선 조리
-    if (group && !groupDone && hour >= group.at && hour < group.due) {
-      while (budget >= 1 && (ing[group.menu] ?? 0) > 0 && group.made < group.qty) { budget--; ing[group.menu]!--; group.made++; }
+    if (group && grouping) {
+      gBudget += (staffOn * COOK.staffRate) / 60;
+      while (gBudget >= 1 && (ing[group.menu] ?? 0) > 0 && group.made < group.qty) { gBudget--; ing[group.menu]!--; group.made++; }
       live.group = { made: group.made, qty: group.qty, done: group.made >= group.qty };
       if (group.made >= group.qty) {
         groupDone = true;
-        revenue += group.qty * (plan.prices[group.menu] ?? 0) * group.discount;
+        revenue += group.qty * (plan.prices[group.menu] ?? MENUS[group.menu].base) * group.discount;
       }
     }
 
@@ -343,12 +356,14 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         revenue += price;
       };
       if (isDrink(c.menu)) { sell(c.menu, plan.prices[c.menu]!); live.sales.push({ menu: c.menu, seat: -1 }); drop(); continue; }
-      if (budget < 1) continue;
-      budget--;
+      const fried = c.menu === 'chicken';
+      if ((fried ? fry : budget) < 1) continue;
+      if (fried) fry--; else budget--;
       sell(c.menu, plan.prices[c.menu]!);
       const d = c.drink && [c.drink, ...drinks].find((x) => (ing[x] ?? 0) > 0); // 고른 음료가 떨어지면 다른 음료, 다 떨어지면 버거만
       if (d) { sell(d, plan.prices[d]! - ORDER_MIX.setDiscount); sets++; }
       hourlySold[h]++;
+      if (c.seat == null && day >= MATH_FX.boxFrom) pack += MATH_FX.boxCost[plan.box ?? 0]; // 포장 상자
       live.sales.push({ menu: c.menu, seat: c.seat ?? -1 });
       if (c.seat != null) {
         const seat = seats[c.seat];
@@ -374,6 +389,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
 
   const cost = planCost(state, plan);
   cost.ingredient += Math.round(restockCost);
+  cost.pack = pack;
   revenue = Math.round(revenue);
   const profit = revenue - Object.values(cost).reduce((a, b) => a + b, 0);
   const bonus = burgersSold > 0 && Math.abs(plan.predict - burgersSold) <= burgersSold * PREDICT_BONUS.within ? PREDICT_BONUS.amount : 0;

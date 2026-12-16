@@ -72,7 +72,7 @@ function Setup({ onDone }: { onDone: (name: string, color: string) => void }) {
   );
 }
 
-const START_LABEL = { math: '오늘 영업 시작', plan: '이어서: 영업 계획서', play: '이어서: 영업', report: '보고서 보기' };
+const START_LABEL = { math: '오늘 영업 시작', plan: '이어서: 영업 준비', play: '이어서: 영업', report: '보고서 보기' };
 
 // 날짜 고르기 (영업 일지 영수증): 오늘은 이어서, 끝낸 날은 확인 뒤 그날부터 다시, 아직 안 연 날은 잠김. 위아래로 밀어 고른다
 function DayPick({ save, onToday, onRetryFrom, onClose }: { save: Save; onToday: () => void; onRetryFrom: (day: number) => void; onClose: () => void }) {
@@ -134,7 +134,7 @@ function Main({ save, onStart, onPast, onRetryFrom }: { save: Save; onStart: () 
             <div className="jua big">🎉 15일 영업 끝!</div>
             <div className="rrow total"><span>최종 자산</span><span>{won(st.cash)}</span></div>
             {best && <div className="rrow"><span>가장 많이 번 날</span><span>{best.day}일차 {won(best.result!.profit)}</span></div>}
-            <div className="rrow"><span>수학 계획서</span><span>{marks.length}문제 중 {marks.filter(Boolean).length}문제 맞힘</span></div>
+            <div className="rrow"><span>영업 계획서</span><span>{marks.length}문제 중 {marks.filter(Boolean).length}문제 맞힘</span></div>
           </div>}
           {save.days.some((d) => d.active && d.result) && <button className="btn sub" onClick={onPast}>지난 보고서</button>}
         </div>
@@ -145,16 +145,34 @@ function Main({ save, onStart, onPast, onRetryFrom }: { save: Save; onStart: () 
   );
 }
 
-// 본점 매니저 대화: 누르거나 Space·Enter로 다음 말
-type Line = { text: string; kind?: 'news' | 'think' | 'opened'; items?: Opened[] };
-function Talk({ save, title, lines, next, onNext }: { save: Save; title: string; lines: Line[]; next: string; onNext: () => void }) {
-  const [n, setN] = useState(1);
-  const more = n < lines.length;
+// 본점 매니저 대화: 말풍선 하나에 한 말씩, 글자가 차례로 나온다. 누르거나 Space·Enter → 다 나오기 전이면 바로 다 보이고, 다 나왔으면 다음 말.
+// 대화가 끝나면 그날 새로 열린 것(opened)을 알림창으로 보여 준다.
+type Line = { text: string; kind?: 'news' };
+const TYPE_MS = 35; // 한 글자 나오는 시간
+function Talk({ save, title, lines, opened = [], next, onNext }: { save: Save; title: string; lines: Line[]; opened?: Opened[]; next: string; onNext: () => void }) {
+  const [n, setN] = useState(0);
+  const [chars, setChars] = useState(0);
+  const [pop, setPop] = useState<'no' | 'open' | 'seen'>(opened.length ? 'no' : 'seen');
+  const line = lines[n], typing = chars < line.text.length, last = n === lines.length - 1;
+  const done = last && !typing && pop === 'seen';
+  useEffect(() => {
+    if (!typing) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setChars(line.text.length);
+    const t = setTimeout(() => setChars((c) => c + 1), TYPE_MS);
+    return () => clearTimeout(t);
+  });
+  const step = () => {
+    if (pop === 'open') return setPop('seen');
+    if (typing) return setChars(line.text.length);
+    if (!last) { setN(n + 1); setChars(0); return; }
+    if (pop === 'no') return setPop('open');
+    onNext();
+  };
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if (e.code !== 'Space' && e.code !== 'Enter') return;
       e.preventDefault();
-      if (more) setN(n + 1); else onNext();
+      step();
     };
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
@@ -162,36 +180,33 @@ function Talk({ save, title, lines, next, onNext }: { save: Save; title: string;
   return (
     <>
       <TopBar save={save} title={title} />
-      <div className="morning" onClick={() => setN((v) => Math.min(lines.length, v + 1))}>
+      <div className="morning" onClick={step}>
         <Boss size={200} />
         <div className="talks">
-          {lines.slice(Math.max(0, n - 4), n).map((l, i) => <div key={n - i} className={'bubble big ' + (l.kind ?? '')}>{l.items ? <>
-            <span className="new">NEW</span> {l.text}
-            <div className="openedRow">{l.items.map((it) => <span key={it.name} className="openedChip">{it.icon}{it.name}</span>)}</div>
-          </> : l.text}</div>)}
+          <div key={n} className={'bubble big ' + (line.kind ?? '')}>{line.text.slice(0, chars)}<span className="rest">{line.text.slice(chars)}</span></div>
         </div>
       </div>
       <div className="bottom">
-        {more ? <button className="btn sub" onClick={() => setN(n + 1)}>다음 ▶</button> : <button className="btn" onClick={onNext}>{next}</button>}
+        {done ? <button className="btn" onClick={onNext}>{next}</button> : <button className="btn sub" onClick={step}>다음 ▶</button>}
       </div>
+      {pop === 'open' && <div className="modal" onClick={() => setPop('seen')}>
+        <div className="card openedPop" onClick={(e) => e.stopPropagation()}>
+          <div className="openedHead"><span className="new">NEW</span> 오늘 새로 열렸어요!</div>
+          <div className="openedRow">{opened.map((it) => <span key={it.name} className="openedChip">{it.icon}{it.name}</span>)}</div>
+          <button className="btn" onClick={() => setPop('seen')}>확인</button>
+        </div>
+      </div>}
     </>
   );
 }
-const morningLines = (d: number, math: boolean): Line[] => {
-  const opened = unlocksOn(d);
-  return [
-    { text: NEWS[d].title, kind: 'news' }, { text: NEWS[d].talk },
-    ...(opened.length ? [{ text: '오늘 새로 열렸어요!', kind: 'opened' as const, items: opened }] : []),
-    ...(math ? THINK_MATH[d] ?? [] : []).map((text) => ({ text, kind: 'think' as const })),
-  ];
-};
+const morningLines = (d: number): Line[] => [{ text: NEWS[d].title, kind: 'news' }, { text: NEWS[d].talk }];
 
 const Confirm = ({ text, ok, onOk, onCancel }: { text: string; ok: string; onOk: () => void; onCancel: () => void }) => (
   <div className="modal"><div className="card dialog"><p className="jua big">{text}</p>
     <div className="row end"><button className="btn sub" onClick={onCancel}>취소</button><button className="btn" onClick={onOk}>{ok}</button></div></div></div>
 );
 
-type Screen = 'main' | 'intro' | 'morning' | 'math' | 'planTalk' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number };
+type Screen = 'main' | 'intro' | 'morning' | 'math' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number };
 
 // 개발용 ?day=N (1~16, 16 = 15일을 마친 끝 화면): 그 날 아침으로 바로 가기. 한 번 적용하고 주소에서 지워 새로고침해도 다시 덮지 않는다
 const jumpDay = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('day')) : 0;
@@ -233,7 +248,7 @@ function App() {
     const before = (day: number) => save.days.find((d) => d.active && d.day === day - 1);
     const go = (s: Screen) => setScreen(s);
 
-    // 수학 계획서 숫자: 어제 낸 영업 계획 (1일은 본점 기본 계획). 오늘 계획보다 먼저 푼다.
+    // 영업 계획서 숫자: 어제 낸 영업 계획 (1일은 본점 기본 계획). 오늘 계획보다 먼저 푼다.
     const mathPlan = (day: number) => save.days.find((d) => d.active && d.day === day - 1 && d.planned)?.plan ?? firstPlan();
     const questions = (day: number) => makeQuestions(day, mathPlan(day), pastResults(save, day));
     const qs = questions(st.day);
@@ -241,10 +256,10 @@ function App() {
     const tried = save.days.filter((d) => d.day === st.day && d.planned).at(-1)?.plan;
     const prevPlan = lastPlan(save);
     const initial = tried ?? (prevPlan ? { ...structuredClone(prevPlan), buy: [] } : firstPlan());
-    const toPlan = () => go(THINK_PLAN[st.day]?.length ? 'planTalk' : 'plan');
+    const toPlan = () => go('plan');
 
     const submitMath = (a: Ans[]) => {
-      const days = [...save.days.filter((d) => !(d.active && d.day === st.day)), { day: st.day, active: true, plan: applyMath(qs, a, initial).plan, math_answers: a, math_result: gradeAll(qs, a), math_retry: qs.map(() => null) }];
+      const days = [...save.days.filter((d) => !(d.active && d.day === st.day)), { day: st.day, active: true, plan: applyMath(qs, a, initial).plan, math_answers: a, math_result: gradeAll(qs, a) }];
       if (update({ student: { ...st, stage: 'plan' }, days })) toPlan();
     };
     const submitPlan = (plan: Plan) => {
@@ -254,9 +269,6 @@ function App() {
     const finishPlay = (result: DayResult, actions: Action[]) => {
       const cash_after = st.cash + result.profit + result.bonus;
       if (setRow((r) => ({ ...r, result, actions: [...actions], profit: result.profit, cash_after }), 'report')) go('report');
-    };
-    const resolve = (i: number, ans: Ans) => {
-      setRow((r) => ({ ...r, math_retry: (r.math_retry ?? []).map((x, j) => (j === i ? { ans, ok: gradeAll([qs[i]], [ans])[0] } : x)) }));
     };
     const nextDay = () => {
       if (update({ ...save, student: { ...st, day: st.day + 1, stage: 'math', cash: row!.cash_after!, owned: row!.result!.owned, tables: row!.result!.tables } })) go('main');
@@ -272,20 +284,19 @@ function App() {
     const start = () => go(firstDay ? 'intro' : st.stage === 'math' ? 'morning' : st.stage === 'plan' ? 'plan' : st.stage);
     if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRetryFrom={retryFrom} />;
     else if (screen === 'intro') body = <Intro name={st.shop_name} color={st.sign_color} onDone={() => { setIntroSeen(true); go('morning'); }} />;
-    else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day, qs.length > 0)}
-      next={qs.length ? '수학 계획서 쓰기 →' : '계획서 쓰러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
-    else if (screen === 'math') body = <><TopBar save={save} title="수학 계획서" /><MathSheet qs={qs} onSubmit={submitMath} /></>;
-    else if (screen === 'planTalk') body = <Talk key={'p' + st.day} save={save} title="영업 계획서 쓰기 전에" lines={(THINK_PLAN[st.day] ?? []).map((text) => ({ text, kind: 'think' as const }))} next="영업 계획서 쓰기 →" onNext={() => go('plan')} />;
-    else if (screen === 'plan') body = <><TopBar save={save} title="영업 계획서" /><PlanSheet key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={tried ? undefined : COACH[st.day]} /></>;
+    else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day)} opened={unlocksOn(st.day)}
+      next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
+    else if (screen === 'math') body = <><TopBar save={save} title="영업 계획서" /><MathSheet qs={qs} onSubmit={submitMath} tips={THINK_MATH[st.day]} /></>;
+    else if (screen === 'plan') body = <><TopBar save={save} title="영업 준비" /><PlanSheet key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={[...(THINK_PLAN[st.day] ?? []), ...(tried ? [] : COACH[st.day] ?? [])]} /></>;
     else if (screen === 'play') body = <Play key={st.day} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} />;
     else if (screen === 'report') body = <>
       <TopBar save={save} title="매니저의 보고서" cash={row!.cash_after} />
-      <Report row={row!} qs={qs} cashBefore={st.cash} onRetry={resolve} />
+      <Report row={row!} qs={qs} cashBefore={st.cash} />
       <div className="bottom">
         <button className="btn sub" onClick={() => setAskRetry(true)}>↺ 다시하기</button>
         <button className="btn teal" onClick={nextDay}>{st.day < DAYS ? '다음 날로 →' : '15일 끝내기 →'}</button>
       </div>
-      {askRetry && <Confirm text="오늘 결과를 지우고 수학 계획서부터 다시 해요." ok="다시하기" onCancel={() => setAskRetry(false)} onOk={() => { setAskRetry(false); retryFrom(st.day); }} />}
+      {askRetry && <Confirm text="오늘 결과를 지우고 영업 계획서부터 다시 해요." ok="다시하기" onCancel={() => setAskRetry(false)} onOk={() => { setAskRetry(false); retryFrom(st.day); }} />}
     </>;
     else if (screen === 'past') body = <>
       <TopBar save={save} title="지난 보고서" />
@@ -296,7 +307,7 @@ function App() {
       const d = save.days.find((x) => x.active && x.day === screen.pastDay)!;
       body = <>
         <TopBar save={save} title={`${d.day}일차 보고서`} />
-        <Report row={d} qs={questions(d.day)} cashBefore={before(d.day)?.cash_after ?? START_CASH} readOnly />
+        <Report row={d} qs={questions(d.day)} cashBefore={before(d.day)?.cash_after ?? START_CASH} />
         <div className="bottom"><button className="btn sub" onClick={() => go('past')}>← 목록</button></div>
       </>;
     }
@@ -310,6 +321,6 @@ function App() {
   );
 }
 
-// 개발용 그림 모음: 주소에 ?design, 수학 계획서 모음: ?math
+// 개발용 그림 모음: 주소에 ?design, 영업 계획서 모음: ?math
 const design = import.meta.env.DEV && location.search.includes('design');
 createRoot(document.getElementById('root')!).render(design ? <Sheet /> : import.meta.env.DEV && location.search.includes('math') ? <MathAll /> : <App />);

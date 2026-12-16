@@ -47,7 +47,7 @@ export function Sheet() {
       <h2 className="jua">1. 사람</h2>
       <div className="sheetGrid">
         {(['talk', 'report', 'cheer', 'think'] as const).map((p, i) => (
-          <Card key={p} name={`본점 매니저: ${['말하기', '보고서 들기', '환호', '생각하기'][i]}`} note={['아침 이야기·계획서', '보고서 (번 날)', '15일 끝', '수학 계획서·손해 본 날'][i]} w={150} h={150}><Boss size={140} pose={p} /></Card>
+          <Card key={p} name={`본점 매니저: ${['말하기', '보고서 들기', '환호', '생각하기'][i]}`} note={['아침 이야기·계획서', '보고서 (번 날)', '15일 끝', '영업 계획서·손해 본 날'][i]} w={150} h={150}><Boss size={140} pose={p} /></Card>
         ))}
         <Card name="나 (견습생)"><Tall who="me" /></Card>
         <Card name="요리사" note="주방"><Tall who="cook" /></Card>
@@ -116,14 +116,13 @@ export function Sheet() {
 
       <h2 className="jua">5. 버튼</h2>
       <div className="sheetGrid">
-        <Card name="영수증 빨강" note="제출·내기·시작" w={220} h={100}><button className="btn">수학 계획서 내기</button></Card>
+        <Card name="영수증 빨강" note="제출·내기·시작" w={220} h={100}><button className="btn">영업 계획서 내기</button></Card>
         <Card name="영수증 초록" note="다음 날로·영업 마치기" w={220} h={100}><button className="btn teal">다음 날로 →</button></Card>
         <Card name="영수증 베이지" note="이전·취소·다시하기" w={220} h={100}><button className="btn sub">← 이전</button></Card>
         <Card name="아주 큰 영수증" note="첫 화면" w={300} h={120}><button className="btn huge">오늘 영업 시작</button></Card>
         <Card name="상자 −/+" w={170} h={100}><div className="stepper"><button className="sq">−</button><span className="jua big">4,000원</span><button className="sq">+</button></div></Card>
         <Card name="상자 스위치" note="꺼짐 · 켜짐" w={170} h={100}><div className="row"><button className="toggle" /><button className="toggle on" /></div></Card>
         <Card name="상자 보기" note="보기 · 고른 것" w={260} h={100}><div className="row"><button className="chip">전단지</button><button className="chip picked">온라인</button></div></Card>
-        <Card name="작은 상자 버튼" note="보고서 다시 풀기" w={200} h={100}><button className="mini">다시 풀어 보기</button></Card>
       </div>
 
       <h2 className="jua">6. 예전 Canva 시안 (참고, 작은 미리보기)</h2>

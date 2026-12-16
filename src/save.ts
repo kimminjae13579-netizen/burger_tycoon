@@ -3,7 +3,7 @@ import { START_CASH, TABLES } from './engine/config.ts';
 import type { UpgradeId } from './engine/config.ts';
 import type { Action, DayResult, Plan } from './engine/day.ts';
 
-export type Stage = 'math' | 'plan' | 'play' | 'report'; // 하루 순서: 수학 계획서 → 영업 계획서 → 영업 → 보고서
+export type Stage = 'math' | 'plan' | 'play' | 'report'; // 하루 순서: 영업 계획서 → 영업 준비 → 영업 → 보고서
 export type Student = {
   shop_name: string; sign_color: string;
   day: number; stage: Stage; cash: number; owned: UpgradeId[]; retries: number;
@@ -11,10 +11,9 @@ export type Student = {
 };
 export type Ans = (number | null)[];
 export type DayRow = {
-  day: number; active: boolean; plan: Plan; // 영업 계획서를 내기 전(수학만 낸 때)에는 planned가 없다
+  day: number; active: boolean; plan: Plan; // 영업 준비를 내기 전(수학만 낸 때)에는 planned가 없다
   planned?: boolean;
   math_answers?: Ans[]; math_result?: boolean[];
-  math_retry?: ({ ans: Ans; ok: boolean } | null)[]; // 보고서 안에서 문항마다 한 번
   actions?: Action[];
   result?: DayResult; profit?: number; cash_after?: number;
 };

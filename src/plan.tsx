@@ -1,6 +1,6 @@
-// D2 영업 계획서
+// D2 영업 준비
 import { useState } from 'react';
-import { Boss } from './art.tsx';
+import { Guide } from './guide.tsx';
 import type { CoachStep } from './story.ts';
 import { ADS, ALBA, BULK, COOK, HOURS, MENUS, NEWS, OPEN_HOUR, PRICE_STEP, SIDES, TABLES, UPGRADES } from './engine/config.ts';
 import type { AdId, ItemId, UpgradeId } from './engine/config.ts';
@@ -36,9 +36,9 @@ const Toggle = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => (
 );
 const New = ({ show }: { show: boolean }) => (show ? <span className="new">NEW</span> : null);
 const hourOf = (h: number) => `${h}시`;
-// 수학 계획서에서 정한 칸: 안의 버튼을 모두 못 누르게
+// 영업 계획서에서 정한 칸: 안의 버튼을 모두 못 누르게
 const Lock = ({ on, children }: { on: boolean; children: React.ReactNode }) => (on ? <fieldset className="lock" disabled>{children}</fieldset> : <>{children}</>);
-const LockTag = ({ show }: { show: boolean }) => (show ? <span className="lockTag">🔒 수학 계획서</span> : null);
+const LockTag = ({ show }: { show: boolean }) => (show ? <span className="lockTag">🔒 영업 계획서</span> : null);
 
 type Tab = 'menu' | 'ing' | 'people' | 'ads' | 'shop' | 'predict';
 
@@ -48,8 +48,7 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
   const L = (k: string) => locked.includes(k);
   const [plan, setPlan] = useState<Plan>(() => structuredClone(initial));
   const [tab, setTab] = useState<Tab>(coach[0]?.tab ?? 'menu');
-  const [step, setStep] = useState(0);
-  const nextStep = () => { const n = step + 1; setStep(n); if (coach[n]) setTab(coach[n].tab); };
+  const [guiding, setGuiding] = useState(coach.length > 0);
   const [confirm, setConfirm] = useState(false);
   const up = (f: (p: Plan) => void) => setPlan((p) => { const n = structuredClone(p); f(n); return n; });
 
@@ -71,7 +70,7 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
   ];
 
   const shiftRows = (kind: 'albas' | 'staff', label: string, max: number, pay: number) => (
-    <Lock on={L(kind)}><div className="block">
+    <Lock on={L(kind)}><div className="block" data-coach={kind}>
       <div className="row head"><span className="name">{label} <LockTag show={L(kind)} /></span><span className="muted">시급 {won(pay * wage)}</span></div>
       {plan[kind].map((s, i) => (
         <div className="row" key={i}>
@@ -99,18 +98,18 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
       <div className="plan">
         <div className="tabs">
           {tabs.filter((t) => t[2]).map(([id, label]) => (
-            <button key={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => setTab(id)}>{label}</button>
+            <button key={id} data-coach={'tab-' + id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
 
-        <div className="form">
+        <div className="form" data-coach="form">
           {tab === 'menu' && <>
             <h3>오늘 팔 메뉴와 가격</h3>
             {items.map((it) => {
               const base = basePrice(it, owned);
               const on = plan.prices[it] != null;
               return (
-                <div className="menuRow" key={it}>
+                <div className="menuRow" key={it} data-coach={'row-' + it}>
                   <div className="icon">{ICON[it]}</div>
                   <div><div className="name">{itemName(it)} <New show={unlockOf(it) === day} /><LockTag show={L('price:' + it) || L('menu:' + it)} /></div><div className="muted small">재료 1세트 {won(unitCost(it, day, plan))}</div></div>
                   {on ? <Lock on={L('price:' + it)}><Stepper value={plan.prices[it]!} step={PRICE_STEP} min={base / 2} max={base * 2} show={won} set={(v) => up((p) => { p.prices[it] = v; })} /></Lock> : <span />}
@@ -121,7 +120,7 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
               );
             })}
             {news.group && (
-              <div className="menuRow">
+              <div className="menuRow" data-coach="group">
                 <div className="icon">🏫</div>
                 <div><div className="name">단체 주문 받기 <New show /></div>
                   <div className="muted small">{itemName(news.group.menu)} {news.group.qty}개 · {news.group.at}시~{news.group.due}시에 만들기 · {Math.round((1 - news.group.discount) * 100)}% 할인 · 재료는 따로 준비</div></div>
@@ -132,9 +131,9 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
           </>}
 
           {tab === 'ing' && <>
-            <h3>재료 <span className="muted small">{BULK.slice().reverse().map((b) => `${b.min}개 이상 ${b.off * 100}%`).join(' · ')} 할인</span></h3>
+            <h3 data-coach="bulk">재료 <span className="muted small">{BULK.slice().reverse().map((b) => `${b.min}개 이상 ${b.off * 100}%`).join(' · ')} 할인</span></h3>
             {selling.map((it) => (
-              <div className="menuRow" key={it}>
+              <div className="menuRow" key={it} data-coach={'ing-' + it}>
                 <div className="icon">{ICON[it]}</div>
                 <div><div className="name">{itemName(it)} <LockTag show={L('qty:' + it)} /></div><div className="muted small">1세트 {won(unitCost(it, day, plan))}</div></div>
                 <Lock on={L('qty:' + it)}><Stepper value={plan.qty[it] ?? 0} step={10} min={0} max={cap} set={(v) => up((p) => { p.qty[it] = v; })} /></Lock>
@@ -167,14 +166,14 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
 
           {tab === 'shop' && <>
             <h3>가게</h3>
-            <div className="menuRow">
+            <div className="menuRow" data-coach="tables">
               <div className="icon">🪑</div>
               <div><div className="name">테이블 <New show={day === TABLES.unlock} /><LockTag show={L('tables')} /></div><div className="muted small">1개 {won(TABLES.price)} · 지금 {tables}개</div></div>
               <Lock on={L('tables')}><Stepper value={Math.max(tables, plan.tables)} step={1} min={tables} max={Math.max(tables, TABLES.max)} set={(v) => up((p) => { p.tables = v; })} /></Lock>
               <div className="muted small right">{plan.tables > tables ? won((plan.tables - tables) * TABLES.price) : ''}</div>
             </div>
             {upgrades.map((u) => (
-              <div className="menuRow" key={u}>
+              <div className="menuRow" key={u} data-coach={'up-' + u}>
                 <div className="icon">🛠️</div>
                 <div><div className="name">{UPGRADES[u].name} <New show={UPGRADES[u].unlock === day} /></div><div className="muted small">{won(UPGRADES[u].cost)}</div></div>
                 <span />
@@ -186,7 +185,7 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
 
           {tab === 'predict' && <>
             <h3>예상</h3>
-            <div className="menuRow">
+            <div className="menuRow" data-coach="predict">
               <div className="icon">🎯</div>
               <div className="name">버거 예상 판매량</div>
               <Stepper value={plan.predict} step={10} min={0} max={9999} set={(v) => up((p) => { p.predict = v; })} />
@@ -197,7 +196,7 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
           <div className="tip">{news.title}</div>
         </div>
 
-        <div className="timeline">
+        <div className="timeline" data-coach="timeline">
           <h4>오늘 시간표</h4>
           <div className="hours"><span />{Array.from({ length: HOURS }, (_, i) => <span key={i}>{OPEN_HOUR + i}</span>)}</div>
           {bars.length === 0 && <div className="lane grid-bg"><span className="lbl" /></div>}
@@ -212,16 +211,10 @@ export function PlanSheet({ day, owned, tables, initial, onSubmit, coach = [], l
 
       <div className="bottom">
         <button className="btn sub" onClick={() => setPlan(structuredClone(initial))}>어제와 같게</button>
-        <button className="btn" disabled={selling.length === 0} onClick={() => setConfirm(true)}>제출 →</button>
+        <button className="btn" data-coach="submit" disabled={selling.length === 0} onClick={() => setConfirm(true)}>제출 →</button>
       </div>
 
-      {step < coach.length && (
-        <div className="coach">
-          <Boss size={70} />
-          <div className="bubble">{coach[step].text}</div>
-          <button className="btn small teal" onClick={nextStep}>{step < coach.length - 1 ? '다음 ▶' : '알겠어요'}</button>
-        </div>
-      )}
+      {guiding && <Guide steps={coach} onStep={(k) => setTab(coach[k].tab)} onDone={() => setGuiding(false)} />}
       {confirm && (
         <div className="modal">
           <div className="card dialog">

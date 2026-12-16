@@ -7,7 +7,7 @@ import type { DayResult, Plan } from './engine/day.ts';
 import { Boss } from './art.tsx';
 import { grade } from './math.ts';
 import type { Q } from './math.ts';
-import { AnswerInput, toAns } from './mathSheet.tsx';
+import { ansText } from './mathSheet.tsx';
 import { itemName, won } from './plan.tsx';
 import type { Ans, DayRow } from './save.ts';
 
@@ -32,28 +32,21 @@ export function ownerSays(day: number, plan: Plan, r: DayResult): string[] {
   return lines;
 }
 
-function MathReview({ qs, row, readOnly, onRetry }: { qs: Q[]; row: DayRow; readOnly: boolean; onRetry: (i: number, a: Ans) => void }) {
-  const [open, setOpen] = useState<number | null>(null);
-  const [raw, setRaw] = useState<string[]>([]);
-  const shown = (q: Q, a: Ans) => q.kind === 'sort' ? '카드 나누기' : q.kind === 'plot' ? '점 찍기' : q.kind === 'stem' ? '줄기와 잎 그림' : q.kind === 'choice' ? (q.options![a[0] ?? -1] ?? '빈칸') : q.kind === 'coef'
-    ? q.parts!.map((p, i) => p + (i < a.length ? (a[i]?.toLocaleString('ko-KR') ?? '□') : '')).join('') : a[0] == null ? '빈칸' : `${a[0].toLocaleString('ko-KR')}${q.unit ?? ''}`;
+// 다시 풀기 없이 보기만 한다 (정답·풀이는 영업 계획서에서 문항마다 이미 보여 줌)
+function MathReview({ qs, row }: { qs: Q[]; row: DayRow }) {
   return (
-    <div className="sec card">
-      <h4>✏️ 수학 계획서 돌아보기</h4>
+    <div className="sec card mathReview">
+      <h4>✏️ 영업 계획서 돌아보기</h4>
       {qs.map((q, i) => {
         const a = row.math_answers?.[i] ?? [];
         const ok = row.math_result?.[i] ?? false;
-        const re = row.math_retry?.[i];
         return (
           <div className="q" key={i}>
-            <span className={ok ? 'ok' : 'no'}>{ok ? '✓' : '✗'}</span><span>{i + 1}. {q.title}</span><span className="muted">{shown(q, a)}</span>
-            {!ok && <div className="qhint">
-              🧑‍🍳 {q.hint(a)}
-              {re ? <div className={re.ok ? 'goodText' : ''}>{re.ok ? '🧑‍🍳 이제 맞았어요!' : `🧑‍🍳 아쉬워요. ${q.hint(re.ans)}`}</div>
-                : !readOnly && (open === i
-                  ? <div className="retry"><AnswerInput q={q} raw={raw} set={setRaw} /><button className="mini" onClick={() => { onRetry(i, toAns(q, raw)); setOpen(null); }}>내기</button></div>
-                  : <div><button className="mini" onClick={() => { setOpen(i); setRaw([]); }}>다시 풀어 보기</button></div>)}
-            </div>}
+            <span className={ok ? 'ok' : 'no'}>{ok ? '✓' : '✗'}</span><span>{i + 1}. {q.title}</span>
+            <div className="qhint">
+              <div>내 답: {ansText(q, a)}</div>
+              {!ok && <><div className="goodText">정답: {ansText(q, q.answer)}</div><div>{q.hint(a)}</div></>}
+            </div>
           </div>
         );
       })}
@@ -61,9 +54,9 @@ function MathReview({ qs, row, readOnly, onRetry }: { qs: Q[]; row: DayRow; read
   );
 }
 
-type Props = { row: DayRow; qs: Q[]; cashBefore: number; readOnly?: boolean; onRetry?: (i: number, a: Ans) => void };
+type Props = { row: DayRow; qs: Q[]; cashBefore: number };
 
-export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => {} }: Props) {
+export function Report({ row, qs, cashBefore }: Props) {
   const r = row.result!;
   const g = NEWS[row.day].group;
   const max = Math.max(1, ...r.hourlyArrivals);
@@ -77,7 +70,7 @@ export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => 
         <div className="bubble"><b>💬 매니저 한마디</b>{ownerSays(row.day, row.plan, r).map((l, i) => <div key={i} className="say">"{l}"</div>)}</div>
       </div>
       <div className="scroll">
-        <div className="sec receipt">
+        <div className="colStack"><div className="sec receipt">
           <h4>🧾 {row.day}일차 장사</h4>
           {(Object.entries(r.sold) as [ItemId, number][]).map(([it, n]) => <div className="rrow" key={it}><span>{itemName(it)} {n}개</span><span>+{won(n * (row.plan.prices[it] ?? 0))}</span></div>)}
           {r.sets > 0 && <div className="rrow minus"><span>세트 할인 {r.sets}개</span><span>−{won(r.sets * ORDER_MIX.setDiscount)}</span></div>}
@@ -89,15 +82,6 @@ export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => 
           {r.bonus > 0 && <div className="rrow"><span>예상 보너스</span><span>+{won(r.bonus)}</span></div>}
           <div className="rrow total"><span>자산</span><span>{won(cashBefore + r.profit + r.bonus)}</span></div>
         </div>
-        <div className="colStack">
-          <div className="sec card">
-            <h4>🎯 계획 vs 실제</h4>
-            <div className="vs">
-              <span /><span className="h">예상</span><span className="h">실제</span>
-              <span>버거 판매량</span><span>{row.plan.predict}개</span><span>{r.burgersSold}개</span>
-            </div>
-            {r.bonus > 0 && <span className="stamp">예상 보너스 +{won(r.bonus)}</span>}
-          </div>
           <div className="sec card">
             <h4>⏰ 시간대별 손님과 판매</h4>
             <div className="chart">{r.hourlyArrivals.map((n, h) => (
@@ -106,7 +90,7 @@ export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => 
             <div className="xl">{Array.from({ length: HOURS }, (_, h) => <span key={h}>{OPEN_HOUR + h}</span>)}</div>
           </div>
         </div>
-        {qs.length > 0 && <MathReview qs={qs} row={row} readOnly={readOnly} onRetry={onRetry} />}
+        {qs.length > 0 && <MathReview qs={qs} row={row} />}
       </div>
     </div>
   );

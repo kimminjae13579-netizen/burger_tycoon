@@ -18,7 +18,7 @@ export type Plan = {
   tables: number; // 오늘 쓸 테이블 수 (가진 것보다 많으면 그만큼 산다)
   group?: boolean;
   predict: number; // 예상 버거 판매량
-  // 수학 계획서에서 정한 것 (MATH_FX). box·cone은 다음 날로 이어지고, sample·adHit은 그날만 쓴다
+  // 영업 계획서에서 정한 것 (MATH_FX). box·cone은 다음 날로 이어지고, sample·adHit은 그날만 쓴다
   box?: number; cone?: number; sample?: number; adHit?: boolean;
 };
 // 밸런스 시뮬레이션용: 사장의 움직임을 3가지 습관으로 흉내 낸다.
@@ -86,7 +86,7 @@ const tablesOf = (state: ShopState, plan: Plan, owned: UpgradeId[]) => {
   return Math.max(have, Math.min(TABLES.max, Math.floor(plan.tables)));
 };
 
-// 지출은 모두 계획서로 정해진다 (판매량과 무관). 엔진과 수학 계획서가 같이 쓴다.
+// 지출은 모두 계획서로 정해진다 (판매량과 무관). 엔진과 영업 계획서가 같이 쓴다.
 export function planCost(state: ShopState, plan: Plan): DayResult['cost'] {
   const day = state.day;
   const news = NEWS[day] ?? { title: '', talk: '' };

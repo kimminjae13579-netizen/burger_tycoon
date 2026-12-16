@@ -11,8 +11,8 @@ npm run balance   # 밸런스 시뮬레이션 (약 25초)
 
 ## 구조
 - `src/engine/`: 하루 계산 (`day.ts` — 1분씩 진행, 학생 행동 기록으로 같은 결과를 다시 계산), 모든 수치는 `config.ts` 한 곳
-- `src/math.ts`: 수학 계획서 문제·채점·힌트 (정답은 저장하지 않고 계획서로 다시 만듦)
-- `src/main.tsx` 화면 흐름 · `plan.tsx` 영업 계획서 · `mathSheet.tsx` 수학 계획서 · `play.tsx` 영업 3분 · `report.tsx` 보고서
+- `src/math.ts`: 영업 계획서 문제·채점·힌트 (정답은 저장하지 않고 계획서로 다시 만듦)
+- `src/main.tsx` 화면 흐름 · `plan.tsx` 영업 준비 · `mathSheet.tsx` 영업 계획서 · `play.tsx` 영업 3분 · `report.tsx` 보고서
 - `src/save.ts`: 브라우저 안 저장. **키 이름(`burger_tycoon_save_v1`)을 바꾸면 기록이 사라진다.** 모양은 docs/DB구조.md 와 같게
 
 ## 일하는 방식

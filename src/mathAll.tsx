@@ -1,4 +1,4 @@
-// 개발용: 15일 수학 계획서 한눈에 보기 (주소에 ?math). 지난 기록이 없을 때 문제.
+// 개발용: 15일 영업 계획서 한눈에 보기 (주소에 ?math). 지난 기록이 없을 때 문제.
 import { NEWS } from './engine/config.ts';
 import { makeQuestions } from './math.ts';
 import type { Q } from './math.ts';
@@ -18,7 +18,7 @@ const answer = (q: Q) =>
 export function MathAll() {
   return (
     <div className="sheet mathAll">
-      <h1 className="jua">수학 계획서 15일 모음</h1>
+      <h1 className="jua">영업 계획서 15일 모음</h1>
       {Array.from({ length: 15 }, (_, i) => i + 1).map((d) => (
         <section key={d} className="card">
           <h2 className="jua">{d}일차 · {NEWS[d].title}</h2>

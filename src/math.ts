@@ -1,4 +1,4 @@
-// 수학 계획서: 문제를 만들고 채점한다 (docs/수학.md). 같은 날이면 늘 같은 문제.
+// 영업 계획서: 문제를 만들고 채점한다 (docs/수학.md). 같은 날이면 늘 같은 문제.
 // 돈은 원 단위 (20,000원처럼 전체 숫자). 문제 글의 {…}는 내 기록에서 온 숫자 (화면에서 밑줄).
 import { ADS, COOK, HOUR_SHARE, MATH_FX, MENUS, NEWS, OPEN_HOUR, PRICE_K, PRICE_STEP, RENT, TABLES } from './engine/config.ts';
 import type { AdId } from './engine/config.ts';
@@ -19,7 +19,7 @@ export type Q = {
   unit?: string;
   answer: number[]; // sort는 카드마다 +1 / −1
   hint: (ans: (number | null)[]) => string;
-  // 결정 문항: 학생 답을 오늘 영업 계획에 넣는다 (맞든 틀리든). 돌려주는 것 = 영업 계획서에서 잠글 칸
+  // 결정 문항: 학생 답을 오늘 영업 계획에 넣는다 (맞든 틀리든). 돌려주는 것 = 영업 준비에서 잠글 칸
   decides?: string; // 문제 아래 안내 ("이 답이 오늘 … 돼요")
   apply?: (ans: (number | null)[], p: Plan) => string[];
 };
@@ -53,7 +53,7 @@ export function grade(q: Q, ans: (number | null)[]): boolean {
 const guests = (m: MenuId, p: number) => Math.round(MENUS[m].crowd * priceFactor(p, MENUS[m].base, PRICE_K));
 const table = (m: MenuId, ps: number[]) => ps.map((p) => `${w(p)} → 손님 ${guests(m, p)}명`).join('\n');
 
-// 수학 계획서는 영업 계획서보다 먼저 푼다. 문제 숫자는 본점 기록과 오늘 뉴스 (docs/수학.md).
+// 영업 계획서는 영업 준비보다 먼저 푼다. 문제 숫자는 본점 기록과 오늘 뉴스 (docs/수학.md).
 // prev(지난 결과, 오래된 것부터)는 13·15일 문항이 쓴다.
 export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] {
   if (day === 1) {
@@ -62,7 +62,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
     const profit = (p: number) => (p - c) * guests('basic', p) - F;
     const best = ps.reduce((a, b) => (profit(b) > profit(a) ? b : a));
     const p2 = 4500, n2 = guests('basic', p2);
-    const cards = ['버거 재료비', '버거 매출', '임대료', '콜라 매출', '콜라 재료비', '요리사'];
+    const cards = ['버거 재료비', '버거 매출', '임대료', '콜라 매출', '콜라 재료비', '요리사 인건비'];
     const sign = [-1, 1, -1, 1, -1, -1];
     return [
       {
@@ -72,21 +72,21 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
       },
       {
         title: '4,500원일 때 순이익', kind: 'number', unit: '원', answer: [profit(p2)],
-        text: `콜라는 빼고 기본 버거만 생각해 봐요.\n버거를 ${w(p2)}에 팔면 손님이 ${n2}명 와요.\n매출 ${w(p2 * n2)}\n지출: 재료비 ${w(c * n2)}, 요리사 ${w(COOK.baseWage)}, 임대료 ${w(RENT)}\n순이익은 몇 원일까요?`,
+        text: `콜라는 빼고 기본 버거만 생각해 봐요.\n버거를 ${w(p2)}에 팔면 손님이 ${n2}명 와요.\n매출 ${w(p2 * n2)}\n지출: 재료비 ${w(c * n2)}, 요리사 인건비 ${w(COOK.baseWage)}, 임대료 ${w(RENT)}\n순이익은 얼마일까요?`,
         hint: ([v]) => {
           if (near(v, p2 * n2 + c * n2 + F)) return '지출은 나가는 돈이에요. 지출에 −를 붙여 계산해 보세요.';
           if ([c * n2, COOK.baseWage, RENT].some((x) => near(v, profit(p2) + x))) return '지출을 하나 빠뜨렸어요. 세 가지를 모두 뺐나요?';
-          return '(+매출) + (−재료비) + (−요리사) + (−임대료)를 차례로 계산해 보세요.';
+          return '(+매출) + (−재료비) + (−요리사 인건비) + (−임대료)를 차례로 계산해 보세요.';
         },
       },
       {
         title: '가장 좋은 가격', kind: 'number', unit: '원', answer: [best],
         decides: '답한 가격이 오늘 기본 버거 가격이 돼요.', apply: ([v], p) => { setPrice(p, 'basic', v); return ['price:basic']; },
-        text: `본점에서 가격마다 손님이 이만큼 왔어요.\n${table('basic', ps)}\n버거 1개 재료비는 ${w(c)}이에요.\n요리사와 임대료는 합해서 ${w(F)}이에요.\n순이익이 가장 큰 가격은 몇 원일까요?`,
+        text: `본점에서 가격마다 손님이 이만큼 왔어요.\n${table('basic', ps)}\n버거 1개 재료비는 ${w(c)}이에요.\n요리사 인건비와 임대료는 합해서 ${w(F)}이에요.\n순이익이 가장 큰 가격은 얼마일까요?`,
         hint: ([v]) => {
           if (near(v, ps.at(-1)!)) return '비싸면 1개당 많이 남지만 손님이 줄어요. 가격마다 순이익을 계산해 비교해 보세요.';
           if (near(v, ps[0])) return '싸면 손님은 많지만 1개당 남는 돈이 적어요. 가격마다 순이익을 계산해 비교해 보세요.';
-          return '가격마다 (가격 − 재료비) × 손님 − 요리사·임대료를 계산해 보세요.';
+          return '가격마다 (가격 − 재료비) × 손님 − 요리사 인건비 − 임대료를 계산해 보세요.';
         },
       },
     ];
@@ -112,7 +112,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
       {
         title: '가장 좋은 가격', kind: 'number', unit: '원', answer: [best],
         decides: '답한 가격이 오늘 치즈 버거 가격이 돼요.', apply: ([v], p) => { setPrice(p, 'cheese', v); return ['price:cheese']; },
-        text: `${head}\n치즈 버거 1개 재료비는 ${w(c)}이에요.\n(가격 − 재료비) × 손님이 가장 큰 가격은 몇 원일까요?`,
+        text: `${head}\n치즈 버거 1개 재료비는 ${w(c)}이에요.\n(가격 − 재료비) × 손님이 가장 큰 가격은 얼마일까요?`,
         hint: ([v]) => (near(v, ps.at(-1)!) || near(v, ps[0]) ? '가장 비싼 값이나 가장 싼 값이 늘 좋은 건 아니에요. 가격마다 계산해 비교해 보세요.' : '가격마다 (가격 − 재료비) × 손님을 계산해 보세요.'),
       },
     ];
@@ -204,7 +204,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
       },
       {
         title: '어떤 광고', kind: 'choice', options: opts,
-        decides: '고른 광고를 오늘 해요. 시작 시각은 영업 계획서에서 정해요.',
+        decides: '고른 광고를 오늘 해요. 시작 시각은 영업 준비에서 정해요.',
         apply: ([i], p) => {
           const types = ([['flyer'], ['online'], ['flyer', 'online'], []] as AdId[][])[i ?? 3] ?? [];
           p.ads = types.map((type) => ({ type, at: p.ads.find((x) => x.type === type)?.at ?? 11 }));
@@ -263,13 +263,13 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
       {
         title: '직원 몇 명', kind: 'number', unit: '명', answer: [need],
         text: `${head}\n${g.at}시부터 ${g.due}시까지 ${hours}시간 안에 만들려면 직원이 몇 명 있어야 할까요? (최대 ${COOK.staffMax}명)`,
-        decides: `답한 수만큼 오늘 ${g.at}~${g.due}시에 직원이 일해요. 단체 주문을 받을지는 영업 계획서에서 정해요.`,
+        decides: `답한 수만큼 오늘 ${g.at}~${g.due}시에 직원이 일해요. 단체 주문을 받을지는 영업 준비에서 정해요.`,
         apply: ([v], p) => { p.staff = Array.from({ length: pick(v, 0, COOK.staffMax, 0) }, () => ({ from: g.at, to: g.due })); return ['staff']; },
         hint: () => `2번 식에서 y가 ${hours} 이하가 되는 가장 작은 x를 찾아보세요.`,
       },
       {
         title: '인건비', kind: 'number', unit: '원', answer: [need * hours * wage],
-        text: `직원 시급은 ${w(wage)}이에요.\n직원 ${need}명이 ${hours}시간 일하면 인건비는 몇 원일까요?`,
+        text: `직원 시급은 ${w(wage)}이에요.\n직원 ${need}명이 ${hours}시간 일하면 인건비는 얼마일까요?`,
         hint: () => '사람 수 × 시간 × 시급을 계산해 보세요.',
       },
     ];
@@ -344,10 +344,10 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
     const median = (s[4] + s[5]) / 2;
     const head = `손님 10명에게 새우 버거의 알맞은 가격을 물었어요.\n${data.map((x) => x.toLocaleString('ko-KR')).join(', ')} (원)`;
     return [
-      { title: '평균', kind: 'number', unit: '원', answer: [mean], text: `${head}\n평균은 몇 원일까요?`, hint: () => '모두 더해서 10으로 나눠 보세요.' },
-      { title: '중앙값', kind: 'number', unit: '원', answer: [median], text: `${head}\n중앙값은 몇 원일까요?`,
+      { title: '평균', kind: 'number', unit: '원', answer: [mean], text: `${head}\n평균은 얼마일까요?`, hint: () => '모두 더해서 10으로 나눠 보세요.' },
+      { title: '중앙값', kind: 'number', unit: '원', answer: [median], text: `${head}\n중앙값은 얼마일까요?`,
         hint: () => '작은 것부터 늘어놓으면 가운데 값이 2개예요. 두 값의 평균을 구해 보세요.' },
-      { title: '최빈값', kind: 'number', unit: '원', answer: [6000], text: `${head}\n최빈값은 몇 원일까요?`, hint: () => '가장 많이 나온 값을 찾아보세요.' },
+      { title: '최빈값', kind: 'number', unit: '원', answer: [6000], text: `${head}\n최빈값은 얼마일까요?`, hint: () => '가장 많이 나온 값을 찾아보세요.' },
       { title: '어떤 대푯값', kind: 'choice', options: ['평균', '중앙값', '최빈값'], answer: [2],
         decides: '고른 대푯값이 오늘 새우 버거 가격이 돼요.',
         apply: ([i], p) => { p.prices.shrimp = [mean, median, 6000][i ?? 2] ?? 6000; p.qty.shrimp ??= 0; return ['price:shrimp']; },

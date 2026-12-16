@@ -1,9 +1,11 @@
-// D3 수학 계획서 (맞았는지는 보여 주지 않는다)
+// D3 영업 계획서: 문항마다 [확인]을 누르면 바로 채점하고, 틀리면 정답과 풀이를 보여 준다
 import { useRef, useState } from 'react';
 import { Boss } from './art.tsx';
-import { encodeLeaves } from './math.ts';
+import { encodeLeaves, grade } from './math.ts';
 import type { Fig, Q } from './math.ts';
 import type { Ans } from './save.ts';
+import { Guide } from './guide.tsx';
+import type { MathTip } from './story.ts';
 
 export const parseNum = (s: string): number | null => {
   const v = s.replace(/[−–]/g, '-').replace(/,/g, '').trim();
@@ -84,6 +86,17 @@ function Plot({ q, raw, put }: { q: Q; raw: string[]; put: (i: number, v: string
 
 export const toAns = (q: Q, raw: string[]): Ans => q.answer.map((_, i) => (q.kind === 'stem' ? encodeLeaves(raw[i] ?? '') : parseNum(raw[i] ?? '')));
 
+// 답을 글로 (내 답·정답 보여 주기)
+export function ansText(q: Q, a: Ans): string {
+  const n = (v: number | null | undefined) => (v == null ? '□' : v.toLocaleString('ko-KR'));
+  if (q.kind === 'sort') return [1, -1].map((s) => `${s > 0 ? '+' : '−'} ${q.cards!.filter((_, i) => a[i] === s).join(', ') || '없음'}`).join(' / ');
+  if (q.kind === 'plot') return q.plot!.xs.map((x, i) => `(${x}, ${n(a[i])})`).join(' ');
+  if (q.kind === 'stem') return q.stems!.map((st, i) => `${st} | ${a[i] == null ? '' : String(a[i]).slice(1).split('').join(' ')}`).join(' / ');
+  if (q.kind === 'choice') return q.options![a[0] ?? -1] ?? '빈칸';
+  if (q.kind === 'coef') return q.parts!.map((p, i) => p + (i < q.parts!.length - 1 ? n(a[i]) : '')).join('');
+  return `${n(a[0])}${q.unit ?? ''}`;
+}
+
 // 문제와 함께 보는 그래프 (꺾은선: 누적 / 막대: 히스토그램)
 export function FigView({ fig }: { fig: Fig }) {
   const W = 520, H = 190, L = 48, B = 40, T = 12, R = 12;
@@ -108,7 +121,8 @@ export function FigView({ fig }: { fig: Fig }) {
   );
 }
 
-function Memo({ onClose }: { onClose: () => void }) {
+// 연습장: 오른쪽 답 칸 자리를 덮어 왼쪽 문제는 그대로 보인다. 닫아도 지우지 않고 숨기기만 해서 쓴 내용이 남는다
+function Memo({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const last = useRef<[number, number] | null>(null);
   const at = (e: React.PointerEvent) => {
@@ -123,60 +137,58 @@ function Memo({ onClose }: { onClose: () => void }) {
     last.current = p;
   };
   return (
-    <div className="memo">
-      <canvas ref={ref} width={1000} height={360} onPointerDown={(e) => { last.current = at(e); }} onPointerMove={move}
+    <div className="memo" style={open ? undefined : { display: 'none' }}>
+      <canvas ref={ref} width={662} height={440} onPointerDown={(e) => { last.current = at(e); }} onPointerMove={move}
         onPointerUp={() => { last.current = null; }} onPointerLeave={() => { last.current = null; }} />
       <div className="row end">
-        <button className="btn sub small" onClick={() => ref.current!.getContext('2d')!.clearRect(0, 0, 1000, 360)}>지우기</button>
+        <button className="btn sub small" onClick={() => ref.current!.getContext('2d')!.clearRect(0, 0, 662, 440)}>지우기</button>
         <button className="btn sub small" onClick={onClose}>닫기</button>
       </div>
     </div>
   );
 }
 
-export function MathSheet({ qs, onSubmit }: { qs: Q[]; onSubmit: (a: Ans[]) => void }) {
-  const [i, setI] = useState(0);
+export function MathSheet({ qs, onSubmit, tips = [] }: { qs: Q[]; onSubmit: (a: Ans[]) => void; tips?: MathTip[] }) {
+  const qOf = (t?: MathTip) => (t?.q === 'pin' ? Math.max(0, qs.findIndex((x) => x.decides)) : Math.min(t?.q ?? 0, qs.length - 1));
+  const [i, setI] = useState(() => qOf(tips[0]));
+  const [guiding, setGuiding] = useState(tips.length > 0);
   const [raw, setRaw] = useState<string[][]>(() => qs.map(() => []));
   const [memo, setMemo] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [used, setUsed] = useState(false); // 한 번 연 뒤로는 연습장을 계속 두어 쓴 것을 남긴다
+  const [checked, setChecked] = useState<boolean[]>(() => qs.map(() => false)); // 확인한 문항은 답을 못 바꾼다
   const q = qs[i];
   const ans = qs.map((x, j) => toAns(x, raw[j]));
-  const empty = ans.map((a, j) => j + 1).filter((_, j) => ans[j].some((v) => v == null));
+  const ok = qs.map((x, j) => grade(x, ans[j]));
+  const left = checked.indexOf(false);
   return (
     <>
       <div className="math">
-        <div className="card qcard">
+        <div className="card qcard" data-coach="qcard">
           <div className="row"><Boss size={86} pose="think" /><div className="jua big">{i + 1}. {q.title}</div></div>
           <div className="bubble big"><Mine text={q.text} /></div>
           {q.fig && <FigView fig={q.fig} />}
-          {q.decides && <div className="decides">📌 {q.decides}</div>}
         </div>
-        <div className="card answer">
+        <div className="card answer" data-coach="answer">
           <div className="dots">{qs.map((_, j) => (
-            <button key={j} className={'dot' + (j === i ? ' now' : ans[j].every((v) => v != null) ? ' done' : '')} onClick={() => setI(j)}>{j + 1}</button>
+            <button key={j} className={'dot' + (j === i ? ' now' : '') + (checked[j] ? (ok[j] ? ' done' : ' miss') : '')} onClick={() => setI(j)}>{j + 1}</button>
           ))}</div>
-          <AnswerInput key={i} q={q} raw={raw[i]} set={(r) => setRaw(raw.map((x, j) => (j === i ? r : x)))} />
-        </div>
-      </div>
-      {memo && <Memo onClose={() => setMemo(false)} />}
-      <div className="bottom">
-        <button className="btn sub" style={{ marginRight: 'auto' }} onClick={() => setMemo(!memo)}>✏️ 연습장</button>
-        <button className="btn sub" disabled={i === 0} onClick={() => setI(i - 1)}>← 이전</button>
-        {i < qs.length - 1 ? <button className="btn" onClick={() => setI(i + 1)}>다음 →</button>
-          : <button className="btn" onClick={() => setConfirm(true)}>수학 계획서 내기</button>}
-      </div>
-      {confirm && (
-        <div className="modal">
-          <div className="card dialog">
-            {empty.length > 0 && <p className="jua big">{empty.join(', ')}번이 비어 있어요.</p>}
-            <p className="jua big">내면 고칠 수 없어요.</p>
-            <div className="row end">
-              <button className="btn sub" onClick={() => setConfirm(false)}>취소</button>
-              <button className="btn" onClick={() => onSubmit(ans)}>내기</button>
-            </div>
+          <div className={'ansWrap' + (checked[i] ? ' locked' : '')}>
+            <AnswerInput key={i} q={q} raw={raw[i]} set={(r) => setRaw(raw.map((x, j) => (j === i ? r : x)))} />
           </div>
+          {q.decides && <div className="decides" data-coach="pin">{q.decides}</div>}
+          {checked[i] && (ok[i] ? <div className="feedback good">맞았어요!</div>
+            : <div className="feedback bad"><div>정답: <b>{ansText(q, q.answer)}</b></div><div>{q.hint(ans[i])}</div></div>)}
         </div>
-      )}
+      </div>
+      {used && <Memo open={memo} onClose={() => setMemo(false)} />}
+      {guiding && <Guide steps={tips} onStep={(k) => setI(qOf(tips[k]))} onDone={() => setGuiding(false)} />}
+      <div className="bottom">
+        <button className="btn sub" style={{ marginRight: 'auto' }} onClick={() => { setUsed(true); setMemo(!memo); }}>{memo ? '✏️ 연습장 닫기' : '✏️ 연습장'}</button>
+        <button className="btn sub" disabled={i === 0} onClick={() => setI(i - 1)}>← 이전</button>
+        {!checked[i] ? <button className="btn" disabled={ans[i].some((v) => v == null)} onClick={() => setChecked(checked.map((c, j) => c || j === i))}>확인</button>
+          : left < 0 ? <button className="btn" onClick={() => onSubmit(ans)}>영업 준비하러 가기 →</button>
+          : <button className="btn" onClick={() => setI(i < qs.length - 1 && !checked[i + 1] ? i + 1 : left)}>다음 →</button>}
+      </div>
     </>
   );
 }

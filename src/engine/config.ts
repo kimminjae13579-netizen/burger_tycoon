@@ -3,7 +3,7 @@
 export const OPEN_HOUR = 10; // 10시~20시
 export const HOURS = 10;
 export const DAYS = 15;
-export const START_CASH = 1_500_000;
+export const START_CASH = 0;
 
 // 시간대별 손님 비율 (10시, 11시, ... 19시)
 export const HOUR_SHARE = [0.05, 0.08, 0.18, 0.15, 0.06, 0.06, 0.07, 0.10, 0.15, 0.10];
@@ -60,7 +60,7 @@ export const PLAYER_ACTION_MIN = 8; // 사장이 걸어가 청소·서빙하는 
 export const PLAYER_CLEAN_MIN = 3; // 영업 화면에서 학생이 자리에 도착한 뒤 치우는 데 드는 게임 속 시간
 export const PLAY_SECONDS = 180; // 영업 직접 운영 시간 (실제 3분 = 게임 속 10시간)
 export const RENT = 50_000;
-// 수학 계획서 결정의 효과 (docs/공식.md). 상자: 9일부터 포장 손님 1명마다 겉넓이 × 1원 (가·나·다),
+// 영업 계획서 결정의 효과 (docs/공식.md). 상자: 9일부터 포장 손님 1명마다 겉넓이 × 1원 (가·나·다),
 // 아이스크림: 10일부터 재료비 = 부피(π 앞 수) × 10원 (3단·2단·1단), 시식: 8일 버거 1개 = 8조각, 맛본 손님(최대 40명)의 절반이 불고기 손님으로,
 // 광고 대상: 12일 맞으면 광고 효과 adHit배, 틀리면 adMiss배. 수치는 추정 (측정 아님)
 export const MATH_FX = {

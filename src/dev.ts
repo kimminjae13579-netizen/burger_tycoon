@@ -20,7 +20,7 @@ export function jumpSave(n: number, name = '시험 가게', color = '#4FB3A9'): 
     const plan = applyMath(qs, ans, middlePlan(st, 'normal', prev, pp)).plan;
     const r = simulateDay(st, plan, 'normal');
     const cash_after = st.cash + r.profit + r.bonus;
-    days.push({ day: d, active: true, plan, planned: true, math_answers: ans, math_result: qs.map(() => true), math_retry: qs.map(() => null), result: r, profit: r.profit, cash_after });
+    days.push({ day: d, active: true, plan, planned: true, math_answers: ans, math_result: qs.map(() => true), result: r, profit: r.profit, cash_after });
     st = { day: d + 1, cash: cash_after, owned: r.owned, tables: r.tables };
     prev = r; pp = plan;
   }

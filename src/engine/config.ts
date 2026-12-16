@@ -40,7 +40,7 @@ export const TABLES = { start: 8, max: 12, price: 50_000, unlock: 3 };
 // 세트 값 = 버거 값 + 음료 값 − setDiscount. 음료 값이 비싸면 세트·음료 손님이 준다. 음료가 둘이면 반씩 고른다.
 export const ORDER_MIX = { setShare: 0.375, drinkCrowd: 25, setDiscount: 500 };
 export const EAT_MIN = 10; // 버거를 받고 먹는 시간
-export const DELIVER_MIN = 5; // 내가 안 가져다주면 버거가 나오고 이만큼 뒤에 요리사가 가져다줌
+export const DELIVER_MIN = 15; // 자동 접수한 음식만 선반에서 이만큼 기다린 뒤 요리사가 전달
 export const WAIT_SEAT_MIN = 30; // 자리 기다리다 떠나는 시간
 export const WAIT_QUEUE_MIN = 60; // 조리 기다리다 떠나는 시간
 export const SEAT_LOSS_CAP = 0.10; // 자리 때문에 떠나는 손님 상한 (그날 예상 손님 대비)
@@ -53,8 +53,12 @@ export const COOK = {
 };
 export const ALBA = { wage: 10_000, unlock: 4, max: 2, cleanMin: 5 };
 // 주문 받기: 주문을 받은 손님만 조리한다. 학생은 계산대에서 Space 한 번에 1명(게임 속 1분에 최대 1명).
-// 계산대에 알바가 서 있으면 조리 속도만큼, 아무도 없으면 요리사가 조리 속도의 cookShare만큼 주문을 받는다.
-export const ORDER = { cookShare: 1 };
+export const ORDER = {
+  walkMin: 2, // 문에서 계산대까지
+  firstDayMin: 30, // 첫날에는 직접 주문을 받아 볼 시간을 더 준다
+  cookAfterMin: 15, // 알바가 없을 때 요리사가 대신 주문을 받기까지
+  prepMin: 8, // 주문 후 자리에 앉고 버거가 나오기까지 걸리는 최소 시간
+};
 export const PLAYER_ORDER_MIN = 1; // 밸런스 시뮬레이션의 사장이 주문 1명에 쓰는 시간
 export const PLAYER_ACTION_MIN = 8; // 사장이 걸어가 청소·서빙하는 데 드는 게임 속 시간
 export const PLAYER_CLEAN_MIN = 3; // 영업 화면에서 학생이 자리에 도착한 뒤 치우는 데 드는 게임 속 시간

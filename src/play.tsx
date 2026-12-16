@@ -23,13 +23,18 @@ const SLOTS = 6;
 const slotRect = (k: number): Rect => ({ x: SHELF.x + 8 + k * 75, y: SHELF.y, w: 68, h: SHELF.h }); // public/art/shelf.svg 칸과 같은 자리
 const COUNTER: Rect = { x: 30, y: 348, w: 300, h: 42 };
 const STORE: Rect = { x: 350, y: 615, w: 110, h: 70 }; // 재료 주문 (전화와 상자)
-const ORDER_ZONE: Rect = { x: 30, y: 304, w: 300, h: 44 }; // 계산대 안쪽
+const ORDER_ZONE: Rect = { x: 24, y: 308, w: 312, h: 40 }; // 계산대 안쪽
 const tableRect = (i: number): Rect => ({ x: 580 + Math.floor(i / 4) * 225, y: 128 + (i % 4) * 140, w: 110, h: 70 });
+// 의자와 앉은 손님까지 테이블에 포함해, 다가가도 손님을 가리지 않는다.
+const tableArea = (i: number): Rect => {
+  const r = tableRect(i);
+  return { ...r, x: r.x - 34, w: r.w + 34 + 22 };
+};
 const BOUNDS = { x0: 24, x1: 1256, y0: 110, y1: 690 };
 // 손님 길: 문 → 줄 자리 → (통로 → 테이블 아래 틈) → 왼쪽 의자
 const DOOR: P = { x: 75, y: 700 };
 const AISLE_X = 520;
-const WALK_PX_MIN = 180; // 손님 걷는 속도 (px / 게임 속 1분). 자리까지 약 5분 걸려 먹기(10분)가 끝나기 전에 앉는다
+const WALK_PX_MIN = 180; // 손님 걷는 속도 (px / 게임 속 1분). 가장 먼 자리까지 약 7분
 const LINE_MAX = 18; // 화면에 그리는 줄 손님 수
 const spotOf = (i: number): P => ({ x: 66 + (i % 6) * 48, y: 436 + Math.floor(i / 6) * 70 });
 const chairOf = (i: number): P => ({ x: tableRect(i).x - 12, y: tableRect(i).y + 40 });
@@ -51,20 +56,27 @@ type Actor = { id: number; x: number; y: number; path: P[]; seat?: number; seate
 const dirOf = (dx: number, dy: number): [Dir, number] | null => (!dx && !dy ? null : Math.abs(dx) >= Math.abs(dy) ? ['side', dx < 0 ? -1 : 1] : [dy < 0 ? 'back' : 'front', 1]);
 const inRect = (p: P, r: Rect) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 const dist = (p: P, r: Rect) => Math.hypot(Math.max(r.x - p.x, 0, p.x - (r.x + r.w)), Math.max(r.y - p.y, 0, p.y - (r.y + r.h)));
-const REACH = 34;
+const REACH = 48;
 
 const clock = (t: number) => `${OPEN_HOUR + Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
 
-type Target = { k: 'order' } | { k: 'pick'; seat: number } | { k: 'store' } | { k: 'clean'; seat: number } | { k: 'serve'; seat: number };
+type Target = { k: 'order'; customer: Customer } | { k: 'pick'; seat: number } | { k: 'store' } | { k: 'clean'; seat: number } | { k: 'serve'; seat: number };
 const LABEL = { order: '주문 받기', pick: '음식 들기', store: '재료 주문', clean: '치우기', serve: '가져다주기' };
-const label = (tg: Target) => (tg.k === 'pick' ? `${tg.seat + 1}번 ${LABEL.pick}` : LABEL[tg.k]);
+function label(tg: Target) {
+  if (tg.k === 'order') {
+    const kind = tg.customer.eatIn ? '매장' : isDrink(tg.customer.menu) ? '음료' : '포장';
+    return `${kind} ${LABEL.order}`;
+  }
+  if (tg.k === 'store') return LABEL.store;
+  return `${tg.seat + 1}번 ${LABEL[tg.k]}`;
+}
 const TUTORIAL = [
-  'WASD로 걸어 다녀요. 계산대 안쪽에 서서 Space를 누르면 줄 선 손님의 주문을 받아요.',
-  '손님은 버거만, 콜라만, 세트로 사요. 콜라만 사는 손님은 주문하면 바로 받아 가요.',
-  '주문을 받아야 요리사가 버거를 만들어요. 아무도 안 받으면 요리사가 천천히 받아요.',
-  '다 먹고 떠난 자리는 더러워져요. 가까이 가서 Space로 치워야 다음 손님이 앉을 수 있어요.',
-  '주방 앞 선반에 음식이 나오면 그 음식 앞에서 Space로 들고, 번호가 같은 자리의 손님에게 Space로 가져다주세요.',
+  'WASD나 방향키로 걸어요. 손님이 계산대에 오면 안쪽에서 Space로 주문을 받아요.',
+  '매장 손님이 자리에 앉으면 주방 앞 선반에 음식이 나와요. 선반 쪽으로 올라가서 Space로 들어요.',
+  '음식과 같은 번호의 테이블로 가서 Space로 건네주세요. 직접 받은 주문은 사장님이 가져다줘야 해요.',
+  '손님이 다 먹고 떠나면 테이블에 느낌표가 떠요. 옆에서 Space로 치워 주세요.',
+  '포장 손님과 음료만 사는 손님은 계산대에서 받아 가요. 밀린 주문은 요리사도 도와줘요.',
   '재료가 모자라면 📦에서 Space로 더 주문하세요. 값은 1.2배고, 30분 뒤에 와요. 이제 해 봐요!',
 ];
 
@@ -82,7 +94,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
   const log = useRef<Action[]>([]);
   const gen = useRef<Generator<Live, DayResult> | null>(null);
   const live = useRef<Live | null>(null);
-  const me = useRef({ x: 230, y: 326, face: 1, dir: 'front' as Dir, carry: null as number | null, lock: null as number | null, lockAt: 0, lastOrder: 0 });
+  const me = useRef({ x: 230, y: 326, face: 1, dir: 'front' as Dir, carry: null as number | null, lock: null as number | null, lastOrder: -1 });
   const actors = useRef(new Map<Customer, Actor>());
   const nextId = useRef(0);
   const slots = useRef<(number | null)[]>(Array(SLOTS).fill(null)); // 선반 칸마다 놓인 음식의 자리 번호
@@ -109,7 +121,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
     log.current = [];
     gen.current = runDay(state, plan, log.current);
     live.current = null;
-    me.current = { x: 230, y: 326, face: 1, dir: 'front', carry: null, lock: null, lockAt: 0, lastOrder: 0 };
+    me.current = { x: 230, y: 326, face: 1, dir: 'front', carry: null, lock: null, lastOrder: -1 };
     actors.current = new Map();
     slots.current = Array(SLOTS).fill(null);
     menuOf.current = {};
@@ -139,8 +151,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
       const L = (live.current = r.value);
       events(L);
       const m = me.current;
-      if (m.lock != null && (!['dirty', 'cleaning'].includes(L.seats[m.lock].state) || performance.now() - m.lockAt > 3000)) m.lock = null;
-      if (m.carry != null && L.seats[m.carry].state !== 'ready') m.carry = null; // 요리사가 먼저 가져다줌
+      if (m.lock != null && L.seats[m.lock].state !== 'cleaning') m.lock = null;
       sync(L);
       refresh();
     }, MINUTE_MS);
@@ -187,13 +198,6 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
       if (c.seat != null && a.seat == null) Object.assign(a, { seat: c.seat, seatedAt: L.seats[c.seat].seatedAt, path: toChair(a, c.seat) });
       else if (c.seat == null) a.path = [spotOf(Math.min(line.indexOf(c), LINE_MAX - 1))];
     }
-    // 주문한 그 분에 바로 줄에서 빠진 손님은 위에서 못 봤으니, 자리 상태를 보고 계산대 앞에서 출발시킨다
-    const seated = new Set([...A.values()].filter((a) => !a.out && a.seat != null).map((a) => `${a.seat}:${a.seatedAt}`));
-    L.seats.forEach((s, i) => {
-      if (!['wait', 'ready', 'eating'].includes(s.state) || seated.has(`${i}:${s.seatedAt}`)) return;
-      const from = spotOf(0);
-      A.set({} as Customer, { id: nextId.current++, ...from, path: toChair(from, i), seat: i, seatedAt: s.seatedAt, dir: 'back', face: 1 });
-    });
     const inQueue = new Set(L.queue);
     for (const [c, a] of A) {
       if (a.out) continue;
@@ -225,15 +229,25 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
   function findTarget(): Target | null {
     const L = live.current, m = me.current;
     if (!L || m.lock != null) return null;
+    if (m.carry != null) {
+      return dist(m, tableArea(m.carry)) < REACH ? { k: 'serve', seat: m.carry } : null;
+    }
+    if (inRect(m, ORDER_ZONE) && m.lastOrder !== nowT()) {
+      const customer = orderable(L.queue, L.seats, L.t);
+      if (customer) return { k: 'order', customer };
+    }
     const c: [number, Target][] = [];
-    if (inRect(m, ORDER_ZONE) && orderable(L.queue, L.seats)) c.push([0, { k: 'order' }]);
     if (dist(m, STORE) < REACH && nowT() + RESTOCK.delayMin < HOURS * 60) c.push([dist(m, STORE), { k: 'store' }]);
-    if (m.carry == null) slots.current.forEach((seat, k) => { const d = dist(m, slotRect(k)); if (seat != null && d < REACH) c.push([d, { k: 'pick', seat }]); });
+    // 선반 앞에서는 가장 가까운 음식을 집는다. 계산대 안내와 겹치지 않게 한다.
+    if (m.y < ORDER_ZONE.y && dist(m, SHELF) < REACH) {
+      slots.current.forEach((seat, k) => {
+        if (seat != null) c.push([dist(m, slotRect(k)), { k: 'pick', seat }]);
+      });
+    }
     L.seats.forEach((s, i) => {
-      const d = dist(m, tableRect(i));
-      if (d >= REACH) return;
-      if (s.state === 'dirty') c.push([d, { k: 'clean', seat: i }]);
-      else if (s.state === 'ready' && m.carry === i) c.push([d, { k: 'serve', seat: i }]);
+      if (s.state !== 'dirty') return;
+      const d = dist(m, tableArea(i));
+      if (d < REACH) c.push([d, { k: 'clean', seat: i }]);
     });
     return c.sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
   }
@@ -242,19 +256,20 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
     const tg = findTarget(), m = me.current, L = live.current;
     if (!tg || !L) return;
     const t = nowT();
+    setPrompt(null);
     if (tg.k === 'order') {
-      if (performance.now() - m.lastOrder < MINUTE_MS) return; // 게임 속 1분에 1명
-      m.lastOrder = performance.now();
+      m.lastOrder = t;
       log.current.push({ t, type: 'order' });
     } else if (tg.k === 'store') {
       setShop({});
       return;
     } else if (tg.k === 'pick') {
+      log.current.push({ t, type: 'pick', seat: tg.seat });
       m.carry = tg.seat;
       slots.current = slots.current.map((s) => (s === tg.seat ? null : s));
     } else if (tg.k === 'clean') {
       log.current.push({ t, type: 'clean', seat: tg.seat });
-      m.lock = tg.seat; m.lockAt = performance.now();
+      m.lock = tg.seat;
     } else {
       log.current.push({ t, type: 'serve', seat: tg.seat });
       m.carry = null;
@@ -286,7 +301,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
   // 걷기 (매 프레임, 화면 다시 그리기와 따로)
   useEffect(() => {
     let raf = 0, last = performance.now();
-    const solid = (p: P) => dist(p, KITCHEN) < R || dist(p, COUNTER) < R || dist(p, STORE) < R || (live.current?.seats ?? []).some((_, i) => dist(p, tableRect(i)) < R - 4)
+    const solid = (p: P) => dist(p, KITCHEN) < R || dist(p, SHELF) < R || dist(p, COUNTER) < R || dist(p, STORE) < R || (live.current?.seats ?? []).some((_, i) => dist(p, tableArea(i)) < R - 4)
       || p.x < BOUNDS.x0 || p.x > BOUNDS.x1 || p.y < BOUNDS.y0 || p.y > BOUNDS.y1;
     const loop = (now: number) => {
       const dt = Math.min(50, now - last);
@@ -343,6 +358,10 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
         show(a, walking ? FRAME[a.dir] + stepOf(now) : atTable ? FRAME.side : FRAME.front, walking ? a.dir === 'side' && a.face < 0 : atTable);
       }
       const tg = findTarget();
+      if (el && tg) {
+        el.classList.toggle('promptBelow', m.y < 190 || tg.k === 'order');
+        el.style.setProperty('--prompt-shift', `${Math.max(100, Math.min(1180, m.x)) - m.x}px`);
+      }
       const p = tg ? label(tg) : null;
       setPrompt((cur) => (cur === p ? cur : p));
       raf = requestAnimationFrame(loop);
@@ -385,7 +404,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
         return (
           <div key={a.id} ref={(el) => { a.el = el; }} className="spot actor" style={{ left: a.x, top: a.y, display: li >= LINE_MAX ? 'none' : undefined }}>
             {li >= 0 && li < 6 && !c.ordered && <span className="ask">{ICON[c.menu]}{c.drink ? ICON[c.drink] : ''}</span>}
-            {st && here && (st === 'eating' ? <span className="ask">{ICON[menuOf.current[a.seat!] ?? 'basic']}</span> : <span className="ask"><img className="ico" src="/art/wait.svg" alt="" /></span>)}
+            {st && here && st !== 'eating' && <span className="ask"><img className="ico" src="/art/wait.svg" alt="" /></span>}
             <Walker who={{ customer: a.id }} small spRef={(el) => { a.sp = el; }} />
             {li >= 0 && <span className="wait"><i style={{ width: `${Math.min(100, ((t - c.arrive) / WAIT_QUEUE_MIN) * 100)}%` }} /></span>}
           </div>
@@ -399,6 +418,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
           <div key={i} className={`table ${s.state}${m.carry === i ? ' target' : ''}`} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
             <span className="chair l" /><span className="chair r" />
             <span className="tno">{i + 1}</span>
+            {s.state === 'eating' && ICON[menuOf.current[i] ?? 'basic']}
             {s.state === 'dirty' && <><img className="crumbs" src="/art/trash.svg" alt="" /><span className="alert">!</span></>}
             {s.state === 'cleaning' && <img className="sparkle" src="/art/sparkle.svg" alt="" />}
           </div>

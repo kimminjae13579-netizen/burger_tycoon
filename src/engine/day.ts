@@ -24,10 +24,10 @@ export type Plan = {
 // 밸런스 시뮬레이션용: 사장의 움직임을 3가지 습관으로 흉내 낸다.
 export type Skill = 'busy' | 'normal' | 'idle';
 // 실제 게임: 학생의 행동 기록 (t = 그 일이 일어난 게임 속 분, 0 = 10:00).
-// order: 계산대에서 줄 맨 앞 손님의 주문을 받음, clean: 더러운 자리 청소 시작, serve: 그 자리 손님에게 버거를 가져다줌,
+// order: 주문 접수, pick: 선반에서 들기, serve: 손님에게 전달, clean: 더러운 자리 청소 시작
 // restock: 재료 추가 주문 (RESTOCK.delayMin 뒤 도착, 값은 RESTOCK.markup배)
 // shortcut: 걷는 시간이 맞는지(사람이 할 수 있는 속도인지)는 아직 확인하지 않는다. 학급판 서버에서 확인한다.
-export type Action = { t: number; type: 'order' | 'clean' | 'serve' | 'restock'; seat?: number; qty?: Partial<Record<ItemId, number>> };
+export type Action = { t: number; type: 'order' | 'pick' | 'serve' | 'clean' | 'restock'; seat?: number; qty?: Partial<Record<ItemId, number>> };
 export type ShopState = { day: number; cash: number; owned: UpgradeId[]; tables?: number }; // tables: 가진 테이블 (없으면 처음 수)
 
 export type DayResult = {
@@ -115,8 +115,9 @@ export const isDrink = (it: ItemId) => DRINKS.includes(it as SideId);
 export type Customer = { menu: MenuId | SideId; drink?: SideId; arrive: number; eatIn: boolean; ordered: boolean; seat?: number };
 // 매장 손님 자리: 주문하면 앉아서 기다림(wait) → 버거가 나옴(ready) → 받아서 먹음(eating) → 떠나면 더러움(dirty) → 치움(cleaning)
 export type Seat = { state: 'clean' | 'wait' | 'ready' | 'eating' | 'dirty' | 'cleaning'; until: number; seatedAt: number; byPlayer: boolean };
-// 지금 주문을 받을 수 있는 첫 손님: 포장 손님, 또는 빈자리가 있는 매장 손님
-export const orderable = (queue: Customer[], seats: Seat[]) => queue.find((x) => !x.ordered && (!x.eatIn || seats.some((s) => s.state === 'clean')));
+// 문에서 계산대까지 걸어온 손님 중 지금 주문을 받을 수 있는 첫 손님
+export const orderable = (queue: Customer[], seats: Seat[], t: number) =>
+  queue.find((x) => !x.ordered && t - x.arrive >= ORDER.walkMin && (!x.eatIn || seats.some((s) => s.state === 'clean')));
 // 영업 화면이 매분 받아 그리는 가게 상태 (같은 객체를 계속 고쳐 쓴다)
 export type Live = {
   t: number; seats: Seat[]; queue: Customer[]; ing: Partial<Record<ItemId, number>>; revenue: number;
@@ -194,11 +195,12 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   const albas: Worker[] = day >= ALBA.unlock ? plan.albas.slice(0, ALBA.max).map((s) => ({ shift: s, freeAt: 0 })) : [];
   const staff = day >= COOK.staffUnlock ? plan.staff.slice(0, COOK.staffMax) : [];
   const eatInRate = news.eatIn ?? EAT_IN;
+  const cookAfter = day === 1 ? ORDER.firstDayMin : ORDER.cookAfterMin;
 
   let playerFreeAt = 0;
   let playerRest = 0; // normal 습관: 일 하나 끝내면 그만큼 쉼
   const acc: Partial<Record<MenuId, number>> = {};
-  let accEat = 0;
+  let accEat = 1 - eatInRate; // 첫 버거 손님은 매장에서 먹고, 이후에는 그날의 비율을 따른다
   let budget = 0, fry = 0, gBudget = 0;
   let orderBudget = 0;
   const queue: Customer[] = [];
@@ -212,11 +214,11 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   const group = news.group && plan.group ? { ...news.group, made: 0 } : undefined;
   let groupDone = false;
   // 주문 받기: 매장 손님은 바로 빈자리에 가서 앉는다
-  const takeOrder = (c: Customer, t: number) => {
+  const takeOrder = (c: Customer, t: number, byPlayer = false) => {
     c.ordered = true;
     if (!c.eatIn) return;
     c.seat = seats.findIndex((s) => s.state === 'clean');
-    Object.assign(seats[c.seat], { state: 'wait', seatedAt: t, until: 0 });
+    Object.assign(seats[c.seat], { state: 'wait', seatedAt: t, until: 0, byPlayer });
   };
   const leave = (c: Customer) => { if (c.seat != null) seats[c.seat].state = 'clean'; }; // 못 먹고 떠난 자리
   const live: Live = { t: 0, seats, queue, ing, revenue: 0, sales: [], left: 0, restocked: false, albas: albas.map(() => null), group: group && { made: 0, qty: group.qty, done: false } };
@@ -231,9 +233,8 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       live.restocked = true;
     }
 
-    // 자리: 안 가져다준 버거는 요리사가 가져다줌, 다 먹으면 더러워짐, 청소 끝나면 깨끗
+    // 식사와 청소가 끝난 자리
     for (const s of seats) {
-      if (s.state === 'ready' && s.until <= t) { s.state = 'eating'; s.until = t + EAT_MIN; }
       if (s.state === 'eating' && s.until <= t) s.state = 'dirty';
       if (s.state === 'cleaning' && s.until <= t) { s.state = 'clean'; s.byPlayer = false; }
     }
@@ -242,9 +243,10 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       const a = actions[ai++];
       const seat = a.seat != null ? seats[a.seat] : undefined;
       if (a.type === 'order' && playerOrderAt !== t) {
-        const c = orderable(queue, seats);
-        if (c) { takeOrder(c, t); playerOrderAt = t; }
+        const c = orderable(queue, seats, t);
+        if (c) { takeOrder(c, t, true); playerOrderAt = t; }
       } else if (a.type === 'clean' && seat?.state === 'dirty') { seat.state = 'cleaning'; seat.until = t + PLAYER_CLEAN_MIN; seat.byPlayer = true; }
+      else if (a.type === 'pick' && seat?.state === 'ready') seat.byPlayer = true;
       else if (a.type === 'serve' && seat?.state === 'ready') { seat.state = 'eating'; seat.until = t + EAT_MIN; }
       else if (a.type === 'restock' && a.qty && t + RESTOCK.delayMin < HOURS * 60) {
         const qty: Partial<Record<ItemId, number>> = {};
@@ -255,6 +257,13 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
           restockCost += q * unitCost(it, day, plan) * RESTOCK.markup;
         }
         pending.push({ at: t + RESTOCK.delayMin, qty });
+      }
+    }
+    // 같은 분에 사장이 먼저 들었다면 요리사가 가져가지 않는다.
+    for (const s of seats) {
+      if (s.state === 'ready' && !s.byPlayer && s.until <= t) {
+        s.state = 'eating';
+        s.until = t + EAT_MIN;
       }
     }
     // 알바: 더러운 자리 청소, 아니면 계산대
@@ -272,7 +281,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       if (skill === 'normal' && playerRest) { playerFreeAt = t + playerRest; playerRest = 0; }
       else {
         const dirty = seats.find((s) => s.state === 'dirty');
-        const waiting = orderable(queue, seats);
+        const waiting = orderable(queue, seats, t);
         if (dirty) {
           dirty.state = 'cleaning'; dirty.until = t + PLAYER_ACTION_MIN; playerFreeAt = t + PLAYER_ACTION_MIN;
           playerRest = PLAYER_ACTION_MIN;
@@ -295,7 +304,10 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     for (const m of menus) {
       const perHour = demand[m]! * shareAt(h) + (adPerHour(hour) * MENUS[m].crowd / crowdSum) * pf[m]! * crowdMult;
       acc[m] = (acc[m] ?? 0) + perHour / 60;
-      while (acc[m]! >= 1) {
+      // 첫 시간에 올 손님 한 명을 개점 시각으로 앞당긴다. 누적치에서 빼서 손님 수는 그대로 둔다.
+      const opening = t === 0 && arrived === 0 && perHour >= 1 && (ing[m] ?? 0) > 0;
+      const count = opening ? 1 : Math.max(0, Math.floor(acc[m]!));
+      for (let n = 0; n < count; n++) {
         acc[m]! -= 1;
         accEat += eatInRate;
         const eatIn = accEat >= 1;
@@ -314,7 +326,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     }
 
     // 알바·요리사는 지금 만들어 줄 수 있는 손님(포장, 또는 빈자리가 있는 매장 손님)의 주문을 받는다 (아래 줄 처리에서)
-    const orderRate = (albaCounter ? rate : rate * ORDER.cookShare) + (menus.includes('chicken') ? COOK.fryRate : 0);
+    const orderRate = rate + (menus.includes('chicken') ? COOK.fryRate : 0);
     orderBudget = Math.min(orderBudget + orderRate / 60, 1 + orderRate / 60);
 
     // 단체 주문 우선 조리
@@ -333,7 +345,8 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       const c = queue[i];
       const drop = () => { queue.splice(i, 1); i--; };
       if ((ing[c.menu] ?? 0) <= 0) { lost.ingredient++; live.left++; leave(c); drop(); continue; }
-      if (t - c.arrive > WAIT_QUEUE_MIN) { lost.capacity++; live.left++; leave(c); drop(); continue; }
+      const waitFrom = c.seat == null ? c.arrive : seats[c.seat].seatedAt;
+      if (t - waitFrom > WAIT_QUEUE_MIN) { lost.capacity++; live.left++; leave(c); drop(); continue; }
       if (!c.ordered && c.eatIn) {
         let seat: Seat | undefined;
         seat = seats.find((s) => s.state === 'clean');
@@ -345,10 +358,12 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         }
       }
       if (!c.ordered) {
+        if (t - c.arrive < (albaCounter ? ORDER.walkMin : cookAfter)) continue;
         if (isDrink(c.menu)) takeOrder(c, t); // 음료만 사는 손님은 계산대에서 바로 따라 줌 (주문 받는 시간을 안 씀)
         else if (orderBudget < 1) continue;
         else { orderBudget--; takeOrder(c, t); }
       }
+      if (c.seat != null && t - seats[c.seat].seatedAt < ORDER.prepMin) continue;
       const sell = (it: ItemId, price: number) => {
         ing[it]!--;
         if (ing[it] === 0) soldOutAt[it] ??= t;

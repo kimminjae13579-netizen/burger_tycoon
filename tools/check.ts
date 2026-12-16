@@ -1,6 +1,7 @@
 // 빠른 자기 점검: npm run check
 import assert from 'node:assert/strict';
-import { runDay, simulateDay } from '../src/engine/day.ts';
+import { DELIVER_MIN, EAT_MIN, ORDER, PLAYER_CLEAN_MIN } from '../src/engine/config.ts';
+import { orderable, runDay, simulateDay } from '../src/engine/day.ts';
 import type { Action, Plan } from '../src/engine/day.ts';
 import { applyMath, makeQuestions, grade } from '../src/math.ts';
 
@@ -27,6 +28,41 @@ while (!live.done) {
 assert.ok(log.length > 10);
 assert.deepEqual(simulateDay(state, plan, [...log]), live.value);
 assert.notDeepEqual(live.value, simulateDay(state, plan, 'idle')); // 행동이 결과를 바꾼다
+
+// 첫 손님: 직접 받은 주문은 선반에서 기다리고, 전달한 뒤에만 식사와 청소가 이어진다.
+const firstDay = { day: 1, cash: 0, owned: [] };
+const ordered = ORDER.walkMin + 1;
+const ready = ordered + ORDER.prepMin;
+const pick = ready + DELIVER_MIN + 1;
+const serve = pick + DELIVER_MIN + 1;
+const clean = serve + EAT_MIN + 1;
+const service: Action[] = [
+  { t: ordered, type: 'order' }, { t: pick, type: 'pick', seat: 0 },
+  { t: serve, type: 'serve', seat: 0 }, { t: clean, type: 'clean', seat: 0 },
+];
+for (const v of runDay(firstDay, plan, service)) {
+  if (v.t < ordered) {
+    assert.equal(v.revenue, 0);
+    assert.equal(!!orderable(v.queue, v.seats, v.t), v.t >= ORDER.walkMin);
+  } else if (v.t < ready) assert.equal(v.seats[0].state, 'wait');
+  else if (v.t < serve) assert.equal(v.seats[0].state, 'ready');
+  else if (v.t < serve + EAT_MIN) assert.equal(v.seats[0].state, 'eating');
+  else if (v.t < clean) assert.equal(v.seats[0].state, 'dirty');
+  else if (v.t < clean + PLAYER_CLEAN_MIN) assert.equal(v.seats[0].state, 'cleaning');
+  else {
+    assert.equal(v.seats[0].state, 'clean');
+    break;
+  }
+}
+
+// 자동 접수한 음식도 요리사가 가져가려는 바로 그 분에 들면 사장 손에 남는다.
+const deadline = ORDER.firstDayMin + ORDER.prepMin + DELIVER_MIN;
+for (const v of runDay(firstDay, plan, [{ t: deadline, type: 'pick', seat: 0 }])) {
+  if (v.t === deadline + 1) {
+    assert.equal(v.seats[0].state, 'ready');
+    break;
+  }
+}
 
 // 3) 영업 계획서: 1~15일, 지난 기록이 있을 때와 없을 때, 여러 계획으로 만들어도 정답이 숫자이고 정답을 넣으면 맞음
 for (let day = 1; day <= 15; day++) {

@@ -262,6 +262,7 @@ input.val::-webkit-inner-spin-button { display: none; }
 .table { position: absolute; border-radius: 18px; background: url(/art/table.svg) 0 0/100% 100% no-repeat; box-shadow: 0 6px 0 #5b463644; display: grid; place-items: center; }
 .table.dirty { filter: saturate(0.85) brightness(0.96); }
 .table.target { box-shadow: 0 0 0 6px var(--mustard), 0 6px 0 #5b463644; }
+.table.eating .ico { width: 40px; height: 40px; }
 .chair { position: absolute; top: 20px; width: 18px; height: 30px; background: url(/art/chair.svg) 0 0/100% 100% no-repeat; }
 .chair.l { left: -22px; } .chair.r { right: -22px; }
 .tno { position: absolute; left: 8px; top: 2px; font-weight: 700; font-size: 13px; color: #fff; opacity: .8; }
@@ -274,7 +275,8 @@ input.val::-webkit-inner-spin-button { display: none; }
 .meWrap .flip { transform: scaleX(var(--face, 1)); }
 @keyframes bob { to { translate: 0 -4px; } }
 .carry { background: #fff; border: 3px solid var(--brown); border-radius: 12px; padding: 0 6px; font-weight: 700; font-size: 14px; white-space: nowrap; }
-.prompt { position: absolute; top: -34px; white-space: nowrap; background: var(--brown); color: #fff; font-weight: 700; font-size: 15px; padding: 3px 10px; border-radius: 99px; }
+.prompt { position: absolute; top: -34px; translate: var(--prompt-shift, 0) 0; white-space: nowrap; background: var(--brown); color: #fff; font-weight: 700; font-size: 15px; padding: 3px 10px; border-radius: 99px; }
+.promptBelow .prompt { top: auto; bottom: -34px; }
 .prompt b { background: #fff; color: var(--brown); border-radius: 6px; padding: 0 5px; margin-right: 4px; font-weight: normal; }
 
 /* 정보 칸: 주문 전표 (아래 톱니), 위에 작은 이름표 */

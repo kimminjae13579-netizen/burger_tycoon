@@ -81,9 +81,6 @@ button:disabled { opacity: .4; cursor: default; }
 .shopDoor.open .leaf.l { transform: rotateY(-100deg); }
 .shopDoor.open .leaf.r { transform: rotateY(100deg); }
 .shopDoor:focus-visible { outline: 4px solid var(--mustard); outline-offset: 4px; }
-.doorTag { position: absolute; left: 50%; top: 202px; transform: translateX(-50%); white-space: nowrap; background: #fff; border: 2px solid var(--line);
-           border-radius: 10px; padding: 6px 14px; font-weight: 700; font-size: 18px; color: var(--brown); }
-.shopDoor:hover .doorTag { background: var(--mustard); }
 .hello { position: absolute; pointer-events: none; background: 0 0/200% 100% no-repeat; animation: hello 0.8s steps(1) infinite; } /* 손 흔들기 2칸 (hello/<이름>.svg) */
 @keyframes hello { 50% { background-position: 100% 0; } }
 .mainBoss { left: 380px; top: 400px; width: 171px; height: 240px; }

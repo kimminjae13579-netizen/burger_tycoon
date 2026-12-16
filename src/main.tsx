@@ -83,7 +83,7 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
       <div className="mainScene">
         <div className="shopSign" style={{ background: st.sign_color }}>{st.shop_name}</div>
         {!done && <button className={'shopDoor' + (open ? ' open' : '')} onClick={enter} aria-label={START_LABEL[st.stage]}>
-          <span className="leaf l" /><span className="leaf r" /><span className="doorTag">{START_LABEL[st.stage]}</span>
+          <span className="leaf l" /><span className="leaf r" />
         </button>}
         <div className="hello mainBoss" style={{ backgroundImage: 'url(/art/hello/boss.svg)' }} />
         <div className="hello mainMe" style={{ backgroundImage: 'url(/art/hello/me.svg)' }} />

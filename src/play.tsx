@@ -37,6 +37,14 @@ const gapY = (i: number) => tableRect(i).y + tableRect(i).h + 35;
 const toChair = (a: P, i: number): P[] => [{ x: AISLE_X, y: a.y }, { x: AISLE_X, y: gapY(i) }, { x: chairOf(i).x, y: gapY(i) }, chairOf(i)];
 const toDoor = (a: P, seat?: number): P[] => seat == null ? [{ x: a.x, y: DOOR.y }, DOOR]
   : [{ x: a.x, y: gapY(seat) }, { x: AISLE_X, y: gapY(seat) }, { x: AISLE_X, y: DOOR.y }, DOOR];
+// 알바 길: 지금 테이블 아래 틈 → 통로 → (갈 테이블 아래 틈) → 목적지
+const route = (a: Actor, to: P, toSeat?: number): P[] => [
+  ...(a.seat != null ? [{ x: a.x, y: gapY(a.seat) }] : []),
+  { x: AISLE_X, y: a.seat != null ? gapY(a.seat) : a.y },
+  ...(toSeat != null ? [{ x: AISLE_X, y: gapY(toSeat) }, { x: to.x, y: gapY(toSeat) }] : [{ x: AISLE_X, y: to.y }]),
+  to,
+];
+const albaSpot = (i: number, job: number | 'counter'): P => (job === 'counter' ? { x: 70 + i * 46, y: 326 } : { x: tableRect(job).x + tableRect(job).w + 30, y: tableRect(job).y + 40 });
 type Dir = 'front' | 'back' | 'side';
 type Actor = { id: number; x: number; y: number; path: P[]; seat?: number; seatedAt?: number; out?: boolean; dir: Dir; face: number; el?: HTMLDivElement | null; sp?: HTMLDivElement | null };
 // 움직인 방향 → 그림 방향 (옆모습은 오른쪽을 보고, 왼쪽이면 뒤집음)
@@ -79,6 +87,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
   const nextId = useRef(0);
   const slots = useRef<(number | null)[]>(Array(SLOTS).fill(null)); // 선반 칸마다 놓인 음식의 자리 번호
   const menuOf = useRef<Record<number, ItemId>>({}); // 자리 번호 → 시킨 메뉴
+  const albas = useRef<(Actor & { job?: number | 'counter' })[]>([]);
   const meEl = useRef<HTMLDivElement>(null);
   const meSp = useRef<HTMLDivElement | null>(null);
   const keys = useRef(new Set<string>());
@@ -104,6 +113,7 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
     actors.current = new Map();
     slots.current = Array(SLOTS).fill(null);
     menuOf.current = {};
+    albas.current = [];
     soldOut.current = new Set();
     ended.current = false;
     lastRev.current = 0;
@@ -193,6 +203,16 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
       a.out = true; // 다 먹었거나, 포장해 갔거나, 기다리다 떠남
       a.path = toDoor(a, a.seat);
     }
+    // 알바: 출근하면 문에서 계산대로, 치울 자리가 생기면 그 테이블 옆으로, 퇴근하면 문으로
+    L.albas.forEach((job, i) => {
+      let a = albas.current[i];
+      if (job == null) { if (a && !a.out) Object.assign(a, { out: true, path: route(a, DOOR), job: undefined, seat: undefined }); return; }
+      if (!a || (a.out && !a.path.length)) a = albas.current[i] = { id: -1 - i, ...DOOR, path: [], dir: 'back', face: 1 };
+      if (a.job === job && !a.out) return;
+      const to = albaSpot(i, job);
+      Object.assign(a, { out: false, job, path: route(a, to, job === 'counter' ? undefined : job) });
+      a.seat = job === 'counter' ? undefined : job;
+    });
     const sl = slots.current, m = me.current;
     sl.forEach((seat, k) => { if (seat != null && (L.seats[seat].state !== 'ready' || m.carry === seat)) sl[k] = null; });
     L.seats.forEach((s, i) => {
@@ -294,8 +314,8 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
         el.classList.toggle('walking', moving);
       }
       setFrame(meSp.current, FRAME[m.dir] + (moving ? stepOf(now) : 0));
-      // 손님 걷기 (게임 속 시간에 맞춰, 멈추면 같이 멈춤)
-      for (const [c, a] of actors.current) {
+      // 손님·알바 걷기 (게임 속 시간에 맞춰, 멈추면 같이 멈춤). 돌려주는 값: 이번에 걸었는지
+      const walk = (a: Actor) => {
         let step = stop.current ? 0 : (WALK_PX_MIN / MINUTE_MS) * dt, walking = false;
         const x0 = a.x, y0 = a.y;
         while (a.path.length && step > 0) {
@@ -304,17 +324,23 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
           if (d <= step) { a.x = p.x; a.y = p.y; step -= d; a.path.shift(); }
           else { a.x += ((p.x - a.x) / d) * step; a.y += ((p.y - a.y) / d) * step; step = 0; }
         }
-        if (a.out && !a.path.length) { actors.current.delete(c); if (a.el) a.el.style.display = 'none'; continue; }
-        if (!a.el) continue;
-        a.el.style.left = `${a.x}px`;
-        a.el.style.top = `${a.y}px`;
-        a.el.classList.toggle('walking', walking);
         const d = dirOf(a.x - x0, a.y - y0);
         if (d) [a.dir, a.face] = d;
+        if (a.el) { a.el.style.left = `${a.x}px`; a.el.style.top = `${a.y}px`; a.el.style.display = a.out && !a.path.length ? 'none' : ''; }
+        return walking;
+      };
+      const show = (a: Actor, k: number, flip: boolean) => { setFrame(a.sp, k); if (a.sp) a.sp.style.transform = flip ? 'scaleX(-1)' : ''; };
+      for (const [c, a] of actors.current) {
+        const walking = walk(a);
+        if (a.out && !a.path.length) { actors.current.delete(c); continue; }
         const st = a.seat != null && !a.out && !a.path.length ? live.current?.seats[a.seat]?.state : undefined;
-        const k = st === 'eating' ? FRAME.eat + (Math.floor(now / 300) % 2) : st ? FRAME.sit : walking ? FRAME[a.dir] + stepOf(now) : FRAME.front;
-        setFrame(a.sp, k);
-        if (a.sp) a.sp.style.transform = (walking && a.dir === 'side' && a.face < 0) ? 'scaleX(-1)' : '';
+        show(a, st === 'eating' ? FRAME.eat + (Math.floor(now / 300) % 2) : st ? FRAME.sit : walking ? FRAME[a.dir] + stepOf(now) : FRAME.front, walking && a.dir === 'side' && a.face < 0);
+      }
+      for (const a of albas.current) {
+        if (!a) continue;
+        const walking = walk(a);
+        const atTable = !walking && a.job != null && a.job !== 'counter'; // 테이블 오른쪽에 서서 왼쪽(테이블)을 보고 치움
+        show(a, walking ? FRAME[a.dir] + stepOf(now) : atTable ? FRAME.side : FRAME.front, walking ? a.dir === 'side' && a.face < 0 : atTable);
       }
       const tg = findTarget();
       const p = tg ? label(tg) : null;
@@ -379,9 +405,9 @@ export function Play({ state, plan, tutorial, onFinish }: Props) {
         );
       })}
 
-      {(L?.albas ?? []).map((a, i) => a == null ? null : (
-        <div key={i} className="spot" style={a === 'counter' ? { left: 70 + i * 46, top: 300 } : { left: tableRect(a).x + tableRect(a).w + 34, top: tableRect(a).y + 30 }}>
-          <Person who="alba" small />
+      {albas.current.map((a, i) => a && (
+        <div key={'alba' + i} ref={(el) => { a.el = el; }} className="spot actor" style={{ left: a.x, top: a.y }}>
+          <Walker who="alba" small spRef={(el) => { a.sp = el; }} />
         </div>
       ))}
 

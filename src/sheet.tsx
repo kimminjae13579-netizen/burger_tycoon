@@ -89,11 +89,7 @@ export function Sheet() {
         <Table state="eating" label="테이블: 먹는 중" />
         <Table state="dirty" label="테이블: 더러움" />
         <Table state="cleaning" label="테이블: 치우는 중" />
-        <Card name="가게 앞 (첫 화면)" w={300} h={230}>
-          <div className="shopFront" style={{ position: 'absolute', left: 20, top: 20, transform: 'scale(0.5)', transformOrigin: 'top left' }}>
-            <div className="signboard" style={{ background: '#4FB3A9' }}>민트버거</div>
-          </div>
-        </Card>
+        <Card name="가게 앞 (첫 화면)" note="Figma · 문짝은 door_l·door_r" w={660} h={372}><img src="/art/shop.svg" alt="" style={{ width: 640 }} /></Card>
         {(Object.keys(UPGRADES) as (keyof typeof UPGRADES)[]).map((u) => <Card key={u} name={`${UPGRADES[u].name} (${UPGRADES[u].unlock}일)`} note="가게 그림에 보일 모습" />)}
         {(Object.keys(ADS) as (keyof typeof ADS)[]).map((a) => <Card key={a} name={`${ADS[a].name} 광고 (${ADS[a].unlock}일)`} note="광고 그림" />)}
       </div>

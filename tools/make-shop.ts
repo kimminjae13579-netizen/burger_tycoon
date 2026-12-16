@@ -93,28 +93,8 @@ const mat = svg(90, 16, `
 ${range(7).map((i) => `<path d="M${14 + i * 10} 6V14" stroke="#83CFC3" stroke-width="3" stroke-linecap="round"/>`).join('')}
 `);
 
-// 첫 화면 가게 앞모습 520×380 (간판 글자는 화면 코드가 위에 얹는다)
-const scallops = range(13).map((i) => `M${i * 40} 0H${i * 40 + 40}V30C${i * 40 + 40} 41 ${i * 40 + 31} 48 ${i * 40 + 20} 48C${i * 40 + 9} 48 ${i * 40} 41 ${i * 40} 30Z`);
-const shopfront = svg(520, 380, `
-<rect x="2" y="2" width="516" height="376" rx="18" fill="#FFF4E0" ${o()}/>
-${range(12).map((i) => `<path d="M${42 + i * 40} 6V376" stroke="#FBE7C6" stroke-width="20"/>`).join('')}
-<rect x="40" y="16" width="440" height="84" rx="14" fill="#7A5A44" ${o()}/>
-<g transform="translate(0 112)">${scallops.map((d, i) => `<path d="${d}" fill="${i % 2 ? '#FFFFFF' : '#F28C7C'}" ${o(3.5)}/>`).join('')}</g>
-<path d="M4 112H516" ${o()}/>
-${[40, 352].map((x) => `<rect x="${x}" y="188" width="128" height="104" rx="10" fill="#FFE3A3" ${o()}/>
-<path d="M${x + 64} 188V292M${x} 240H${x + 128}" ${o(3.5)}/>
-<path d="M${x + 12} 200L${x + 30} 200M${x + 12} 210L${x + 22} 210" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-<rect x="${x - 6}" y="292" width="140" height="10" rx="4" fill="#E8C49A" ${o(3)}/>`).join('')}
-${[52, 456].map((x) => `<path d="M${x} 340H${x + 24}L${x + 20} 374H${x + 4}Z" fill="#E07A6E" ${o(3)}/>
-<circle cx="${x + 12}" cy="326" r="16" fill="#A5C879" ${o(3)}/><circle cx="${x + 4}" cy="318" r="4" fill="#C3DCA0"/>`).join('')}
-<rect x="196" y="214" width="128" height="164" rx="12" fill="#4FB3A9" ${o()}/>
-<rect x="214" y="232" width="92" height="64" rx="32" fill="#E8F6F3" ${o(3.5)}/>
-<path d="M226 262C240 246 280 246 294 262" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
-<circle cx="300" cy="322" r="6" fill="#F2C14E" ${o(3)}/>
-<path d="M196 376H324" ${o(5)}/>
-`);
 
-const SHOP = { kitchen, shelf, counter, table, chair, trash, sparkle, wait, store, mat, shopfront };
+const SHOP = { kitchen, shelf, counter, table, chair, trash, sparkle, wait, store, mat };
 fs.mkdirSync('public/art', { recursive: true });
 for (const [name, s] of Object.entries(SHOP)) fs.writeFileSync(`public/art/${name}.svg`, s);
 console.log(Object.keys(SHOP).join(' '));

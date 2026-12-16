@@ -76,21 +76,28 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
   const rows = save.days.filter((d) => d.active && d.result);
   const best = rows.reduce<DayRow | undefined>((b, d) => (!b || d.result!.profit > b.result!.profit ? d : b), undefined);
   const marks = rows.flatMap((d) => d.math_result ?? []);
+  const [open, setOpen] = useState(false);
+  const enter = () => { if (open) return; setOpen(true); setTimeout(onStart, 650); }; // 문이 다 열린 뒤 들어감
   return (
     <>
-      <TopBar save={save} />
       <div className="mainScene">
-        <div className="shopFront"><div className="signboard" style={{ background: st.sign_color }}>{st.shop_name}</div></div>
+        <div className="shopSign" style={{ background: st.sign_color }}>{st.shop_name}</div>
+        {!done && <button className={'shopDoor' + (open ? ' open' : '')} onClick={enter} aria-label={START_LABEL[st.stage]}>
+          <span className="leaf l" /><span className="leaf r" /><span className="doorTag">{START_LABEL[st.stage]}</span>
+        </button>}
+        <div className="hello mainBoss" style={{ backgroundImage: 'url(/art/hello/boss.svg)' }} />
+        <div className="hello mainMe" style={{ backgroundImage: 'url(/art/hello/me.svg)' }} />
         <div className="mainSide">
-          {done ? <div className="card final">
+          {done && <div className="card final">
             <div className="jua big">🎉 15일 영업 끝!</div>
             <div className="rrow total"><span>최종 자산</span><span>{won(st.cash)}</span></div>
             {best && <div className="rrow"><span>가장 많이 번 날</span><span>{best.day}일차 {won(best.result!.profit)}</span></div>}
             <div className="rrow"><span>수학 계획서</span><span>{marks.length}문제 중 {marks.filter(Boolean).length}문제 맞힘</span></div>
-          </div> : <button className="btn huge" onClick={onStart}>{START_LABEL[st.stage]}</button>}
+          </div>}
           {save.days.some((d) => d.active && d.result) && <button className="btn sub" onClick={onPast}>지난 보고서</button>}
         </div>
       </div>
+      <TopBar save={save} />
       <div className="progress">
         {Array.from({ length: DAYS }, (_, i) => (
           <span key={i} className={'pday' + (i + 1 < st.day ? ' done' : i + 1 === st.day ? ' now' : '') + (i % 3 === 2 ? ' gap' : '')}>{i + 1}</span>

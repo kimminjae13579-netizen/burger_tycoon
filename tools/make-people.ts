@@ -12,6 +12,8 @@ const ARM = { down: { L: [[95, 146], [84, 168], [82, 186]] as Pt[], R: [[161, 14
 const POSE: Record<string, { L: Pt[]; R: Pt[]; front?: boolean }> = {
   down: ARM.down,
   wave: { L: ARM.down.L, R: [[161, 146], [190, 136], [198, 104]] },
+  waveA: { L: ARM.down.L, R: [[161, 146], [190, 136], [188, 102]] }, // 첫 화면 손 흔들기 2칸
+  waveB: { L: ARM.down.L, R: [[161, 146], [190, 136], [206, 108]] },
   cheer: { L: [[95, 146], [66, 136], [58, 104]], R: [[161, 146], [190, 136], [198, 104]] },
   think: { L: ARM.down.L, R: [[161, 146], [178, 172], [150, 138]], front: true },
   hold: { L: [[95, 146], [90, 168], [110, 172]], R: [[161, 146], [166, 168], [148, 172]] },
@@ -318,11 +320,18 @@ const WALKERS: Record<string, Spec> = {
   },
 };
 
+// 첫 화면에서 손 흔드는 2칸 (public/art/hello/<이름>.svg, 가로로 이은 한 장)
+const HELLO: Record<string, string[]> = { boss: [boss('waveA', 'open'), boss('waveB', 'open')] };
 fs.mkdirSync('public/art/walk', { recursive: true });
+fs.mkdirSync('public/art/hello', { recursive: true });
 for (const [name, svg] of Object.entries(PEOPLE)) fs.writeFileSync(`public/art/${name}.svg`, svg);
 for (const [name, spec] of Object.entries(WALKERS)) {
   const f = walkFrames(spec);
   fs.writeFileSync(`public/art/walk/${name}.svg`, sheet(f));
   if (name === 'me') fs.writeFileSync('public/art/me.svg', one(f.front)); // 정면 한 장도 같은 그림으로 (예전 Figma 그림 대신)
+  if (name === 'me') HELLO.me = (['waveA', 'waveB'] as const).map((w) => one(f.front.replace(rot(0, 161, 146, limb(ARM_R, spec)), limb(POSE[w].R, spec))));
 }
-console.log(Object.keys(PEOPLE).join(' '), '| walk:', Object.keys(WALKERS).join(' '));
+for (const [name, fr] of Object.entries(HELLO)) fs.writeFileSync(`public/art/hello/${name}.svg`, `<svg width="344" height="242" viewBox="0 0 344 242" fill="none" xmlns="http://www.w3.org/2000/svg">
+${fr.map((s, k) => s.replace('<svg width="172"', `<svg x="${k * 172}" width="172"`)).join('')}</svg>
+`);
+console.log(Object.keys(PEOPLE).join(' '), '| hello:', Object.keys(HELLO).join(' '), '| walk:', Object.keys(WALKERS).join(' '));

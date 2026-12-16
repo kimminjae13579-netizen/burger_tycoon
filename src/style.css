@@ -43,7 +43,7 @@ button:disabled { opacity: .4; cursor: default; }
 .btn.sub.small { background: var(--paper); }
 .card { background: #fff; border-radius: 16px; border: 2px solid var(--line); }
 
-.top { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+.top { position: relative; z-index: 2; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
        background: #fff; border-bottom: 3px solid var(--line); }
 .top .shop { font-weight: 700; font-size: 24px; display: flex; align-items: center; gap: 10px; }
 .top .title { margin-left: 14px; }
@@ -66,8 +66,29 @@ button:disabled { opacity: .4; cursor: default; }
 .nameInput { font-weight: 700; font-size: 26px; padding: 10px 16px; width: 320px; text-align: center; border-radius: 12px; border: 2px solid var(--line); color: var(--brown); }
 .swatch { width: 48px; height: 48px; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--line); }
 .swatch.on { box-shadow: 0 0 0 4px var(--brown); }
-.mainScene { position: absolute; inset: 64px 0 110px; display: flex; align-items: center; justify-content: center; gap: 80px; }
-.shopFront { width: 520px; height: 380px; background: url(/art/shopfront.svg) 0 0/100% 100% no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding-top: 26px; }
+/* 첫 화면: 가게 앞 (shop.svg = 1280×720 Figma 그림, 문짝은 door_l·door_r로 따로) */
+.mainScene { position: absolute; inset: 0; background: url(/art/shop.svg) 0 0/100% 100% no-repeat; }
+.shopSign { position: absolute; left: 341px; top: 85px; width: 598px; height: 99px; border-radius: 25px; display: grid; place-items: center;
+            font-weight: 700; font-size: 52px; color: #fff; text-shadow: 0 3px 0 #0003; }
+.shopDoor { position: absolute; left: 553px; top: 283px; width: 174px; height: 186px; padding: 0; border: 0; background: none; perspective: 500px; cursor: pointer; }
+.shopDoor .leaf { position: absolute; top: 0; width: 89px; height: 186px; background: 0 0/100% 100% no-repeat; transition: transform 0.6s ease-in; }
+.leaf.l { left: 0; background-image: url(/art/door_l.svg); transform-origin: 2px 50%; }
+.leaf.r { right: 0; background-image: url(/art/door_r.svg); transform-origin: 87px 50%; }
+.shopDoor:hover:not(.open) .leaf.l { animation: ajarL 0.9s ease-in-out infinite; }
+.shopDoor:hover:not(.open) .leaf.r { animation: ajarR 0.9s ease-in-out infinite; }
+@keyframes ajarL { 50% { transform: rotateY(-22deg); } }
+@keyframes ajarR { 50% { transform: rotateY(22deg); } }
+.shopDoor.open .leaf.l { transform: rotateY(-100deg); }
+.shopDoor.open .leaf.r { transform: rotateY(100deg); }
+.shopDoor:focus-visible { outline: 4px solid var(--mustard); outline-offset: 4px; }
+.doorTag { position: absolute; left: 50%; top: 202px; transform: translateX(-50%); white-space: nowrap; background: #fff; border: 2px solid var(--line);
+           border-radius: 10px; padding: 6px 14px; font-weight: 700; font-size: 18px; color: var(--brown); }
+.shopDoor:hover .doorTag { background: var(--mustard); }
+.hello { position: absolute; pointer-events: none; background: 0 0/200% 100% no-repeat; animation: hello 0.8s steps(1) infinite; } /* 손 흔들기 2칸 (hello/<이름>.svg) */
+@keyframes hello { 50% { background-position: 100% 0; } }
+.mainBoss { left: 380px; top: 400px; width: 171px; height: 240px; }
+.mainMe { left: 760px; top: 440px; width: 142px; height: 200px; animation-delay: -0.4s; }
+.mainSide { position: absolute; right: 40px; top: 300px; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
 .progress { position: absolute; left: 0; right: 0; bottom: 30px; display: flex; justify-content: center; gap: 8px; }
 .pday { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 18px; background: #fff; border: 2px solid var(--line); }
 .pday.done { background: var(--mustard); border-color: #d9a42f; }
@@ -255,7 +276,6 @@ input.val::-webkit-inner-spin-button { display: none; }
 .pcol span { position: absolute; bottom: 0; }
 .dayCards { display: flex; flex-wrap: wrap; gap: 12px; overflow-y: auto; }
 .dayCard { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; width: 170px; }
-.mainSide { display: flex; flex-direction: column; gap: 16px; align-items: center; }
 .right { white-space: nowrap; }
 
 /* 사장님 코치 (1·2일 계획서) */

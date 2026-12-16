@@ -47,7 +47,7 @@ export function Sheet() {
       <h2 className="jua">1. 사람</h2>
       <div className="sheetGrid">
         {(['talk', 'report', 'cheer', 'think'] as const).map((p, i) => (
-          <Card key={p} name={`사장님: ${['말하기', '보고서 들기', '환호', '생각하기'][i]}`} note={['아침 이야기·계획서', '보고서 (번 날)', '15일 끝', '수학 계획서·손해 본 날'][i]} w={150} h={150}><Boss size={140} pose={p} /></Card>
+          <Card key={p} name={`본점 매니저: ${['말하기', '보고서 들기', '환호', '생각하기'][i]}`} note={['아침 이야기·계획서', '보고서 (번 날)', '15일 끝', '수학 계획서·손해 본 날'][i]} w={150} h={150}><Boss size={140} pose={p} /></Card>
         ))}
         <Card name="나 (견습생)"><Tall who="me" /></Card>
         <Card name="요리사" note="주방"><Tall who="cook" /></Card>

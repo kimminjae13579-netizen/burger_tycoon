@@ -3,7 +3,7 @@
   --teal: #4FB3A9; --red: #C9433A; --green: #3E7A5A; --paper: #FFFEFA; --mustard: #F2C14E; --brown: #5B4636; --line: #E3CFAE;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: #EDE3D2; font-family: 'IBM Plex Sans KR', sans-serif; color: var(--brown);
+body { margin: 0; background: #EDE3D2; font-family: 'Jua', sans-serif; color: var(--brown);
        word-break: keep-all; overflow-wrap: break-word; user-select: none; }
 .stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
 .frame { width: 1280px; height: 720px; flex: none; position: relative; overflow: hidden; background: var(--cream); }
@@ -25,6 +25,7 @@ body { margin: 0; background: #EDE3D2; font-family: 'IBM Plex Sans KR', sans-ser
 .top + .center { inset: 64px 0 84px; }
 
 button { font-family: inherit; color: inherit; cursor: pointer; }
+input { font-family: inherit; }
 button:disabled { opacity: .4; cursor: default; }
 /* 큰 버튼: 찢은 영수증 (위아래 톱니). 빨강 = 내기·시작, 초록 = 다음으로, 베이지 = 이전·취소 */
 .btn { font-size: 19px; font-weight: 700; padding: 15px 28px; border: 0; color: #fff; background: var(--red);
@@ -55,7 +56,7 @@ button:disabled { opacity: .4; cursor: default; }
 .bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: #fff; border-top: 3px solid var(--line);
           display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 28px; }
 
-/* 사장님 얼굴 동그라미 */
+/* 본점 매니저 얼굴 동그라미 */
 .boss { border-radius: 50%; background: var(--cream2); border: 3px solid var(--brown); overflow: hidden; flex: none; }
 .boss img { display: block; width: 100%; margin-top: 2%; }
 .bubble { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 14px 18px; line-height: 1.6; text-wrap: pretty; }
@@ -85,12 +86,69 @@ button:disabled { opacity: .4; cursor: default; }
 @keyframes hello { 50% { background-position: 100% 0; } }
 .mainBoss { left: 380px; top: 400px; width: 171px; height: 240px; }
 .mainMe { left: 760px; top: 440px; width: 142px; height: 200px; animation-delay: -0.4s; }
+/* 첫 영업 영상 (intro.tsx): 가게 앞에서 나와 매니저가 말풍선으로 대화 */
+.intro { cursor: pointer; }
+.intro .shopDoor { pointer-events: none; }
+.introMe, .introBoss { position: absolute; top: 455px; }
+.introMe { left: 500px; }
+.introMe .walker, .introBoss .walker { width: 128px; height: 180px; }
+.introBoss { left: 690px; }
+.introBoss.walking { animation: bossIn 1.6s linear both; }
+.introBoss.walking .walker { transform: scaleX(-1); animation: walkSide 0.52s steps(4) infinite; } /* 옆 걷기 4칸 (8~11번 칸), 왼쪽으로 가니 뒤집음 */
+@keyframes bossIn { from { left: 1300px; } }
+@keyframes walkSide { from { background-position: 57.1429% 0; } to { background-position: 85.7143% 0; } }
+.introMe.hop { animation: hop 0.5s ease-out 3; }
+@keyframes hop { 40% { transform: translateY(-34px); } }
+.talking { animation: bob 0.45s ease-in-out infinite alternate; }
+@keyframes bob { to { transform: translateY(-5px); } }
+/* 말풍선: 말하는 사람 머리 위, 꼬리가 그 사람을 가리킴 */
+.introSay { position: absolute; bottom: 290px; width: 430px; background: #fff; border: 4px solid var(--brown); border-radius: 26px; padding: 16px 22px;
+  font-size: 22px; line-height: 1.55; font-weight: 700; box-shadow: 5px 5px 0 #0002; animation: pop 0.25s ease-out both; word-break: keep-all; }
+.introSay b { display: block; font-size: 15px; color: var(--coral); margin-bottom: 2px; }
+.introSay.boss b { color: var(--teal); }
+.introSay::after { content: ''; position: absolute; bottom: -17px; width: 26px; height: 26px; background: #fff; border-right: 4px solid var(--brown); border-bottom: 4px solid var(--brown); transform: rotate(45deg); }
+.introSay.me { left: 330px; } .introSay.me::after { left: 220px; }
+.introSay.boss { left: 560px; } .introSay.boss::after { left: 180px; }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+.introSkip { position: absolute; right: 24px; top: 20px; z-index: 3; }
+.introHint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 14px; opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) { .introBoss.walking, .introBoss.walking .walker, .introMe.hop, .talking, .introSay { animation: none; } }
+/* 아침 이야기 말풍선 꼬리 (왼쪽 매니저를 가리킴) */
+.talks .bubble { position: relative; }
+.talks .bubble::after { content: ''; position: absolute; left: -9px; top: 22px; width: 14px; height: 14px; background: inherit; border-left: inherit; border-bottom: inherit; transform: rotate(45deg); }
+/* 영업 일지 (날짜 고르기): 영수증 한 장, 안쪽을 위아래로 밀어 고름 */
+.diary { position: relative; width: 470px; height: 600px; margin-top: 40px; background: var(--paper); padding: 26px 30px 30px; box-sizing: border-box; display: flex; flex-direction: column;
+  filter: drop-shadow(8px 8px 0 #0003);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.diary { animation: flyOut 0.75s cubic-bezier(.2,.8,.3,1.1) both; } /* 문(화면 가운데)에서 작게 나와 빙글 돌며 펼쳐짐 */
+@keyframes flyOut {
+  0% { transform: translateY(0) scale(0.06) rotate(-30deg); opacity: 0; }
+  15% { opacity: 1; }
+  55% { transform: translateY(-40px) scale(0.85) rotate(10deg); }
+  80% { transform: translateY(6px) scale(1.03) rotate(-3deg); }
+  100% { transform: none; }
+}
+.pickBg { animation: fadeBg 0.4s both; }
+@keyframes fadeBg { from { background: #5b463600; } }
+@media (prefers-reduced-motion: reduce) { .diary, .pickBg { animation: none; } }
+.diaryX { position: absolute; right: 22px; top: 22px; width: 38px; height: 38px; font-size: 18px; padding: 0; }
+.diaryShop { text-align: center; font-size: 13px; letter-spacing: 3px; }
+.diaryTitle { text-align: center; font-size: 28px; margin: 2px 0 10px; }
+.diaryList { position: relative; flex: 1; overflow-y: auto; scroll-snap-type: y proximity; overscroll-behavior: contain; border-top: 2px dashed #cdbb9e; padding-right: 6px;
+  mask-image: linear-gradient(#0000, #000 18px, #000 calc(100% - 26px), #0000); } /* 위아래 끝이 흐려져 더 있다는 걸 보여 줌 */
+.diaryList::-webkit-scrollbar { width: 6px; } .diaryList::-webkit-scrollbar-thumb { background: #d8c6a8; border-radius: 3px; }
+.diaryCh { font-size: 12px; font-weight: 700; letter-spacing: 2px; opacity: .6; margin: 14px 0 2px 4px; }
+.diaryRow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 10px; font: inherit; font-size: 18px; color: var(--brown); background: none; border: 0; border-bottom: 1px dashed #cdbb9e; cursor: pointer; scroll-snap-align: center; text-align: left; }
+.diaryRow b { width: 78px; } .diaryRow .dots { flex: 1; border-bottom: 2px dotted #bba98e; margin-top: 10px; }
+.diaryRow:hover:not(.locked) { background: var(--cream2); }
+.diaryRow.today { background: var(--mustard); font-weight: 700; }
+.diaryRow .won { color: var(--red); font-weight: 700; }
+.diaryRow.locked { color: #BDAF9B; cursor: not-allowed; }
+.diaryRow .lock { display: block; flex: none; width: 20px; height: 22px; background: url(/art/lock.svg) center/contain no-repeat; }
+.diaryRow.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .mainSide { position: absolute; right: 40px; top: 300px; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
-.progress { position: absolute; left: 0; right: 0; bottom: 30px; display: flex; justify-content: center; gap: 8px; }
-.pday { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 18px; background: #fff; border: 2px solid var(--line); }
-.pday.done { background: var(--mustard); border-color: #d9a42f; }
-.pday.now { border: 3px solid var(--coral); color: var(--coral); }
-.pday.gap { margin-right: 14px; }
 
 /* 아침 이야기 */
 .morning { position: absolute; inset: 64px 0 84px; display: flex; align-items: center; justify-content: center; gap: 50px; padding: 0 80px; cursor: pointer; }
@@ -275,11 +333,17 @@ input.val::-webkit-inner-spin-button { display: none; }
 .dayCard { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; width: 170px; }
 .right { white-space: nowrap; }
 
-/* 사장님 코치 (1·2일 계획서) */
+/* 매니저 코치 (1·2일 계획서) */
 .coach { position: absolute; left: 190px; right: 380px; bottom: 100px; display: flex; align-items: center; gap: 14px;
          background: #fffdf8; border: 3px solid var(--teal); border-radius: 18px; padding: 12px 16px; box-shadow: 0 6px 18px #5b463633; }
 .coach .bubble { flex: 1; font-size: 18px; border: 0; padding: 4px 6px; background: none; }
 .bubble.think { border: 3px dashed var(--teal); }
+/* 그날 새로 열린 것: 노란 테두리 + NEW + 그림 이름표, 반짝 등장 */
+.bubble.opened { border: 3px solid var(--mustard); background: #FFF8E1; font-weight: 700; box-shadow: 0 0 0 5px #F2C14E44; animation: newPop 0.5s ease-out both; }
+.openedRow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.openedChip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 2px solid var(--mustard); border-radius: 12px; padding: 6px 14px 6px 8px; font-size: 22px; }
+.openedChip .ico { width: 34px; height: 34px; }
+@keyframes newPop { 0% { transform: scale(0.85); } 60% { transform: scale(1.04); } }
 .bubble.think::before { content: '🤔 '; }
 
 /* 수학: 점 찍기 */

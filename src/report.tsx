@@ -1,4 +1,4 @@
-// D5 사장님의 보고서 + S5 지난 보고서
+// D5 매니저의 보고서 + S5 지난 보고서
 import { useState } from 'react';
 import { DAYS, HOURS, MENUS, NEWS, OPEN_HOUR, ORDER_MIX } from './engine/config.ts';
 import type { ItemId, MenuId } from './engine/config.ts';
@@ -11,24 +11,24 @@ import { AnswerInput, toAns } from './mathSheet.tsx';
 import { itemName, won } from './plan.tsx';
 import type { Ans, DayRow } from './save.ts';
 
-// 사장님 한마디: 손해가 큰 원인부터 2개, 정답 대신 질문으로 (docs/상세기획.md 1-1)
+// 매니저 한마디: 손해가 큰 원인부터 2개, 정답 대신 질문으로 (docs/상세기획.md 1-1)
 export function ownerSays(day: number, plan: Plan, r: DayResult): string[] {
   const menus = (Object.keys(r.sold) as ItemId[]).filter((x) => x in MENUS) as MenuId[];
   const avg = menus.length ? menus.reduce((s, x) => s + (plan.prices[x] ?? 0), 0) / menus.length : 0;
   const out: [number, string][] = [];
-  if (r.lost.capacity) out.push([r.lost.capacity * avg, `주방이 밀려서 손님 ${r.lost.capacity}명이 그냥 돌아갔단다. 만드는 손이 모자랐던 건 아닐까?`]);
+  if (r.lost.capacity) out.push([r.lost.capacity * avg, `주방이 밀려서 손님 ${r.lost.capacity}명이 그냥 돌아갔어요. 만드는 손이 모자랐던 건 아닐까요?`]);
   const first = (Object.entries(r.soldOutAt) as [ItemId, number][]).sort((a, b) => a[1] - b[1])[0];
   if (r.lost.ingredient && first) {
     const h = OPEN_HOUR + Math.floor(first[1] / 60);
-    out.push([r.lost.ingredient * avg, `${itemName(first[0])} 재료가 ${h}시에 떨어졌더구나. 몇 개면 충분했을까?`]);
+    out.push([r.lost.ingredient * avg, `${itemName(first[0])} 재료가 ${h}시에 떨어졌어요. 몇 개면 충분했을까요?`]);
   }
   const waste = (Object.entries(r.waste) as [ItemId, number][]).filter(([, n]) => n > 0);
   const wasteN = waste.reduce((s, [, n]) => s + n, 0);
-  if (wasteN) out.push([waste.reduce((s, [it, n]) => s + n * unitCost(it, day, plan), 0), `재료 ${wasteN}개를 버렸구나. 아깝지 않니?`]);
-  if (r.lost.seat) out.push([r.lost.seat * avg, `앉을 자리가 없어서 ${r.lost.seat}명이 떠났어. 테이블이 몇 개 필요했을까?`]);
+  if (wasteN) out.push([waste.reduce((s, [it, n]) => s + n * unitCost(it, day, plan), 0), `재료 ${wasteN}개를 버렸네요. 아깝지 않나요?`]);
+  if (r.lost.seat) out.push([r.lost.seat * avg, `앉을 자리가 없어서 ${r.lost.seat}명이 떠났어요. 테이블이 몇 개 필요했을까요?`]);
   const lines = out.sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => x[1]);
-  if (r.bonus > 0) lines.push('예상한 판매량이 실제와 거의 같았어! 계산을 잘했구나.');
-  if (!lines.length) lines.push(r.profit >= 0 ? '오늘 장사 정말 잘했구나!' : '오늘은 왜 손해가 났을까? 영수증을 같이 보자.');
+  if (r.bonus > 0) lines.push('예상한 판매량이 실제와 거의 같았어요! 계산을 잘하셨네요.');
+  if (!lines.length) lines.push(r.profit >= 0 ? '오늘 장사 정말 잘하셨어요!' : '오늘은 왜 손해가 났을까요? 영수증을 같이 봐요.');
   return lines;
 }
 
@@ -49,7 +49,7 @@ function MathReview({ qs, row, readOnly, onRetry }: { qs: Q[]; row: DayRow; read
             <span className={ok ? 'ok' : 'no'}>{ok ? '✓' : '✗'}</span><span>{i + 1}. {q.title}</span><span className="muted">{shown(q, a)}</span>
             {!ok && <div className="qhint">
               🧑‍🍳 {q.hint(a)}
-              {re ? <div className={re.ok ? 'goodText' : ''}>{re.ok ? '🧑‍🍳 이제 맞았어!' : `🧑‍🍳 아쉽다. ${q.hint(re.ans)}`}</div>
+              {re ? <div className={re.ok ? 'goodText' : ''}>{re.ok ? '🧑‍🍳 이제 맞았어요!' : `🧑‍🍳 아쉬워요. ${q.hint(re.ans)}`}</div>
                 : !readOnly && (open === i
                   ? <div className="retry"><AnswerInput q={q} raw={raw} set={setRaw} /><button className="mini" onClick={() => { onRetry(i, toAns(q, raw)); setOpen(null); }}>내기</button></div>
                   : <div><button className="mini" onClick={() => { setOpen(i); setRaw([]); }}>다시 풀어 보기</button></div>)}
@@ -73,8 +73,8 @@ export function Report({ row, qs, cashBefore, readOnly = false, onRetry = () => 
     <div className="report">
       <div className="side">
         <Boss size={120} pose={r.profit >= 0 ? 'report' : 'think'} />
-        <div className="bubble">오늘 <b>{r.burgersSold}개</b>를 팔았구나.<br />{r.profit >= 0 ? <><b>{won(r.profit)}</b>을 벌었어!</> : <>그런데 <b>{won(-r.profit)}</b> 손해야.<br />왜 그랬을까?</>}</div>
-        <div className="bubble"><b>💬 사장님 한마디</b>{ownerSays(row.day, row.plan, r).map((l, i) => <div key={i} className="say">"{l}"</div>)}</div>
+        <div className="bubble">오늘 <b>{r.burgersSold}개</b>를 팔았네요.<br />{r.profit >= 0 ? <><b>{won(r.profit)}</b>을 벌었어요!</> : <>그런데 <b>{won(-r.profit)}</b> 손해예요.<br />왜 그랬을까요?</>}</div>
+        <div className="bubble"><b>💬 매니저 한마디</b>{ownerSays(row.day, row.plan, r).map((l, i) => <div key={i} className="say">"{l}"</div>)}</div>
       </div>
       <div className="scroll">
         <div className="sec receipt">

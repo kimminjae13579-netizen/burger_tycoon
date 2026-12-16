@@ -60,12 +60,12 @@ type Target = { k: 'order' } | { k: 'pick'; seat: number } | { k: 'store' } | { 
 const LABEL = { order: '주문 받기', pick: '음식 들기', store: '재료 주문', clean: '치우기', serve: '가져다주기' };
 const label = (tg: Target) => (tg.k === 'pick' ? `${tg.seat + 1}번 ${LABEL.pick}` : LABEL[tg.k]);
 const TUTORIAL = [
-  'WASD로 걸어 다녀. 계산대 안쪽에 서서 Space를 누르면 줄 선 손님의 주문을 받아.',
-  '손님은 버거만, 콜라만, 세트로 사. 콜라만 사는 손님은 주문하면 바로 받아 간단다.',
-  '주문을 받아야 요리사가 버거를 만들어. 아무도 안 받으면 요리사가 천천히 받는단다.',
-  '다 먹고 떠난 자리는 더러워져. 가까이 가서 Space로 치워야 다음 손님이 앉을 수 있어.',
-  '주방 앞 선반에 음식이 나오면 그 음식 앞에서 Space로 들고, 번호가 같은 자리의 손님에게 Space로 가져다줘.',
-  '재료가 모자라면 📦에서 Space로 더 주문해. 값은 1.2배고, 30분 뒤에 와. 이제 해 보자!',
+  'WASD로 걸어 다녀요. 계산대 안쪽에 서서 Space를 누르면 줄 선 손님의 주문을 받아요.',
+  '손님은 버거만, 콜라만, 세트로 사요. 콜라만 사는 손님은 주문하면 바로 받아 가요.',
+  '주문을 받아야 요리사가 버거를 만들어요. 아무도 안 받으면 요리사가 천천히 받아요.',
+  '다 먹고 떠난 자리는 더러워져요. 가까이 가서 Space로 치워야 다음 손님이 앉을 수 있어요.',
+  '주방 앞 선반에 음식이 나오면 그 음식 앞에서 Space로 들고, 번호가 같은 자리의 손님에게 Space로 가져다주세요.',
+  '재료가 모자라면 📦에서 Space로 더 주문하세요. 값은 1.2배고, 30분 뒤에 와요. 이제 해 봐요!',
 ];
 
 type Props = { state: ShopState; plan: Plan; tutorial: boolean; onFinish: (r: DayResult, log: Action[]) => void };

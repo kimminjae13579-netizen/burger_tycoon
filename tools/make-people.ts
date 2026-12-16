@@ -284,6 +284,12 @@ const WALKERS: Record<string, Spec> = {
     backHead: `<path d="M118 112C112 130 116 152 129 160C142 152 146 130 140 112Z" fill="${DARK}" ${o()}/><path d="M121 116H137" stroke="#F28C7C" stroke-width="6" stroke-linecap="round"/>`,
     sideHeadBehind: `<path d="M92 74C70 72 60 96 66 118C70 130 80 132 84 124C80 108 84 94 96 86Z" fill="${DARK}" ${o()}/>`,
   },
+  // 본점 매니저: 머스터드 조끼·콧수염·높은 요리사 모자 (콧수염은 얼굴 위에 그려지도록 모자 조각에 함께 넣음)
+  boss: {
+    hair: '#6B4A35', bangs: 'short', shirt: '#FFFFFF', legs: 'pants', legColor: '#7A5A44', shoe: SHOE, mouth: 'open',
+    over: VEST('#F2C14E'), back: coatBack('#F2C14E'), sideOver: `<path d="M138 132L152 136L156 190C149 192 143 192 136 191Z" fill="#F2C14E" ${o()}/>`,
+    hat: { front: MUSTACHE + TOQUE(true), back: TOQUE(true), side: `<path d="M156 116C160 110 168 110 173 115C168 119 161 119 156 116Z" fill="#7A5A44" ${o(3)}/>` + TOQUE(true) },
+  },
   cook: { hair: BROWN, bangs: 'short', shirt: '#FFFFFF', legs: 'pants', legColor: '#5B4636', shoe: SHOE, over: CHEF_JACKET('#F28C7C'), sideOver: scarfSide('#F28C7C'), hat: toque(true) },
   staff: { hair: DARK, bangs: 'boy', shirt: '#FFFFFF', legs: 'pants', legColor: '#5B4636', shoe: SHOE, over: CHEF_JACKET('#4FB3A9'), sideOver: scarfSide('#4FB3A9'), hat: toque(false) },
   student: {

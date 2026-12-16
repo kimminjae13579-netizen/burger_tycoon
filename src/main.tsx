@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ADS, ALBA, COOK, DAYS, MENUS, NEWS, SIDES, START_CASH, TABLES, UPGRADES } from './engine/config.ts';
 import type { Action, DayResult, Plan } from './engine/day.ts';
@@ -6,26 +6,30 @@ import { applyMath, makeQuestions } from './math.ts';
 import { MathSheet } from './mathSheet.tsx';
 import { Play } from './play.tsx';
 import { Boss } from './art.tsx';
-import { firstPlan, PlanSheet, won } from './plan.tsx';
+import { firstPlan, ICON, PlanSheet, won } from './plan.tsx';
+import type { ReactNode } from 'react';
+import type { ItemId } from './engine/config.ts';
 import { gradeAll, PastReports, Report } from './report.tsx';
 import { clearSave, lastPlan, load, newSave, pastResults, store, todayRow } from './save.ts';
 import type { Ans, DayRow, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
+import { Intro } from './intro.tsx';
 import { jumpSave } from './dev.ts';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
 import './style.css';
 
 const SIGN_COLORS = ['#F28C7C', '#4FB3A9', '#F2C14E', '#8fb8de', '#b9a3d9'];
 
-const unlocksOn = (d: number) => [
-  ...Object.values(MENUS).filter((m) => m.unlock === d).map((m) => m.name),
-  ...Object.values(SIDES).filter((s) => s.unlock === d).map((s) => s.name),
-  ...Object.values(ADS).filter((a) => a.unlock === d).map((a) => `${a.name} 광고`),
-  ...(ALBA.unlock === d ? ['알바'] : []),
-  ...(COOK.staffUnlock === d ? ['일반 직원'] : []),
-  ...Object.values(UPGRADES).filter((u) => u.unlock === d).map((u) => u.name),
-  ...(TABLES.unlock === d ? ['테이블 사기'] : []),
+// 그날 새로 열리는 것 (아침 이야기에서 강조): 이름 + 그림
+type Opened = { name: string; icon: ReactNode };
+const unlocksOn = (d: number): Opened[] => [
+  ...(Object.entries({ ...MENUS, ...SIDES }) as [ItemId, { name: string; unlock: number }][]).filter(([, m]) => m.unlock === d).map(([id, m]) => ({ name: m.name, icon: ICON[id] })),
+  ...Object.values(ADS).filter((a) => a.unlock === d).map((a) => ({ name: `${a.name} 광고`, icon: '📣' })),
+  ...(ALBA.unlock === d ? [{ name: '알바', icon: '🧹' }] : []),
+  ...(COOK.staffUnlock === d ? [{ name: '일반 직원', icon: '🧑‍🍳' }] : []),
+  ...Object.values(UPGRADES).filter((u) => u.unlock === d).map((u) => ({ name: u.name, icon: '🔧' })),
+  ...(TABLES.unlock === d ? [{ name: '테이블 사기', icon: '🪑' }] : []),
 ];
 
 function useScale() {
@@ -57,7 +61,7 @@ function Setup({ onDone }: { onDone: (name: string, color: string) => void }) {
   return (
     <div className="center col">
       <Boss size={140} />
-      <div className="bubble big">분점 이름을 지어 주렴.</div>
+      <div className="bubble big">사장님, 가게 이름을 지어 주세요.</div>
       <div className="signboard" style={{ background: color }}>{name || '　'}</div>
       <input className="nameInput" maxLength={8} value={name} placeholder="가게 이름" onChange={(e) => setName(e.target.value)} />
       <div className="row">{SIGN_COLORS.map((c) => (
@@ -70,21 +74,59 @@ function Setup({ onDone }: { onDone: (name: string, color: string) => void }) {
 
 const START_LABEL = { math: '오늘 영업 시작', plan: '이어서: 영업 계획서', play: '이어서: 영업', report: '보고서 보기' };
 
-function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPast: () => void }) {
+// 날짜 고르기 (영업 일지 영수증): 오늘은 이어서, 끝낸 날은 확인 뒤 그날부터 다시, 아직 안 연 날은 잠김. 위아래로 밀어 고른다
+function DayPick({ save, onToday, onRetryFrom, onClose }: { save: Save; onToday: () => void; onRetryFrom: (day: number) => void; onClose: () => void }) {
+  const st = save.student;
+  const profit = new Map(save.days.filter((d) => d.active && d.result).map((d) => [d.day, d.result!.profit]));
+  const [ask, setAsk] = useState<number | null>(null);
+  const [shake, setShake] = useState<number | null>(null);
+  const today = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => { // 오늘 줄을 가운데로 (scrollIntoView는 바깥 화면까지 밀어서 안 씀)
+    const l = list.current, t = today.current;
+    if (l && t) l.scrollTop = t.offsetTop - l.clientHeight / 2 + t.offsetHeight / 2;
+  }, []);
+  return (
+    <div className="modal pickBg" onClick={onClose}>
+      <div className="diary" onClick={(e) => e.stopPropagation()}>
+        <button className="sq diaryX" onClick={onClose} aria-label="닫기">✕</button>
+        <div className="diaryShop">— {st.shop_name} —</div>
+        <div className="jua diaryTitle">영업 일지</div>
+        <div className="diaryList" ref={list}>
+          {Array.from({ length: DAYS }, (_, i) => {
+            const day = i + 1, p = profit.get(day), now = day === st.day, locked = day > st.day;
+            return (<div key={day}>
+              {i % 3 === 0 && <div className="diaryCh">{i / 3 + 1}차시</div>}
+              <button ref={now ? today : undefined} className={'diaryRow' + (now ? ' today' : '') + (locked ? ' locked' : '') + (shake === day ? ' shake' : '')}
+                aria-disabled={locked} onClick={() => (locked ? (setShake(day), setTimeout(() => setShake(null), 400)) : now ? onToday() : setAsk(day))}>
+                <b>DAY {day}</b><span className="dots" />
+                {locked ? <span className="lock" aria-label="잠김" /> : now ? <span>{START_LABEL[st.stage]} ▶</span> : <span className="won">{p != null && (p >= 0 ? '+' : '') + won(p)} ✔</span>}
+              </button>
+            </div>);
+          })}
+        </div>
+      </div>
+      {ask != null && <div style={{ position: 'absolute', inset: 0 }} onClick={(e) => e.stopPropagation()}><Confirm text={`${ask}일차부터 다시 할까요? ${ask}일차 뒤의 기록은 지워져요.`} ok="다시하기" onCancel={() => setAsk(null)} onOk={() => onRetryFrom(ask)} /></div>}
+    </div>
+  );
+}
+
+function Main({ save, onStart, onPast, onRetryFrom }: { save: Save; onStart: () => void; onPast: () => void; onRetryFrom: (day: number) => void }) {
   const st = save.student;
   const done = st.day > DAYS;
   const rows = save.days.filter((d) => d.active && d.result);
   const best = rows.reduce<DayRow | undefined>((b, d) => (!b || d.result!.profit > b.result!.profit ? d : b), undefined);
   const marks = rows.flatMap((d) => d.math_result ?? []);
   const [open, setOpen] = useState(false);
-  const enter = () => { if (open) return; setOpen(true); setTimeout(onStart, 650); }; // 문이 다 열린 뒤 들어감
+  const [pick, setPick] = useState(false);
+  const enter = () => { if (open) return; setOpen(true); setTimeout(() => setPick(true), 350); }; // 문이 열리는 동안 일지가 문에서 날아 나온다
   return (
     <>
       <div className="mainScene">
         <div className="shopSign" style={{ background: st.sign_color }}>{st.shop_name}</div>
-        {!done && <button className={'shopDoor' + (open ? ' open' : '')} onClick={enter} aria-label={START_LABEL[st.stage]}>
+        <button className={'shopDoor' + (open ? ' open' : '')} onClick={enter} aria-label="영업 일지 열기">
           <span className="leaf l" /><span className="leaf r" />
-        </button>}
+        </button>
         <div className="hello mainBoss" style={{ backgroundImage: 'url(/art/hello/boss.svg)' }} />
         <div className="hello mainMe" style={{ backgroundImage: 'url(/art/hello/me.svg)' }} />
         <div className="mainSide">
@@ -98,17 +140,13 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
         </div>
       </div>
       <TopBar save={save} />
-      <div className="progress">
-        {Array.from({ length: DAYS }, (_, i) => (
-          <span key={i} className={'pday' + (i + 1 < st.day ? ' done' : i + 1 === st.day ? ' now' : '') + (i % 3 === 2 ? ' gap' : '')}>{i + 1}</span>
-        ))}
-      </div>
+      {pick && <DayPick save={save} onToday={onStart} onRetryFrom={onRetryFrom} onClose={() => { setPick(false); setOpen(false); }} />}
     </>
   );
 }
 
-// 사장님 대화: 누르거나 Space·Enter로 다음 말
-type Line = { text: string; kind?: 'news' | 'think' };
+// 본점 매니저 대화: 누르거나 Space·Enter로 다음 말
+type Line = { text: string; kind?: 'news' | 'think' | 'opened'; items?: Opened[] };
 function Talk({ save, title, lines, next, onNext }: { save: Save; title: string; lines: Line[]; next: string; onNext: () => void }) {
   const [n, setN] = useState(1);
   const more = n < lines.length;
@@ -127,7 +165,10 @@ function Talk({ save, title, lines, next, onNext }: { save: Save; title: string;
       <div className="morning" onClick={() => setN((v) => Math.min(lines.length, v + 1))}>
         <Boss size={200} />
         <div className="talks">
-          {lines.slice(Math.max(0, n - 4), n).map((l, i) => <div key={n - i} className={'bubble big ' + (l.kind ?? '')}>{l.text}</div>)}
+          {lines.slice(Math.max(0, n - 4), n).map((l, i) => <div key={n - i} className={'bubble big ' + (l.kind ?? '')}>{l.items ? <>
+            <span className="new">NEW</span> {l.text}
+            <div className="openedRow">{l.items.map((it) => <span key={it.name} className="openedChip">{it.icon}{it.name}</span>)}</div>
+          </> : l.text}</div>)}
         </div>
       </div>
       <div className="bottom">
@@ -140,7 +181,7 @@ const morningLines = (d: number, math: boolean): Line[] => {
   const opened = unlocksOn(d);
   return [
     { text: NEWS[d].title, kind: 'news' }, { text: NEWS[d].talk },
-    ...(opened.length ? [{ text: `새로 열린 것: ${opened.join(' · ')}` }] : []),
+    ...(opened.length ? [{ text: '오늘 새로 열렸어요!', kind: 'opened' as const, items: opened }] : []),
     ...(math ? THINK_MATH[d] ?? [] : []).map((text) => ({ text, kind: 'think' as const })),
   ];
 };
@@ -150,12 +191,14 @@ const Confirm = ({ text, ok, onOk, onCancel }: { text: string; ok: string; onOk:
     <div className="row end"><button className="btn sub" onClick={onCancel}>취소</button><button className="btn" onClick={onOk}>{ok}</button></div></div></div>
 );
 
-type Screen = 'main' | 'morning' | 'math' | 'planTalk' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number };
+type Screen = 'main' | 'intro' | 'morning' | 'math' | 'planTalk' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number };
 
 // 개발용 ?day=N (1~16, 16 = 15일을 마친 끝 화면): 그 날 아침으로 바로 가기. 한 번 적용하고 주소에서 지워 새로고침해도 다시 덮지 않는다
 const jumpDay = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('day')) : 0;
 // 개발용 ?new: 기록을 지우고 가게 이름 짓기부터 새로 시작
 const fresh = import.meta.env.DEV && /[?&]new(&|$)/.test(location.search);
+// 개발용 ?intro: 첫 영업 영상을 바로 다시 보기
+const introNow = import.meta.env.DEV && /[?&]intro(&|$)/.test(location.search);
 const dropParam = (re: RegExp) => history.replaceState(null, '', location.pathname + location.search.replace(re, '$1').replace(/[?&]$/, ''));
 function startSave() {
   if (fresh) { clearSave(); dropParam(/([?&])new&?/); return null; }
@@ -169,7 +212,8 @@ function startSave() {
 
 function App() {
   const [save, setSave] = useState<Save | null>(startSave);
-  const [screen, setScreen] = useState<Screen>('main');
+  const [screen, setScreen] = useState<Screen>(introNow ? 'intro' : 'main');
+  const [introSeen, setIntroSeen] = useState(false); // 같은 접속에서는 한 번만
   const [askRetry, setAskRetry] = useState(false);
   const scale = useScale();
   const update = (s: Save) => {
@@ -224,16 +268,18 @@ function App() {
       if (update({ student, days })) go('morning');
     };
 
-    const start = () => go(st.stage === 'math' ? 'morning' : st.stage === 'plan' ? 'plan' : st.stage);
-    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} />;
-    else if (screen === 'morning') body = <Talk key={st.day} save={save} title="사장님의 아침 이야기" lines={morningLines(st.day, qs.length > 0)}
+    const firstDay = st.day === 1 && st.stage === 'math' && st.retries === 0 && !introSeen; // 1일차를 처음 시작할 때만 영상
+    const start = () => go(firstDay ? 'intro' : st.stage === 'math' ? 'morning' : st.stage === 'plan' ? 'plan' : st.stage);
+    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRetryFrom={retryFrom} />;
+    else if (screen === 'intro') body = <Intro name={st.shop_name} color={st.sign_color} onDone={() => { setIntroSeen(true); go('morning'); }} />;
+    else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day, qs.length > 0)}
       next={qs.length ? '수학 계획서 쓰기 →' : '계획서 쓰러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
     else if (screen === 'math') body = <><TopBar save={save} title="수학 계획서" /><MathSheet qs={qs} onSubmit={submitMath} /></>;
     else if (screen === 'planTalk') body = <Talk key={'p' + st.day} save={save} title="영업 계획서 쓰기 전에" lines={(THINK_PLAN[st.day] ?? []).map((text) => ({ text, kind: 'think' as const }))} next="영업 계획서 쓰기 →" onNext={() => go('plan')} />;
     else if (screen === 'plan') body = <><TopBar save={save} title="영업 계획서" /><PlanSheet key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={tried ? undefined : COACH[st.day]} /></>;
     else if (screen === 'play') body = <Play key={st.day} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} />;
     else if (screen === 'report') body = <>
-      <TopBar save={save} title="사장님의 보고서" cash={row!.cash_after} />
+      <TopBar save={save} title="매니저의 보고서" cash={row!.cash_after} />
       <Report row={row!} qs={qs} cashBefore={st.cash} onRetry={resolve} />
       <div className="bottom">
         <button className="btn sub" onClick={() => setAskRetry(true)}>↺ 다시하기</button>

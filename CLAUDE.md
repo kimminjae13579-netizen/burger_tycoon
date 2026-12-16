@@ -24,7 +24,7 @@ npm run balance   # 밸런스 시뮬레이션 (약 25초)
 - 측정하지 않은 수치는 "추정"이라고 밝힌다.
 - 학생 개인 정보(실명·이메일)를 받지 않는다.
 - 다른 게임의 캐릭터·그림·화면을 베끼지 않는다. 분위기 참고만 한다.
-- git 커밋·push는 선생님이 요청했을 때만 한다.
+- git 커밋·push는 선생님이 요청했을 때만 한다. 원격 저장소: GitHub `kimminjae13579-netizen/burger_tycoon` (비공개, origin).
 
 ## 기술 (확정)
 TypeScript + React + Supabase + 무료 정적 호스팅. 경영 계산·문제 생성은 TypeScript 한 벌로 만들어 시제품(브라우저)과 학급판(서버)에서 같이 쓴다. 그림은 Canva·Figma로 만든 2D.

@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ADS, DRINKS, MENUS, SIDES, UPGRADES } from './engine/config.ts';
 import type { ItemId, MenuId, SideId } from './engine/config.ts';
 import { ICON, itemName } from './plan.tsx';
-import { Boss, Person } from './art.tsx';
+import { Boss, Person, Walker } from './art.tsx';
 import type { Who } from './art.tsx';
 
 function Card({ name, note, w = 170, h = 130, children }: { name: string; note?: string; w?: number; h?: number; children?: ReactNode }) {
@@ -26,7 +26,7 @@ function Table({ state, label, carry }: { state: string; label: string; carry?: 
     <Card name={label} w={170} h={90}>
       <div className={`table ${state}${carry ? ' target' : ''}`} style={{ left: 30, top: 10, width: 110, height: 70 }}>
         <span className="chair l" /><span className="chair r" /><span className="tno">1</span>
-        {busy && <div className="seated"><Person who={{ customer: 1 }} small />{state === 'eating' ? <span className="plate">{ICON.basic}</span> : <span className="ask"><img className="ico" src="/art/wait.svg" alt="" /></span>}</div>}
+        {busy && <div style={{ position: 'absolute', left: -32, top: -4 }}><Walker who={{ customer: 1 }} small frame={state === 'eating' ? 13 : 12} /></div>}
         {state === 'dirty' && <><img className="crumbs" src="/art/trash.svg" alt="" /><span className="alert">!</span></>}
         {state === 'cleaning' && <img className="sparkle" src="/art/sparkle.svg" alt="" />}
       </div>
@@ -42,18 +42,26 @@ export function Sheet() {
   return (
     <div className="sheet">
       <h1 className="jua">버거 타이쿤 그림 모음</h1>
-      <p className="muted">지금 게임에 들어간 그림이에요. 메뉴와 나(견습생)는 Figma에서 만든 그림, 다른 사람은 나를 본떠 그린 그림, 가게 물건은 아직 CSS로 그린 임시 그림이에요.</p>
+      <p className="muted">지금 게임에 들어간 그림이에요. 메뉴는 Figma에서 만든 그림, 사람과 가게 물건은 코드로 그린 그림(tools/make-people.ts · make-shop.ts)이에요.</p>
 
       <h2 className="jua">1. 사람</h2>
       <div className="sheetGrid">
         {(['talk', 'report', 'cheer', 'think'] as const).map((p, i) => (
           <Card key={p} name={`사장님: ${['말하기', '보고서 들기', '환호', '생각하기'][i]}`} note={['아침 이야기·계획서', '보고서 (번 날)', '15일 끝', '수학 계획서·손해 본 날'][i]} w={150} h={150}><Boss size={140} pose={p} /></Card>
         ))}
-        <Card name="나 (견습생)" note="Figma"><Tall who="me" /></Card>
+        <Card name="나 (견습생)"><Tall who="me" /></Card>
         <Card name="요리사" note="주방"><Tall who="cook" /></Card>
         <Card name="일반 직원 (7일)" note="주방, 짧은 모자"><Tall who="staff" /></Card>
         <Card name="알바 (4일)" note="청소·계산대"><Tall who="alba" /></Card>
         {['학생', '직장인', '할머니', '어린이', '운동복 학생', '장바구니 든 엄마'].map((n, i) => <Card key={n} name={`손님: ${n}`}><Tall who={{ customer: i }} /></Card>)}
+      </div>
+
+      <h2 className="jua">1-2. 움직이는 사람</h2>
+      <p className="muted">한 사람 그림 15칸: 앞 걷기 4칸 · 뒤 걷기 4칸 · 옆 걷기 4칸 (왼쪽은 뒤집음) · 앉기 · 먹기 2칸</p>
+      <div className="sheetGrid">
+        {(['me', 'alba', 'cook', 'staff', 'student', 'office', 'grandma', 'child', 'sporty', 'mom'] as const).map((n) => (
+          <Card key={n} name={n} w={860} h={92}><img src={`/art/walk/${n}.svg`} alt="" style={{ height: 88 }} /></Card>
+        ))}
       </div>
 
       <h2 className="jua">2. 메뉴</h2>
@@ -70,8 +78,8 @@ export function Sheet() {
       <div className="sheetGrid">
         <Card name="벽과 차양" w={320} h={110}><div className="wall" style={{ position: 'absolute', inset: 0, height: 92 }}><div className="awning" /></div></Card>
         <Card name="바닥" w={220} h={110}><div className="floor" /></Card>
-        <Card name="주방 (그릴)" w={420} h={110}><div className="kitchen" style={at(400, 96)}><div className="grill" /></div></Card>
-        <Card name="주방 창구 (버거 나옴)" w={140} h={50}><div className="pass ready" style={{ left: 10, top: 10, width: 114, height: 26 }}>{ICON.basic}{ICON.basic}</div></Card>
+        <Card name="주방" note="그릴 · 튀김기 · 재료대 · 음료 기계 · 냉장고" w={480} h={140}><div className="kitchen" style={at(460, 130)} /></Card>
+        <Card name="주방 앞 선반" note="음식이 칸마다 나옴, 그 앞에서 Space" w={480} h={60}><div className="shelf" style={at(460, 38)} />{[0, 1].map((k) => <div key={k} className="dish ready" style={{ left: 8 + k * 75, top: 0, width: 68, height: 38 }}>{ICON.basic}<b>{k + 3}</b></div>)}</Card>
         <Card name="계산대" w={320} h={60}><div className="counter" style={{ left: 10, top: 8, width: 300, height: 42 }}><span>계산대</span></div></Card>
         <Card name="재료 주문 📦" note="영업 중 재료 추가" w={140} h={90}><div className="store" style={{ left: 15, top: 10, width: 110, height: 70 }} /></Card>
         <Card name="문" w={120} h={40}><div className="floorDoor" style={{ left: 15, bottom: 0 }} /></Card>

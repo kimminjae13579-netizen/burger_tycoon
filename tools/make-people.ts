@@ -152,6 +152,177 @@ const PEOPLE: Record<string, string> = {
   boss_think: boss('think', 'o', THINK),
 };
 
-fs.mkdirSync('public/art', { recursive: true });
+// ================= 움직이는 사람: 앞·뒤·옆 걷기, 앉기, 먹기 =================
+// 한 사람 = 그림 15칸을 가로로 이은 한 장 (public/art/walk/<이름>.svg). 칸 순서는 WALK_FRAMES (src/art.tsx 와 같게)
+// 걷기는 [서기, 걷기1, 서기, 걷기2] 4칸을 차례로 보여 준다. 옆모습은 오른쪽을 보고, 왼쪽으로 갈 때는 화면에서 뒤집는다.
+type Spec = {
+  hair: string; bangs: keyof typeof BANGS; shirt: string; sleeve?: string; short?: boolean;
+  legs: 'pants' | 'bare'; legColor?: string; shoe: string; skirt?: string; shorts?: string;
+  over?: string; behindBody?: string; behindHead?: string; // 앞모습
+  back?: string; backBehind?: string; backHead?: string; // 뒷모습: 몸 위 / 머리 뒤 / 머리 위
+  sideTorso?: string; sideOver?: string; sideBehind?: string; sideHeadBehind?: string; // 옆모습
+  hat?: { front: string; back: string; side: string };
+  glasses?: boolean; mouth?: keyof typeof MOUTH; prop?: string; propHand?: 'L' | 'R';
+};
+export const WALK_FRAMES = ['front', 'front_w1', 'front', 'front_w2', 'back', 'back_w1', 'back', 'back_w2', 'side', 'side_w1', 'side', 'side_w2', 'sit', 'eat1', 'eat2'];
+
+const limb = (pts: Pt[], s: Spec) => {
+  const cloth = s.sleeve ?? s.shirt;
+  if (!s.short) return arm(pts, cloth);
+  const [a, b] = pts;
+  const m: Pt = [a[0] + (b[0] - a[0]) * 0.45, a[1] + (b[1] - a[1]) * 0.45];
+  return arm(pts, SKIN) + `<path d="M${a.join(' ')} L${m.join(' ')}" stroke="${LINE}" stroke-width="24" stroke-linecap="round"/><path d="M${a.join(' ')} L${m.join(' ')}" stroke="${cloth}" stroke-width="17" stroke-linecap="round"/>`;
+};
+const rot = (deg: number, cx: number, cy: number, body: string) => (deg ? `<g transform="rotate(${deg} ${cx} ${cy})">${body}</g>` : body);
+
+// 앞·뒤 다리 (한 쪽씩, 걸을 때 번갈아 든다)
+const shoeL = (c: string) => `<path d="M103 219C108 218 114 218 122 219L125 230C124 233 122 234 119 234H96C93 233 92 231 94 227C96 224 99 221 103 219Z" fill="${c}" ${o()}/>`;
+const shoeR = (c: string) => `<path d="M138 219C145 218 151 218 156 220C163 223 166 226 166 230C166 233 164 234 161 234H140C137 233 135 231 136 228L138 219Z" fill="${c}" ${o()}/>`;
+const legFB = (s: Spec, left: boolean) => (s.legs === 'pants'
+  ? `<path d="${left ? 'M101 184L125 186L123 224L103 224Z' : 'M134 186L157 184L156 224L137 224Z'}" fill="${s.legColor}" ${o()}/>`
+  : `<path d="${left ? 'M104 187L123 188L122 218C116 223 110 222 104 217V187Z' : 'M136 188L154 187L155 217C150 222 144 222 138 218L136 188Z'}" fill="${SKIN}" ${o()}/>
+<path d="${left ? 'M103 210H123V223L103 224V210Z' : 'M137 210H155L158 223L138 224L137 210Z'}" fill="#FFFFFF" ${o()}/>`) + (left ? shoeL(s.shoe) : shoeR(s.shoe));
+const lowerFB = (s: Spec) => (s.skirt ? `<path d="M100 184L157 184L168 216C142 223 115 223 89 216Z" fill="${s.skirt}" ${o()}/>` : '')
+  + (s.shorts ? `<path d="M99 182L158 182L160 202L131 204L129 196L127 204L97 202Z" fill="${s.shorts}" ${o()}/>` : '');
+const legsFB = (s: Spec, ph: number) => `<g transform="translate(0 ${ph > 0 ? -6 : 0})">${legFB(s, true)}</g><g transform="translate(0 ${ph < 0 ? -6 : 0})">${legFB(s, false)}</g>${lowerFB(s)}`;
+const ARM_L: Pt[] = [[95, 146], [84, 168], [82, 186]], ARM_R: Pt[] = [[161, 146], [172, 168], [174, 186]];
+
+// 머리
+const headFront = (s: Spec) => `<path d="${HAIR_BACK}" fill="${s.hair}" ${o()}/>${EARS}${FACE}
+<path d="${BANGS[s.bangs]}" fill="${s.hair}" ${o()}/>${eyes(s.glasses)}${MOUTH[s.mouth ?? 'smile']}${s.hat?.front ?? ''}`;
+const headBack = (s: Spec) => `${EARS}<path d="M80 96C76 68 94 46 129 45C164 46 182 68 178 96L177 116C171 132 152 141 129 141C106 141 87 132 81 116Z" fill="${s.hair}" ${o()}/>
+<path d="M104 128C112 134 120 136 129 136C138 136 146 134 154 128" stroke="#00000022" stroke-width="4" stroke-linecap="round"/>${s.backHead ?? ''}${s.hat?.back ?? ''}`;
+const headSide = (s: Spec, mouth: 'smile' | 'open' | 'chew') => `${s.sideHeadBehind ?? ''}
+<path d="M98 76C108 58 146 52 166 70C175 79 178 90 177 100L183 108C185 111 183 114 179 114L177 117C173 131 157 141 135 141C113 141 98 129 96 110Z" fill="${SKIN}" ${o()}/>
+<path d="M100 114C108 128 120 135 136 135C152 135 166 129 175 118C170 133 155 140 135 140C115 140 103 130 100 114Z" fill="${SKIN_SH}"/>
+<path d="M82 104C76 72 96 46 128 44C152 43 168 54 174 70C162 64 148 64 138 69C131 73 127 84 126 98L120 116C108 122 94 120 86 114Z" fill="${s.hair}" ${o()}/>
+<path d="M124 66C138 52 160 52 173 64C178 70 179 78 177 86L171 79L167 89L161 78L155 88L150 77L143 85L140 74C134 80 128 84 124 84Z" fill="${s.hair}" ${o()}/>
+<ellipse cx="121" cy="104" rx="8" ry="10" fill="${SKIN}" ${o(3.5)}/>
+<ellipse cx="158" cy="101" rx="3.5" ry="4.5" fill="${LINE}"/><ellipse cx="156" cy="114" rx="8" ry="5.5" fill="${BLUSH}"/>
+${s.glasses ? `<circle cx="158" cy="101" r="10" ${o(3)} fill="#FFFFFF" fill-opacity="0.25"/><path d="M148 99L127 98" ${o(3)}/>` : ''}
+${mouth === 'smile' ? `<path d="M165 121C168 124 172 124 175 121" ${o(3)}/>` : mouth === 'open' ? `<path d="M164 119C165 127 173 128 176 119Z" fill="#E07A6E" ${o(3)}/>` : `<path d="M166 122H175" ${o(3)}/>`}
+${s.hat?.side ?? ''}`;
+
+// 옆모습 몸·다리
+const SIDE_TORSO = 'M114 127C107 130 104 138 104 150L106 188C120 192 140 192 154 188L154 150C154 138 150 130 143 127Z';
+const SIDE_NECK = `<path d="M120 120V134C126 138 134 138 140 134V120Z" fill="${SKIN}" ${o()}/>`;
+const sideShoe = (x: number, c: string) => `<path d="M${x - 11} 219H${x + 6}C${x + 16} 219 ${x + 23} 224 ${x + 23} 229C${x + 23} 233 ${x + 21} 234 ${x + 18} 234H${x - 9}C${x - 12} 234 ${x - 13} 232 ${x - 12} 228Z" fill="${c}" ${o()}/>`;
+const sideLeg = (s: Spec, x: number) => (s.legs === 'pants'
+  ? `<path d="M${x - 10} 184H${x + 10}V224H${x - 10}Z" fill="${s.legColor}" ${o()}/>`
+  : `<path d="M${x - 9} 186H${x + 9}V222H${x - 9}Z" fill="${SKIN}" ${o()}/><path d="M${x - 9} 211H${x + 9}V223H${x - 9}Z" fill="#FFFFFF" ${o()}/>`) + sideShoe(x, s.shoe);
+const lowerSide = (s: Spec) => (s.skirt ? `<path d="M106 184H154L164 214C144 220 118 220 100 214Z" fill="${s.skirt}" ${o()}/>` : '')
+  + (s.shorts ? `<path d="M106 182H154L156 204H104Z" fill="${s.shorts}" ${o()}/>` : '');
+const sitLeg = (s: Spec, dx: number) => `<path d="M${112 + dx} 180H${164 + dx}C${170 + dx} 180 ${173 + dx} 184 ${173 + dx} 190V224H${153 + dx}V202H${112 + dx}Z" fill="${s.legs === 'pants' ? s.legColor : SKIN}" ${o()}/>`
+  + (s.legs === 'bare' ? `<path d="M${153 + dx} 211H${173 + dx}V223H${153 + dx}Z" fill="#FFFFFF" ${o()}/>` : '') + sideShoe(164 + dx, s.shoe);
+const lowerSit = (s: Spec) => (s.skirt ? `<path d="M106 178H168L172 205H104Z" fill="${s.skirt}" ${o()}/>` : '')
+  + (s.shorts ? `<path d="M108 180H164L166 200H106Z" fill="${s.shorts}" ${o()}/>` : '');
+const BURGER = (x: number, y: number) => `<g transform="translate(${x} ${y})">
+<path d="M-13 -1C-13 -12 13 -12 13 -1Z" fill="#E9A23B" ${o(3)}/><path d="M-14 -1H14V3H-14Z" fill="#7DB547" ${o(2.5)}/>
+<path d="M-13 3H13V8H-13Z" fill="#7A4A2E" ${o(2.5)}/><path d="M-13 8H13C13 13 -13 13 -13 8Z" fill="#E9A23B" ${o(3)}/></g>`;
+const shadow = (rx = 54) => `<ellipse cx="129" cy="234" rx="${rx}" ry="7" fill="#EAE3D6"/>`;
+
+function walkFrames(s: Spec): Record<string, string> {
+  const out: Record<string, string> = {};
+  const sideArm: Pt[] = [[134, 146], [135, 168], [137, 186]];
+  const propL = s.propHand === 'L', prop = s.prop ?? '';
+  for (const [n, ph] of [['front', 0], ['front_w1', 1], ['front_w2', -1]] as const) {
+    out[n] = `${shadow()}${s.behindBody ?? ''}${legsFB(s, ph)}
+${rot(ph * 10, 95, 146, limb(ARM_L, s))}${rot(-ph * 10, 161, 146, limb(ARM_R, s))}
+<path d="${SHIRT}" fill="${s.shirt}" ${o()}/>${NECK}${s.over ?? ''}${s.behindHead ?? ''}${headFront(s)}
+${propL ? rot(ph * 10, 95, 146, prop) : rot(-ph * 10, 161, 146, prop)}`;
+  }
+  for (const [n, ph] of [['back', 0], ['back_w1', 1], ['back_w2', -1]] as const) {
+    out[n] = `${shadow()}${legsFB(s, ph)}
+${rot(-ph * 10, 95, 146, limb(ARM_L, s))}${rot(ph * 10, 161, 146, limb(ARM_R, s))}
+<path d="${SHIRT}" fill="${s.shirt}" ${o()}/>${s.back ?? ''}${s.backBehind ?? ''}${headBack(s)}`;
+  }
+  for (const [n, ph] of [['side', 0], ['side_w1', 1], ['side_w2', -1]] as const) {
+    out[n] = `${shadow()}${s.sideBehind ?? ''}
+${rot(-ph * 26, 129, 188, sideLeg(s, 129))}${rot(-ph * 24, 128, 146, limb(sideArm.map(([x, y]) => [x - 6, y]) as Pt[], s))}
+${rot(ph * 26, 129, 188, sideLeg(s, 129))}${lowerSide(s)}
+<path d="${SIDE_TORSO}" fill="${s.sideTorso ?? s.shirt}" ${o()}/>${SIDE_NECK}${s.sideOver ?? ''}${headSide(s, s.mouth === 'open' ? 'open' : 'smile')}
+${rot(ph * 24, 134, 146, limb(sideArm, s))}`;
+  }
+  const sit = (armPts: Pt[], mouth: 'smile' | 'open' | 'chew', food = '') => `${shadow(46)}${s.sideBehind ?? ''}
+${sitLeg(s, -6)}${sitLeg(s, 0)}${lowerSit(s)}
+<path d="${SIDE_TORSO}" fill="${s.sideTorso ?? s.shirt}" ${o()}/>${SIDE_NECK}${s.sideOver ?? ''}${headSide(s, mouth)}
+${limb(armPts, s)}${food}`;
+  out.sit = sit([[134, 146], [142, 170], [164, 172]], 'smile');
+  out.eat1 = sit([[134, 146], [152, 164], [166, 132]], 'open', BURGER(176, 124));
+  out.eat2 = sit([[134, 146], [150, 166], [164, 140]], 'chew', BURGER(173, 134));
+  return out;
+}
+const one = (body: string) => `<svg width="172" height="242" viewBox="43 4 172 242" fill="none" xmlns="http://www.w3.org/2000/svg">\n${body}</svg>\n`;
+const sheet = (f: Record<string, string>) => `<svg width="${172 * WALK_FRAMES.length}" height="242" viewBox="0 0 ${172 * WALK_FRAMES.length} 242" fill="none" xmlns="http://www.w3.org/2000/svg">
+${WALK_FRAMES.map((n, k) => `<svg x="${k * 172}" y="0" width="172" height="242" viewBox="43 4 172 242">${f[n]}</svg>`).join('\n')}</svg>\n`;
+
+// 뒷모습·옆모습에 쓰는 옷 조각
+const apronBack = (c: string) => `<path d="M104 132L152 182M152 132L104 182" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><path d="M104 132L152 182M152 132L104 182" stroke="${c}" stroke-width="5" stroke-linecap="round"/>
+<path d="M100 172H156V182H100Z" fill="${c}" ${o(3)}/><path d="M128 177C118 168 112 172 114 179C116 186 124 182 128 177C132 182 140 186 142 179C144 172 138 168 128 177Z" fill="${c}" ${o(3)}/>`;
+const apronSide = (c: string) => `<path d="M140 132L152 136L157 196C150 199 144 199 138 198Z" fill="${c}" ${o()}/><path d="M106 172H150" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/><path d="M106 172H150" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+const coatBack = (c: string) => `<path d="${SHIRT}" fill="${c}" ${o()}/><path d="M128 142V188" ${o(3)}/>`;
+const collarSide = (c = '#FFFFFF') => `<path d="M141 128L153 136L146 144Z" fill="${c}" ${o(3)}/>`;
+const scarfSide = (c: string) => `<path d="M136 127L152 133L147 143L135 136Z" fill="${c}" ${o(3)}/>`;
+const toque = (tall: boolean) => ({ front: TOQUE(tall), back: TOQUE(tall), side: TOQUE(tall) });
+
+const ME_RED = '#D9534A';
+const WALKERS: Record<string, Spec> = {
+  me: {
+    hair: BROWN, bangs: 'boy', shirt: '#FFFFFF', short: true, legs: 'bare', shoe: SHOE,
+    over: APRON(ME_RED, '#F2A79E'), back: apronBack(ME_RED), sideOver: apronSide(ME_RED),
+    hat: {
+      front: CAP('#F5D16D', '#E5B64F'),
+      back: `<path d="M86 66C84 42 100 27 129 26C158 27 174 42 172 66C144 58 114 58 86 66Z" fill="#F5D16D" ${o()}/><path d="M118 60C122 52 136 52 140 60" ${o(3)}/>`,
+      side: `<path d="M86 70C84 44 102 28 128 27C154 27 170 42 172 64C146 60 112 62 86 70Z" fill="#F5D16D" ${o()}/><path d="M164 60C178 58 192 61 199 67C197 72 186 73 172 70C167 69 163 66 164 60Z" fill="#E5B64F" ${o()}/>`,
+    },
+  },
+  alba: {
+    hair: DARK, bangs: 'girl', shirt: '#FFF4E0', legs: 'bare', shoe: SHOE, prop: CLOTH,
+    over: APRON('#F28C7C', '#F6B9AE'), behindHead: PONYTAIL(DARK), back: apronBack('#F28C7C'), sideOver: apronSide('#F28C7C'),
+    backHead: `<path d="M118 112C112 130 116 152 129 160C142 152 146 130 140 112Z" fill="${DARK}" ${o()}/><path d="M121 116H137" stroke="#F28C7C" stroke-width="6" stroke-linecap="round"/>`,
+    sideHeadBehind: `<path d="M92 74C70 72 60 96 66 118C70 130 80 132 84 124C80 108 84 94 96 86Z" fill="${DARK}" ${o()}/>`,
+  },
+  cook: { hair: BROWN, bangs: 'short', shirt: '#FFFFFF', legs: 'pants', legColor: '#5B4636', shoe: SHOE, over: CHEF_JACKET('#F28C7C'), sideOver: scarfSide('#F28C7C'), hat: toque(true) },
+  staff: { hair: DARK, bangs: 'boy', shirt: '#FFFFFF', legs: 'pants', legColor: '#5B4636', shoe: SHOE, over: CHEF_JACKET('#4FB3A9'), sideOver: scarfSide('#4FB3A9'), hat: toque(false) },
+  student: {
+    hair: DARK, bangs: 'neat', shirt: '#FFFFFF', sleeve: '#3D4A6B', legs: 'pants', legColor: '#3D4A6B', shoe: SHOE,
+    behindBody: BACKPACK('#F2C14E'), over: BLAZER('#3D4A6B', '#F28C7C') + STRAPS('#E0AE3C'),
+    back: `<rect x="94" y="130" width="70" height="58" rx="15" fill="#F2C14E" ${o()}/><rect x="108" y="154" width="42" height="24" rx="7" fill="#E0AE3C" ${o(3)}/><path d="M108 162H150" ${o(2.5)}/>`,
+    sideTorso: '#3D4A6B', sideBehind: `<rect x="86" y="132" width="26" height="54" rx="9" fill="#F2C14E" ${o()}/>`,
+    sideOver: collarSide() + `<path d="M112 130L110 180" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/><path d="M112 130L110 180" stroke="#E0AE3C" stroke-width="4" stroke-linecap="round"/>`,
+  },
+  office: {
+    hair: '#4A3A32', bangs: 'neat', shirt: '#FFFFFF', sleeve: '#8A8F99', legs: 'pants', legColor: '#6E737C', shoe: '#4A3A32',
+    over: BLAZER('#8A8F99', '#4FB3A9'), prop: BRIEFCASE, back: coatBack('#8A8F99'), sideTorso: '#8A8F99', sideOver: collarSide(),
+  },
+  grandma: {
+    hair: GRAY, bangs: 'girl', shirt: '#FFF4E0', sleeve: '#B9A3D9', legs: 'bare', shoe: SHOE, skirt: '#E8DCC8',
+    over: CARDIGAN('#B9A3D9'), behindHead: BUN(GRAY), glasses: true, prop: CANE, back: coatBack('#B9A3D9'),
+    backHead: `<circle cx="129" cy="56" r="17" fill="${GRAY}" ${o()}/>`, sideTorso: '#B9A3D9', sideOver: collarSide('#FFF4E0'),
+    sideHeadBehind: `<circle cx="94" cy="56" r="16" fill="${GRAY}" ${o()}/>`,
+  },
+  child: {
+    hair: '#6B4A35', bangs: 'girl', shirt: '#F2C14E', legs: 'bare', shoe: '#F28C7C', shorts: '#F28C7C', mouth: 'open',
+    behindHead: PIGTAILS('#6B4A35'), backBehind: PIGTAILS('#6B4A35'), sideHeadBehind: `<circle cx="88" cy="90" r="15" fill="#6B4A35" ${o()}/>`,
+  },
+  sporty: {
+    hair: DARK, bangs: 'boy', shirt: '#4FB3A9', legs: 'pants', legColor: '#4FB3A9', shoe: '#FFFFFF', over: STRIPES, mouth: 'open',
+    sideOver: `<path d="M112 150L113 186" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>`,
+    hat: { front: BAND('#F28C7C'), back: BAND('#F28C7C'), side: `<path d="M84 74C112 62 150 60 177 70L177 81C150 71 112 73 84 85Z" fill="#F28C7C" ${o(3)}/>` },
+  },
+  mom: {
+    hair: '#8A5A3C', bangs: 'girl', shirt: '#FFF4E0', sleeve: '#F28C7C', legs: 'bare', shoe: SHOE, skirt: '#C9B8A5',
+    behindBody: LONG('#8A5A3C'), over: CARDIGAN('#F28C7C'), prop: BAG, propHand: 'L', back: coatBack('#F28C7C'),
+    backHead: `<path d="M84 108C80 136 84 158 94 166H164C174 158 178 136 174 108Z" fill="#8A5A3C" ${o()}/>`,
+    sideTorso: '#F28C7C', sideOver: `<path d="M84 104C78 132 84 156 98 166H118L122 112Z" fill="#8A5A3C" ${o()}/>` + collarSide('#FFF4E0'),
+  },
+};
+
+fs.mkdirSync('public/art/walk', { recursive: true });
 for (const [name, svg] of Object.entries(PEOPLE)) fs.writeFileSync(`public/art/${name}.svg`, svg);
-console.log(Object.keys(PEOPLE).join(' '));
+for (const [name, spec] of Object.entries(WALKERS)) {
+  const f = walkFrames(spec);
+  fs.writeFileSync(`public/art/walk/${name}.svg`, sheet(f));
+  if (name === 'me') fs.writeFileSync('public/art/me.svg', one(f.front)); // 정면 한 장도 같은 그림으로 (예전 Figma 그림 대신)
+}
+console.log(Object.keys(PEOPLE).join(' '), '| walk:', Object.keys(WALKERS).join(' '));

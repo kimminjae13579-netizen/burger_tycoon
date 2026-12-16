@@ -8,7 +8,7 @@ import { Play } from './play.tsx';
 import { Boss } from './art.tsx';
 import { firstPlan, PlanSheet, won } from './plan.tsx';
 import { gradeAll, PastReports, Report } from './report.tsx';
-import { lastPlan, load, newSave, pastResults, store, todayRow } from './save.ts';
+import { clearSave, lastPlan, load, newSave, pastResults, store, todayRow } from './save.ts';
 import type { Ans, DayRow, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
@@ -147,12 +147,16 @@ type Screen = 'main' | 'morning' | 'math' | 'planTalk' | 'plan' | 'play' | 'repo
 
 // 개발용 ?day=N (1~16, 16 = 15일을 마친 끝 화면): 그 날 아침으로 바로 가기. 한 번 적용하고 주소에서 지워 새로고침해도 다시 덮지 않는다
 const jumpDay = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('day')) : 0;
+// 개발용 ?new: 기록을 지우고 가게 이름 짓기부터 새로 시작
+const fresh = import.meta.env.DEV && /[?&]new(&|$)/.test(location.search);
+const dropParam = (re: RegExp) => history.replaceState(null, '', location.pathname + location.search.replace(re, '$1').replace(/[?&]$/, ''));
 function startSave() {
+  if (fresh) { clearSave(); dropParam(/([?&])new&?/); return null; }
   const s = load();
   if (!(jumpDay >= 1 && jumpDay <= DAYS + 1)) return s;
   const j = jumpSave(jumpDay, s?.student.shop_name, s?.student.sign_color);
   store(j);
-  history.replaceState(null, '', location.pathname + location.search.replace(/([?&])day=\d+&?/, '$1').replace(/[?&]$/, ''));
+  dropParam(/([?&])day=\d+&?/);
   return j;
 }
 

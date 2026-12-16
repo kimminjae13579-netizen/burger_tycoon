@@ -27,6 +27,9 @@ export function load(): Save | null {
   const raw = localStorage.getItem(KEY);
   return raw ? (JSON.parse(raw) as Save) : null;
 }
+export function clearSave() {
+  localStorage.removeItem(KEY);
+}
 export function store(s: Save) {
   localStorage.setItem(KEY, JSON.stringify(s));
 }

@@ -152,14 +152,19 @@ input.val::-webkit-inner-spin-button { display: none; }
   background: repeating-linear-gradient(90deg, var(--coral) 0 40px, #fff 40px 80px); border-bottom: 4px solid var(--brown);
   -webkit-mask: radial-gradient(circle at 20px 26px, transparent 0, #000 0) 0 0/40px 100%; border-radius: 0 0 16px 16px; }
 .kitchen { position: absolute; background: url(/art/kitchen.svg) 0 0/100% 100% no-repeat; box-shadow: 0 6px 0 #5b463633; border-radius: 16px; }
-.cooks { position: absolute; left: 140px; top: 6px; display: flex; gap: 4px; align-items: flex-end; }
+.cooks { position: absolute; left: 150px; top: 66px; display: flex; gap: 4px; align-items: flex-end; }
 .robot { font-size: 34px; }
-.pass { position: absolute; background: url(/art/pass.svg) 0 0/100% 100% no-repeat; border-radius: 10px; font-size: 18px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-.pass.ready { box-shadow: 0 0 0 4px var(--mustard); animation: pulse 0.9s infinite alternate; }
 @keyframes pulse { to { box-shadow: 0 0 0 8px #f2c14e66; } }
 .counter { position: absolute; border-radius: 12px; font-weight: 700; font-size: 18px; color: #fff;
   background: url(/art/counter.svg) 0 0/100% 100% no-repeat; display: grid; place-items: center; box-shadow: 0 6px 0 #5b463644; }
 .counter span { background: var(--brown); padding: 0 12px; border-radius: 99px; }
+/* 주방 앞 선반: 칸마다 음식 + 자리 번호 */
+.shelf { position: absolute; background: url(/art/shelf.svg) 0 0/100% 100% no-repeat; box-shadow: 0 5px 0 #5b463633; border-radius: 0 0 10px 10px; }
+.dish { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; padding-top: 6px; font-weight: 700; font-size: 15px; z-index: 3; }
+.dish .ico { width: 30px; height: 30px; }
+.dish b { background: var(--brown); color: #fff; border-radius: 4px; padding: 0 5px; }
+.dish.ready { animation: pulse 0.9s infinite alternate; border-radius: 8px; }
+.actor { z-index: 4; }
 .floorDoor { position: absolute; left: 30px; bottom: 0; width: 90px; height: 16px; background: url(/art/mat.svg) 0 0/100% 100% no-repeat; }
 .store { position: absolute; background: url(/art/store.svg) 0 0/100% 100% no-repeat; border-radius: 12px; box-shadow: 0 6px 0 #5b463644; }
 .restock .row { gap: 14px; margin: 8px 0; }
@@ -176,8 +181,6 @@ input.val::-webkit-inner-spin-button { display: none; }
 .chair { position: absolute; top: 20px; width: 18px; height: 30px; background: url(/art/chair.svg) 0 0/100% 100% no-repeat; }
 .chair.l { left: -22px; } .chair.r { right: -22px; }
 .tno { position: absolute; left: 8px; top: 2px; font-weight: 700; font-size: 13px; color: #fff; opacity: .8; }
-.seated { display: flex; align-items: center; gap: 2px; }
-.plate { font-size: 20px; }
 .crumbs { width: 44px; height: 30px; }
 .sparkle { width: 32px; height: 32px; }
 .alert { position: absolute; top: -16px; right: -12px; width: 30px; height: 30px; border-radius: 50%; background: var(--coral); color: #fff; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--brown); display: grid; place-items: center; font-weight: 700; }
@@ -185,7 +188,6 @@ input.val::-webkit-inner-spin-button { display: none; }
 /* 꼬마 캐릭터 */
 .meWrap { position: absolute; transform: translate(-50%, -70%); display: flex; flex-direction: column; align-items: center; z-index: 5; }
 .meWrap .flip { transform: scaleX(var(--face, 1)); }
-.meWrap.walking .flip { animation: bob 0.28s infinite alternate; }
 @keyframes bob { to { translate: 0 -4px; } }
 .carry { background: #fff; border: 3px solid var(--brown); border-radius: 12px; padding: 0 6px; font-weight: 700; font-size: 14px; white-space: nowrap; }
 .prompt { position: absolute; top: -34px; white-space: nowrap; background: var(--brown); color: #fff; font-weight: 700; font-size: 15px; padding: 3px 10px; border-radius: 99px; }
@@ -299,3 +301,6 @@ input.val::-webkit-inner-spin-button { display: none; }
 .sprite { display: block; height: 66px; width: auto; }
 .sprite.small { height: 56px; }
 .sheetArt .sprite { height: 100%; }
+/* 움직이는 사람: 15칸 그림 중 한 칸 (172×242 비율) */
+.walker { height: 66px; width: 47px; background: 0 0 / 1500% 100% no-repeat; }
+.walker.small { height: 56px; width: 40px; }

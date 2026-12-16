@@ -8,30 +8,35 @@ const o = (w = 4) => `stroke="${L}" stroke-width="${w}" stroke-linecap="round" s
 const svg = (w: number, h: number, body: string) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" xmlns="http://www.w3.org/2000/svg">\n${body}\n</svg>\n`;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-// 주방 400×96: 타일 벽 + 그릴(왼쪽) + 소스 선반(오른쪽). 가운데는 요리사가 서는 자리라 비워 둔다
-const kitchen = svg(400, 96, `
-<rect x="2" y="2" width="396" height="92" rx="14" fill="#E4ECEC" ${o()}/>
-${range(15).map((i) => `<path d="M${26 + i * 25} 6V58" stroke="#FFFFFF" stroke-width="2"/>`).join('')}
-<path d="M6 22H394M6 40H394" stroke="#FFFFFF" stroke-width="2"/>
-<path d="M4 60H396V82C396 89 391 92 384 92H16C9 92 4 89 4 82Z" fill="#C9D3D6"/>
-<path d="M4 60H396" ${o(3)}/><path d="M10 66H390" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
-<rect x="14" y="14" width="112" height="56" rx="9" fill="#4A403C" ${o(3.5)}/>
-${range(9).map((i) => `<path d="M${26 + i * 11} 20V64" stroke="#7A6E68" stroke-width="3" stroke-linecap="round"/>`).join('')}
-<ellipse cx="44" cy="40" rx="15" ry="9" fill="#936044" ${o(3)}/><ellipse cx="82" cy="34" rx="15" ry="9" fill="#936044" ${o(3)}/><ellipse cx="102" cy="52" rx="13" ry="8" fill="#936044" ${o(3)}/>
-<path d="M38 38H50M76 32H88" stroke="#B8815A" stroke-width="2.5" stroke-linecap="round"/>
-<path d="M22 74C26 68 30 74 34 68M60 74C64 68 68 74 72 68M98 74C102 68 106 74 110 68" stroke="#F28C7C" stroke-width="3" stroke-linecap="round"/>
-<rect x="304" y="10" width="86" height="8" rx="3" fill="#B0855E" ${o(3)}/>
-<path d="M318 18V10M376 18V10" ${o(3)}/>
-<path d="M314 30C314 24 318 22 320 22H324C326 22 330 24 330 30V58H314Z" fill="#F28C7C" ${o(3)}/><path d="M319 22V16H325V22" fill="#F28C7C" ${o(2.5)}/>
-<path d="M338 30C338 24 342 22 344 22H348C350 22 354 24 354 30V58H338Z" fill="#F2C14E" ${o(3)}/><path d="M343 22V16H349V22" fill="#F2C14E" ${o(2.5)}/>
-<path d="M362 36H386V58H362Z" fill="#FFF4E0" ${o(3)}/><path d="M362 42H386" stroke="#4FB3A9" stroke-width="3"/>
+// 주방 460×130: 뒤 벽에 기구(그릴·튀김기·재료대·음료 기계·냉장고), 앞은 요리사가 서는 바닥
+const kitchen = svg(460, 130, `
+<rect x="2" y="2" width="456" height="126" rx="14" fill="#E4ECEC" ${o()}/>
+${range(17).map((i) => `<path d="M${26 + i * 25} 6V20" stroke="#FFFFFF" stroke-width="2"/>`).join('')}<path d="M6 20H454" stroke="#FFFFFF" stroke-width="2"/>
+<path d="M4 74H456V116C456 123 451 126 444 126H16C9 126 4 123 4 116Z" fill="#D7DEDF"/>
+${range(18).map((i) => range(2).map((j) => (i + j) % 2 ? '' : `<rect x="${6 + i * 25}" y="${78 + j * 24}" width="25" height="24" fill="#C9D3D6"/>`).join('')).join('')}
+<path d="M4 74H456" ${o(3)}/>
+<rect x="10" y="22" width="440" height="52" rx="6" fill="#B8C3C6" ${o(3.5)}/>
+<path d="M14 30H446" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+<rect x="18" y="34" width="122" height="34" rx="6" fill="#4A403C" ${o(3.5)}/>
+${range(10).map((i) => `<path d="M${28 + i * 11} 38V64" stroke="#7A6E68" stroke-width="3" stroke-linecap="round"/>`).join('')}
+<ellipse cx="44" cy="50" rx="14" ry="8" fill="#936044" ${o(3)}/><ellipse cx="80" cy="46" rx="14" ry="8" fill="#936044" ${o(3)}/><ellipse cx="114" cy="54" rx="13" ry="7.5" fill="#936044" ${o(3)}/>
+<path d="M38 48H50M74 44H86" stroke="#B8815A" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M28 30C31 24 34 30 37 24M66 30C69 24 72 30 75 24M104 30C107 24 110 30 113 24" stroke="#F28C7C" stroke-width="3" stroke-linecap="round"/>
+<rect x="150" y="34" width="62" height="34" rx="6" fill="#DDE3E4" ${o(3.5)}/><rect x="156" y="40" width="22" height="22" rx="3" fill="#F2C14E" ${o(3)}/><rect x="184" y="40" width="22" height="22" rx="3" fill="#F2C14E" ${o(3)}/>
+<path d="M160 46H174M160 52H174M188 46H202M188 52H202" stroke="#D9A42F" stroke-width="2.5" stroke-linecap="round"/><path d="M167 40V30M195 40V30" ${o(3)}/>
+<rect x="222" y="36" width="86" height="32" rx="5" fill="#E8C9A0" ${o(3.5)}/>
+<path d="M230 52C230 44 246 44 246 52Z" fill="#E9A23B" ${o(2.5)}/><path d="M250 52C250 44 266 44 266 52Z" fill="#E9A23B" ${o(2.5)}/>
+<circle cx="280" cy="48" r="7" fill="#7DB547" ${o(2.5)}/><circle cx="296" cy="50" r="6" fill="#E2563F" ${o(2.5)}/><path d="M228 60H300" stroke="#C9A77C" stroke-width="3" stroke-linecap="round"/>
+<rect x="318" y="26" width="58" height="42" rx="6" fill="#F28C7C" ${o(3.5)}/><rect x="324" y="32" width="46" height="12" rx="3" fill="#FFF4E0" ${o(2.5)}/>
+<path d="M332 44V52M347 44V52M362 44V52" ${o(3)}/><path d="M340 56H354L352 66H342Z" fill="#FFFFFF" ${o(2.5)}/>
+<rect x="386" y="8" width="62" height="62" rx="6" fill="#F4F6F6" ${o(3.5)}/><path d="M417 8V70" ${o(3)}/><path d="M410 30V46M424 30V46" ${o(3.5)}/>
 `);
 
-// 주방 창구 114×26: 버거가 나오는 스테인리스 선반
-const pass = svg(114, 26, `
-<rect x="2" y="2" width="110" height="22" rx="7" fill="#F4F6F6" ${o(3.5)}/>
-<path d="M6 17H108" stroke="#C9D3D6" stroke-width="4" stroke-linecap="round"/>
-<circle cx="10" cy="9" r="2" fill="#C9D3D6"/><circle cx="104" cy="9" r="2" fill="#C9D3D6"/>
+// 주방 앞 선반 460×38: 완성된 음식이 놓이는 스테인리스 선반, 칸 6개 (src/play.tsx slotRect 와 같은 자리)
+const shelf = svg(460, 38, `
+<path d="M2 2H458V28C458 33 454 36 449 36H11C6 36 2 33 2 28Z" fill="#F4F6F6" ${o(3.5)}/>
+<path d="M4 8H456" stroke="#C9D3D6" stroke-width="3"/>
+${range(6).map((k) => `<rect x="${8 + k * 75}" y="12" width="68" height="20" rx="6" fill="#E4ECEC" stroke="#C9D3D6" stroke-width="2.5"/>`).join('')}
 `);
 
 // 계산대 300×42: 나무 상판 + 코랄 줄무늬 앞판 + 계산기
@@ -109,7 +114,7 @@ ${[52, 456].map((x) => `<path d="M${x} 340H${x + 24}L${x + 20} 374H${x + 4}Z" fi
 <path d="M196 376H324" ${o(5)}/>
 `);
 
-const SHOP = { kitchen, pass, counter, table, chair, trash, sparkle, wait, store, mat, shopfront };
+const SHOP = { kitchen, shelf, counter, table, chair, trash, sparkle, wait, store, mat, shopfront };
 fs.mkdirSync('public/art', { recursive: true });
 for (const [name, s] of Object.entries(SHOP)) fs.writeFileSync(`public/art/${name}.svg`, s);
 console.log(Object.keys(SHOP).join(' '));

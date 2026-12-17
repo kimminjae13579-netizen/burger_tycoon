@@ -145,9 +145,6 @@ export const Counter = memo(function Counter() {
           <rect x="34" y="194" width="92" height="54" rx="5" fill="#244e47" />
           <path d="M64 256v8h37v-8" fill="#cdad81" />
         </g>
-        <text x="80" y="212" fontSize="15" fill="#cef4d6" textAnchor="middle">
-          OPEN
-        </text>
         <g textAnchor="middle" fontSize="22" fill="#fffbe2">
           <text x="127" y="308">
             주문 · 포장

@@ -5,7 +5,7 @@ import { TabIcon } from './tabIcons.tsx';
 import { useState } from 'react';
 import { Guide } from './guide.tsx';
 import type { CoachStep } from './story.ts';
-import { ADS, ALBA, BULK, COOK, HOURS, MENUS, NEWS, OPEN_HOUR, PRICE_STEP, SIDES, TABLES, UPGRADES } from './engine/config.ts';
+import { ADS, ALBA, BULK, COOK, HOURS, MATH_FX, MENUS, NEWS, OPEN_HOUR, PRICE_STEP, SIDES, TABLES, UPGRADES } from './engine/config.ts';
 import type { AdId, ItemId, UpgradeId } from './engine/config.ts';
 import { adRange, basePrice, unitCost, unlockedMenus, unlockedSides } from './engine/day.ts';
 import type { DayResult, Plan, Shift } from './engine/day.ts';
@@ -115,6 +115,7 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
         <div className="form" data-coach="form">
           {tab === 'menu' && <>
             <h3 data-coach="bulk">오늘 팔 메뉴 <span className="muted small">재료 {BULK.slice().reverse().map((b) => `${b.min}개 이상 ${b.off * 100}%`).join(' · ')} 할인</span></h3>
+            {day >= MATH_FX.boxFrom && <div className="muted small">포장 손님 1명마다 포장비 {won(MATH_FX.boxCost[plan.box ?? 0])}이 들어요 (포장 상자 값)</div>}
             <div className="menuRow both head muted small"><span /><span /><span>가격</span><span>재료 (개){cap < 999 ? ` · 최대 ${cap}개` : ''}</span></div>
             {items.map((it) => {
               const base = basePrice(it, owned);

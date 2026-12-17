@@ -214,7 +214,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   const seats: Seat[] = Array.from({ length: tables }, () => ({ state: 'clean' as const, until: 0, seatedAt: 0, byPlayer: false }));
   const albas: Worker[] = day >= ALBA.unlock ? plan.albas.slice(0, ALBA.max).map((s) => ({ shift: s, freeAt: 0 })) : [];
   const staff = day >= COOK.staffUnlock ? plan.staff.slice(0, COOK.staffMax) : [];
-  const eatInRate = news.eatIn ?? EAT_IN;
+  const eatInRate = day < MATH_FX.boxFrom ? 1 : (news.eatIn ?? EAT_IN); // 포장은 포장 상자가 나오는 날부터
 
 
   let playerFreeAt = 0;
@@ -444,7 +444,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         seat = seats.find((s) => s.state === 'clean');
         if (!seat) {
           if (t - c.arrive > WAIT_SEAT_MIN) {
-            if (lost.seat < seatLossCap) { lost.seat++; live.left++; drop(); continue; }
+            if (lost.seat < seatLossCap || day < MATH_FX.boxFrom) { lost.seat++; live.left++; drop(); continue; }
             c.eatIn = false; // 상한을 넘으면 포장해서 감
           } else continue;
         }

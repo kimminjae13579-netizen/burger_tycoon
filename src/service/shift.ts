@@ -161,6 +161,11 @@ export class ShiftGame {
   get customer() {
     return orderable(this.live.queue, this.live.seats, this.t);
   }
+  // 알바가 서는 자리: 사장 자리보다 20 더 왼쪽, 몸(폭 66)이 테이블 옆 의자와 겹치지 않게
+  private beside(seat: number) {
+    const g = this.map.goal({ kind: 'clean', seat });
+    return { x: g.x - 20, y: g.y };
+  }
   private snapshot(j: Task) {
     return 'seat' in j ? this.live.seats[j.seat].seatedAt : undefined;
   }
@@ -443,7 +448,7 @@ export class ShiftGame {
       const a = (this.crew[i] ??= actor(i, atDesk(i)));
       const seat = typeof job === 'number' ? job : undefined;
       if (String(job) === a.job) return;
-      const dest = seat != null ? this.map.goal({ kind: 'clean', seat }) : job === 'order' ? this.map.goal({ kind: 'order' }) : job === 'hand' ? this.map.goal({ kind: 'pick', seat: 0 }) : atDesk(i);
+      const dest = seat != null ? this.beside(seat) : job === 'order' ? this.map.goal({ kind: 'order' }) : job === 'hand' ? this.map.goal({ kind: 'pick', seat: 0 }) : atDesk(i);
       a.path = this.map.path(a, dest);
       a.seat = seat;
       a.job = String(job);

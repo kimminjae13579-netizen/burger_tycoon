@@ -113,10 +113,12 @@ export function ansText(q: Q, a: Ans): string {
 export function FigView({ fig }: { fig: Fig }) {
   const bars = fig.type === 'bars';
   const W = 520, H = bars ? 190 : 210, L = 48, B = 40, T = bars ? 12 : 30, R = 14; // 꺾은선은 점 위에 값을 써서 위 여백을 더 둔다
-  const max = Math.ceil(Math.max(...fig.values) / 10) * 10, n = fig.values.length;
+  // 눈금 간격: 값이 커져도(영업 준비의 어제 손님 그래프) 가로줄이 6줄 안팎이 되게
+  const top = Math.max(1, ...fig.values), unit = [5, 10, 20, 25, 50, 100, 200, 250, 500].find((u) => u >= top / 6) ?? 1000;
+  const max = Math.ceil(top / unit) * unit, n = fig.values.length;
   const step = (W - L - R) / (bars ? n : n - 1);
   const gx = (i: number) => L + i * step, gy = (v: number) => H - B - (v / max) * (H - B - T);
-  const ys = Array.from({ length: max / (max > 50 ? 20 : 5) + 1 }, (_, i) => i * (max > 50 ? 20 : 5));
+  const ys = Array.from({ length: max / unit + 1 }, (_, i) => i * unit);
   return (
     <svg className="plot fig" viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
       {ys.map((v) => <g key={v}><line x1={L} x2={W - R} y1={gy(v)} y2={gy(v)} className="gl" /><text x={L - 6} y={gy(v) + 4} textAnchor="end">{v}</text></g>)}

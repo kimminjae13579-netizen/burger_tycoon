@@ -1,13 +1,14 @@
 // D2 영업 준비
 import { ART } from './art.tsx';
+import { FigView } from './mathSheet.tsx';
 import { TabIcon } from './tabIcons.tsx';
 import { useState } from 'react';
 import { Guide } from './guide.tsx';
 import type { CoachStep } from './story.ts';
 import { ADS, ALBA, BULK, COOK, HOURS, MENUS, NEWS, OPEN_HOUR, PRICE_STEP, SIDES, TABLES, UPGRADES } from './engine/config.ts';
 import type { AdId, ItemId, UpgradeId } from './engine/config.ts';
-import { basePrice, unitCost, unlockedMenus, unlockedSides } from './engine/day.ts';
-import type { Plan, Shift } from './engine/day.ts';
+import { adRange, basePrice, unitCost, unlockedMenus, unlockedSides } from './engine/day.ts';
+import type { DayResult, Plan, Shift } from './engine/day.ts';
 
 export const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 const CLOSE = OPEN_HOUR + HOURS;
@@ -44,9 +45,11 @@ const LockTag = ({ show }: { show: boolean }) => (show ? <span className="lockTa
 
 type Tab = 'menu' | 'people' | 'ads' | 'shop';
 
-type Props = { day: number; cash: number; owned: UpgradeId[]; tables: number; initial: Plan; onSubmit: (p: Plan) => void; coach?: CoachStep[]; locked?: string[] };
+type Props = { day: number; cash: number; prev?: DayResult; owned: UpgradeId[]; tables: number; initial: Plan; onSubmit: (p: Plan) => void; coach?: CoachStep[]; locked?: string[] };
 
-export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach = [], locked = [] }: Props) {
+const CUM_GRAPH_DAY = 5; // 4일 영업 계획서가 누적 그래프 문제
+
+export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, coach = [], locked = [] }: Props) {
   const L = (k: string) => locked.includes(k);
   // 그날 나온 메뉴는 모두 판다 (켜기 스위치 없음). 영업 계획서 📌에서 안 팔기로 한 메뉴(menu: 잠금)만 뺀다
   const sellAll = (src: Plan) => {
@@ -151,7 +154,7 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
               return (
                 <div className="menuRow" key={a}>
                   <div className="icon">📣</div>
-                  <div><div className="name">{ADS[a].name} <New show={ADS[a].unlock === day} /><LockTag show={L('ads')} /></div><div className="muted small">{won(cost)} · {ADS[a].hours}시간</div></div>
+                  <div><div className="name">{ADS[a].name} <New show={ADS[a].unlock === day} /><LockTag show={L('ads')} /></div><div className="muted small">{won(cost)} · {ADS[a].hours}시간 · 1시간에 손님 {adRange(a, day)[0] === adRange(a, day)[1] ? adRange(a, day)[0] : `${adRange(a, day)[0]}~${adRange(a, day)[1]}`}명 더</div></div>
                   {i >= 0 ? <Stepper value={plan.ads[i].at} step={1} min={OPEN_HOUR} max={CLOSE - 1} show={(v) => `${v}시 시작`} set={(v) => up((p) => { p.ads[i].at = v; })} /> : <span />}
                   <div className="right"><Lock on={L('ads')}><Toggle on={i >= 0} set={(v) => up((p) => { if (v) p.ads.push({ type: a, at: 11 }); else p.ads.splice(i, 1); })} /></Lock></div>
                 </div>
@@ -182,6 +185,7 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
         </div>
 
         <div className="timeline" data-coach="timeline">
+          <p className="hoursNote">영업 10시~20시 (10시간)</p>
           <h4>오늘 시간표</h4>
           <div className="hours"><span />{Array.from({ length: HOURS }, (_, i) => <span key={i}>{OPEN_HOUR + i}</span>)}</div>
           {bars.length === 0 && <div className="lane grid-bg"><span className="lbl" /></div>}
@@ -191,6 +195,12 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
               <div className="bar" style={{ gridColumn: `${b.s.from - OPEN_HOUR + 2} / ${b.s.to - OPEN_HOUR + 2}`, background: b.color }}>{b.text}</div>
             </div>
           ))}
+          {/* 4일 누적 그래프 문제 다음 날부터: 어제 온 손님을 모두 더해 간 그래프 */}
+          {prev && day >= CUM_GRAPH_DAY && <>
+            <h4 className="cumTitle">어제 온 손님 (누적)</h4>
+            <FigView fig={{ type: 'line', labels: Array.from({ length: HOURS + 1 }, (_, i) => `${OPEN_HOUR + i}`), x: '시각', y: '누적 손님(명)',
+              values: prev.hourlyArrivals.reduce((a, n) => [...a, a.at(-1)! + n], [0]).map(Math.round) }} />
+          </>}
         </div>
       </div>
 

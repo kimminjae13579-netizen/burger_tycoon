@@ -192,8 +192,10 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
     const fc = NEWS[day].flyerCost ?? ADS.flyer.cost, f = ADS.flyer, o = ADS.online;
     const fx = (goal + fc) / m, ox = (goal + o.cost) / m;
     const ok = [f.hours * f.perHour >= fx, o.hours * o.perHour >= ox];
-    const opts = ['전단지', '온라인', '둘 다', '둘 다 못 함'];
-    const head = `광고는 이래요.\n전단지: ${w(fc)}, ${f.hours}시간 동안 1시간에 손님 ${f.perHour}명 더\n온라인: ${w(o.cost)}, ${o.hours}시간 동안 1시간에 손님 ${o.perHour}명 더\n버거 1개를 팔면 ${w(m)}이 남아요.`;
+    const opts = ['전단지', '온라인', '둘 다', '둘 다 안 함'];
+    const head = `광고는 이래요.\n전단지: ${w(fc)}\n온라인: ${w(o.cost)}\n버거 1개를 팔면 ${w(m)}이 남아요.`;
+    // 2·3번은 광고 시간과 1시간에 늘어나는 손님 수까지 보여 준다 (1·4번은 뺌, 선생님 결정)
+    const headFull = `광고는 이래요.\n전단지: ${w(fc)}, ${f.hours}시간 동안 1시간에 손님 ${f.perHour}명 더\n온라인: ${w(o.cost)}, ${o.hours}시간 동안 1시간에 손님 ${o.perHour}명 더\n버거 1개를 팔면 ${w(m)}이 남아요.`;
     return [
       {
         title: '전단지 손님', kind: 'number', unit: '명', answer: [f.hours * f.perHour],
@@ -202,12 +204,12 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
       },
       {
         title: '전단지 방정식', kind: 'number', unit: '명', answer: [fx],
-        text: `${head}\n광고비를 빼고 ${w(goal)}을 더 벌려면 전단지로 손님이 몇 명 더 와야 할까요?\n더 오는 손님을 x명이라 하고 방정식을 세워 보세요.`,
+        text: `${headFull}\n광고비를 빼고 ${w(goal)}을 더 벌려면 전단지로 손님이 몇 명 더 와야 할까요?\n더 오는 손님을 x명이라 하고 방정식을 세워 보세요.`,
         hint: ([v]) => (near(v, goal / m) ? '광고비도 벌어야 해요. 2,500x − 광고비 = 5,000이에요.' : `${m}x − ${fc} = ${goal}을 풀어 보세요.`),
       },
       {
         title: '온라인 방정식', kind: 'number', unit: '명', answer: [ox],
-        text: `${head}\n온라인 광고로 ${w(goal)}을 더 벌려면 손님이 몇 명 더 와야 할까요?`,
+        text: `${headFull}\n온라인 광고로 ${w(goal)}을 더 벌려면 손님이 몇 명 더 와야 할까요?`,
         hint: () => `${m}x − ${o.cost} = ${goal}을 풀어 보세요.`,
       },
       {

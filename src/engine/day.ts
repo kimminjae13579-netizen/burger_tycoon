@@ -1,6 +1,6 @@
 // 하루 영업 계산. 같은 입력이면 항상 같은 결과 (무작위 없음). 게임 속 1분 단위로 진행한다.
 import {
-  ADS, ALBA, VISITOR_SCALE, BOX_BASE_PLUS, MATH_FX, BULK, COOK, DELIVER_MIN, EAT_IN, EAT_MIN, DRINKS, HOURS, HOUR_SHARE,
+  AD_RANGE_DAY, ADS, ALBA, VISITOR_SCALE, BOX_BASE_PLUS, MATH_FX, BULK, COOK, DELIVER_MIN, EAT_IN, EAT_MIN, DRINKS, HOURS, HOUR_SHARE,
   MENUS, NEWS, OPEN_HOUR, ORDER, PLAYER_ACTION_MIN, PLAYER_ORDER_MIN, PLAYER_CLEAN_MIN, PRICE_FACTOR_MAX, PRICE_K, RENT, RESTOCK, ORDER_MIX,
   SEAT_LOSS_CAP, SERVICE, SIDES, TABLES, UPGRADES, WAIT_QUEUE_MIN, WAIT_SEAT_MIN,
 } from './config.ts';
@@ -19,7 +19,20 @@ export type Plan = {
   group?: boolean;
   // 영업 계획서에서 정한 것 (MATH_FX). box·cone은 다음 날로 이어지고, sample·adHit은 그날만 쓴다
   box?: number; cone?: number; sample?: number; adHit?: boolean;
+  adRoll?: Partial<Record<AdId, number>>; // 그날 광고로 1시간에 늘어난 손님 (영업 준비를 낼 때 정해 저장, 학생은 영업 뒤에 안다)
 };
+// 광고 1시간 손님의 범위: 5일은 고정, AD_RANGE_DAY부터는 range
+export const adRange = (a: AdId, day: number): [number, number] => (day >= AD_RANGE_DAY ? ADS[a].range : [ADS[a].perHour, ADS[a].perHour]);
+// 영업 준비를 낼 때 한 번 정한다 (무작위는 여기서만, 계산 엔진은 저장된 값만 쓴다)
+export function rollAds(plan: Plan, day: number, rnd = Math.random): Plan {
+  const adRoll: Partial<Record<AdId, number>> = {};
+  for (const a of plan.ads) {
+    const [lo, hi] = adRange(a.type, day);
+    adRoll[a.type] = lo + Math.floor(rnd() * (hi - lo + 1));
+  }
+  return { ...plan, adRoll };
+}
+const adPer = (plan: Plan, a: AdId, day: number) => plan.adRoll?.[a] ?? (adRange(a, day)[0] + adRange(a, day)[1]) / 2;
 // 밸런스 시뮬레이션용: 사장의 움직임을 3가지 습관으로 흉내 낸다.
 export type Skill = 'busy' | 'normal' | 'idle';
 // 실제 게임: 학생의 행동 기록 (t = 그 일이 일어난 게임 속 분, 0 = 10:00).
@@ -175,7 +188,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   }
   const adPerHour = (hour: number) => {
     let n = 0;
-    for (const a of plan.ads) if (ADS[a.type].unlock <= day && a.at <= hour && hour < a.at + ADS[a.type].hours) n += ADS[a.type].perHour;
+    for (const a of plan.ads) if (ADS[a.type].unlock <= day && a.at <= hour && hour < a.at + ADS[a.type].hours) n += adPer(plan, a.type, day);
     return n * (news.adMult ?? 1) * (day === MATH_FX.adDay && plan.adHit != null ? (plan.adHit ? MATH_FX.adHit : MATH_FX.adMiss) : 1);
   };
   const shareAt = (h: number) => HOUR_SHARE[h] * (news.evening && h >= 7 && h <= 9 ? news.evening : 1);

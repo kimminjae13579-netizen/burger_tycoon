@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ADS, ALBA, COOK, DAYS, MENUS, NEWS, SERVICE, SIDES, START_CASH, TABLES, UPGRADES } from './engine/config.ts';
 import type { Action, DayResult, Plan } from './engine/day.ts';
+import { rollAds } from './engine/day.ts';
 import { applyMath, makeQuestions, mathBonus } from './math.ts';
 import { MathSheet } from './mathSheet.tsx';
 import { Play } from './play.tsx';
@@ -269,7 +270,8 @@ function App() {
       const days = [...save.days.filter((d) => !(d.active && d.day === st.day)), { day: st.day, active: true, plan: applyMath(qs, a, initial).plan, math_answers: a, math_result: gradeAll(qs, a), math_tries: wrong }];
       if (update({ student: { ...st, stage: 'plan' }, days })) toPlan();
     };
-    const submitPlan = (plan: Plan) => {
+    const submitPlan = (submitted: Plan) => {
+      const plan = rollAds(submitted, st.day); // 오늘 광고 손님 수는 여기서 정해진다 (학생은 영업 뒤 보고서에서 안다)
       const days = [...save.days.filter((d) => d !== row), { ...(row ?? { day: st.day, active: true }), plan, planned: true }];
       if (update({ student: { ...st, stage: 'play' }, days })) go('play');
     };
@@ -296,7 +298,7 @@ function App() {
     else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day)} opened={unlocksOn(st.day)}
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
     else if (screen === 'math') body = <MathSheet key={`${st.day}-${st.retries}`} qs={qs} carry={carryOf()} onSubmit={submitMath} tips={THINK_MATH[st.day]} top={(earned) => <TopBar save={save} title="영업 계획서" cash={st.cash + earned} />} />;
-    else if (screen === 'plan') body = <><TopBar save={save} title="영업 준비" cash={st.cash + bonusOf(row, st.day, true)} /><PlanSheet cash={st.cash + bonusOf(row, st.day, true)} key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={[...(THINK_PLAN[st.day] ?? []), ...(tried ? [] : COACH[st.day] ?? [])]} /></>;
+    else if (screen === 'plan') body = <><TopBar save={save} title="영업 준비" cash={st.cash + bonusOf(row, st.day, true)} /><PlanSheet cash={st.cash + bonusOf(row, st.day, true)} prev={before(st.day)?.result} key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={[...(THINK_PLAN[st.day] ?? []), ...(tried ? [] : COACH[st.day] ?? [])]} /></>;
     else if (screen === 'play') body = <Play key={st.day} name={st.shop_name} color={st.sign_color} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} />;
     else if (screen === 'report') body = <>
       <TopBar save={save} title="매니저의 보고서" cash={row!.cash_after} />

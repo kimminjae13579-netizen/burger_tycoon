@@ -26,11 +26,12 @@ export const THINK_PLAN: Record<number, CoachStep[]> = {
     { tab: 'menu', focus: 'form', text: '맛집 블로거 덕분에 저녁 손님이 늘 거래요. 저녁 재료도 넉넉할까요?' },
   ],
   5: [
-    { tab: 'ads', focus: 'form', text: '오늘부터 광고를 할 수 있어요. 전단지는 20% 할인 중이에요.' },
+    { tab: 'ads', focus: 'form', text: '오늘부터 광고를 할 수 있어요. 광고비보다 더 벌 수 있는 광고는 무엇일까요?' },
     { tab: 'ads', focus: 'form', text: '광고는 영업 계획서에서 고른 것을 해요. 몇 시에 시작하면 늘어난 손님을 다 받을 수 있을까요?' },
   ],
   6: [
     { tab: 'menu', focus: 'ing-chicken', text: '치킨 버거를 팔지는 영업 계획서에서 정했어요. 판다면 치킨 버거 재료를 몇 개 살까요?' },
+    { tab: 'ads', focus: 'form', text: '오늘부터 광고로 오는 손님 수는 날마다 달라요. 가장 적게 올 때와 가장 많이 올 때, 광고비보다 더 벌 수 있을까요?' },
     { tab: 'menu', focus: 'ing-cider', text: '사이다도 새로 나왔어요. 음료 손님은 콜라와 사이다를 반씩 골라요.' },
   ],
   7: [

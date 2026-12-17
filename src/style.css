@@ -187,7 +187,8 @@ input.val::-webkit-inner-spin-button { display: none; }
 .block .row { gap: 14px; }
 .block .head { gap: 16px; }
 .tip { margin-top: 14px; background: var(--cream); border-radius: 12px; padding: 10px 14px; font-size: 16px; }
-.timeline { padding: 18px; }
+.timeline { padding: 18px; overflow-y: auto; }
+.timeline .cumTitle { margin-top: 18px; }
 .timeline h4 { font-weight: 700; font-size: 20px; margin: 0 0 10px; }
 .hours { display: grid; grid-template-columns: 70px repeat(10, 1fr); font-size: 12px; color: #9a8670; }
 .lane { display: grid; grid-template-columns: 70px repeat(10, 1fr); align-items: center; height: 40px; margin-top: 6px; }
@@ -404,3 +405,5 @@ input.val::-webkit-inner-spin-button { display: none; }
 /* 움직이는 사람: 15칸 그림 중 한 칸 (172×242 비율) */
 .walker { height: 66px; width: 47px; background: 0 0 / 1500% 100% no-repeat; }
 .walker.small { height: 56px; width: 40px; }
+
+.hoursNote { margin: 0 0 8px; font-weight: 700; font-size: 18px; color: var(--brown); }

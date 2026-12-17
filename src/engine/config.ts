@@ -82,11 +82,14 @@ export const BULK = [{ min: 100, off: 0.2 }, { min: 50, off: 0.1 }];
 export const RESTOCK = { markup: 1.2, delayMin: 30 };
 
 export type AdId = 'flyer' | 'online' | 'big';
-export const ADS: Record<AdId, { name: string; unlock: number; cost: number; hours: number; perHour: number }> = {
-  flyer: { name: '전단지', unlock: 5, cost: 50_000, hours: 4, perHour: 5 },
-  online: { name: '온라인', unlock: 5, cost: 120_000, hours: 6, perHour: 8 },
-  big: { name: '대형', unlock: 12, cost: 300_000, hours: 10, perHour: 12 },
+// perHour: 5일(처음 광고하는 날) 1시간에 늘어나는 손님. range: AD_RANGE_DAY부터는 날마다 이 사이에서 정해지고 학생은 미리 모른다.
+// 버거 1개 2,500원 남는다고 보면 전단지는 가장 적게 와도 이득, 온라인·대형은 손해~이득 (선생님 결정, 2026-12-17)
+export const ADS: Record<AdId, { name: string; unlock: number; cost: number; hours: number; perHour: number; range: [number, number] }> = {
+  flyer: { name: '전단지', unlock: 5, cost: 40_000, hours: 4, perHour: 5, range: [5, 7] },
+  online: { name: '온라인', unlock: 5, cost: 120_000, hours: 6, perHour: 8, range: [6, 10] },
+  big: { name: '대형', unlock: 12, cost: 300_000, hours: 10, perHour: 12, range: [10, 14] },
 };
+export const AD_RANGE_DAY = 6;
 
 export type UpgradeId = 'box'; // 조리 기구 개선(70만 원)은 선생님 결정으로 뺐다 (2026-12-17)
 export const UPGRADES: Record<UpgradeId, { name: string; unlock: number; cost: number }> = {
@@ -121,7 +124,7 @@ export const NEWS: Record<number, News> = {
   2: { title: '하루 종일 폭우', talk: '비 오는 날엔 손님이 줄고, 포장해 가는 손님이 많아요.', crowd: 0.8, eatIn: 0.25 },
   3: { title: '소고기 가격 상승', talk: '소고기 값이 올랐대요. 소고기 버거 재료비가 비싸질 거예요.', beefCost: 1.2 },
   4: { title: '맛집 블로거 저녁 방문 예고', talk: '저녁에 맛집 블로거가 온대요. 저녁 손님이 늘겠죠?', evening: 1.5 },
-  5: { title: '인쇄소 개업 기념, 전단지 광고비 20% 할인', talk: '오늘부터 광고를 할 수 있어요. 마침 인쇄소가 새로 생겨서 전단지가 싸대요.', flyerCost: 40_000 },
+  5: { title: '오늘부터 광고를 할 수 있어요', talk: '오늘부터 광고를 할 수 있어요. 전단지와 온라인 광고 중 골라 보세요.' },
   6: { title: '치킨 버거 출시, 튀김기 대여', talk: '치킨 버거를 팔려면 오늘 튀김기를 빌려야 해요. 대여비가 드니 잘 따져 보세요.', fee: { menu: 'chicken', name: '튀김기 대여', cost: 60_000 } },
   7: { title: '학교 단체 주문 문의', talk: '학교에서 단체 주문 문의가 왔어요. 만드는 손이 충분할까요?', group: { menu: 'basic', qty: 30, at: 15, due: 17, discount: 0.9 } },
   8: { title: '불고기 버거 시식 행사', talk: '불고기 버거가 나왔어요. 시식 행사로 손님들께 맛을 보여 드려요.' },

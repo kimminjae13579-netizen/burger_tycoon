@@ -75,7 +75,7 @@ export const RENT = 50_000;
 // 아이스크림: 10일부터 재료비 = 부피(π 앞 수) × 10원 (3단·2단·1단), 시식: 8일 버거 1개 = 8조각, 맛본 손님(최대 40명)의 절반이 불고기 손님으로,
 // 광고 대상: 12일 맞으면 광고 효과 adHit배, 틀리면 adMiss배. 수치는 추정 (측정 아님)
 export const MATH_FX = {
-  boxFrom: 9, boxCost: [520, 576, 408], coneFrom: 10, coneCost: [320, 720, 360],
+  boxFrom: 9, boxCost: [520, 576, 408], coneFrom: 10, coneCost: [320, 720],
   sampleDay: 8, samplePieces: 8, sampleMax: 40, sampleBack: 0.5, adDay: 12, adHit: 1.3, adMiss: 0.7,
 };
 

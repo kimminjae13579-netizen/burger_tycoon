@@ -314,6 +314,11 @@ export class ShiftGame {
   }
   close() {
     if (!this.soldOut) return;
+    this.skip();
+  }
+  // 영업 건너뛰기: 남은 시간은 사장 손 없이(요리사·알바만) 끝까지 계산한다
+  skip() {
+    if (this.result) return;
     for (let r = this.engine.next(); ; r = this.engine.next())
       if (r.done) {
         this.result = r.value;

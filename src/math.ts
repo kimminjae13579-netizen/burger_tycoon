@@ -401,7 +401,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
       { title: '알바 시간', kind: 'choice', options: labels, answer: [mi],
         decides: '고른 시간대에 알바가 2시간 동안 일해요.',
         apply: ([i], p) => { const from = 10 + 2 * pick(i, 0, 4, mi); p.albas = [{ from, to: from + 2 }]; return ['albas']; },
-        text: `${head}\n📌 알바를 몇 시부터 2시간 동안 부르면 좋을까요? (도수가 가장 큰 계급)`, hint: () => '도수분포표에서 도수가 가장 큰 계급을 찾아보세요.' },
+        text: `${head}\n📌 알바를 몇 시부터 2시간 동안 부르면 좋을까요?`, hint: () => '도수분포표에서 도수가 가장 큰 계급을 찾아보세요.' },
     ];
   }
 

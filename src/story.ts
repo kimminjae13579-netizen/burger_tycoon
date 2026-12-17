@@ -147,7 +147,7 @@ export const COACH: Record<number, CoachStep[]> = {
     { tab: 'menu', text: '다 정했으면 제출을 누르세요.', focus: 'submit' },
   ],
   4: [
-    { tab: 'people', text: '오늘부터 알바를 부를 수 있어요. 알바는 자리를 치워 주고, 계산대도 봐 줘요. 대신 시급이 들어요.', focus: 'albas' },
+    { tab: 'people', text: '오늘부터 알바를 부를 수 있어요. 주문은 사장님이 직접 받고, 알바는 서빙과 청소를 도와줘요. 대신 시급이 들어요.', focus: 'albas' },
     { tab: 'people', text: '오늘 알바는 영업 계획서에서 답한 시간에 일해요 (🔒). 오른쪽 시간표에 근무 시간이 막대로 나와요.', focus: 'timeline' },
     { tab: 'menu', text: '다 정했으면 제출을 누르세요.', focus: 'submit' },
   ],

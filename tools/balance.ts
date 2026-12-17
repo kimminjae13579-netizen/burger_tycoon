@@ -1,3 +1,4 @@
+import { VISITOR_SCALE } from '../src/engine/config.ts';
 // 밸런스 시뮬레이션: 여러 전략으로 15일을 자동 플레이해 한 전략만 이기지 않는지 본다 (docs/공식.md 12번).
 // 실행: node tools/balance.ts
 import { ADS, ALBA, COOK, DAYS, MENUS, NEWS, SIDES, START_CASH, TABLES, UPGRADES } from '../src/engine/config.ts';
@@ -23,7 +24,7 @@ function rulePlan(s: ShopState, o: Rule, prev?: DayResult): Plan {
   for (const m of unlockedMenus(s.day)) {
     const base = basePrice(m, s.owned);
     prices[m] = round500(base * o.mult);
-    const expect = MENUS[m].crowd * priceFactor(prices[m]!, base, news.priceK ?? 1.5) * (news.crowd ?? 1);
+    const expect = VISITOR_SCALE * MENUS[m].crowd * priceFactor(prices[m]!, base, news.priceK ?? 1.5) * (news.crowd ?? 1);
     qty[m] = Math.ceil(guess(m, expect) * o.qtyF);
     burgers += qty[m]!;
   }

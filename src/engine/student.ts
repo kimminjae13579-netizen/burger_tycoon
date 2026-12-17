@@ -1,5 +1,5 @@
 // 자동으로 계획을 쓰는 학생 (밸런스 시뮬레이션 tools/balance.ts 와 개발용 ?day=N 바로 가기가 같이 쓴다)
-import { ADS, ALBA, COOK, MENUS, NEWS, SIDES, TABLES, UPGRADES } from './config.ts';
+import { ADS, ALBA, COOK, MENUS, NEWS, SIDES, TABLES, UPGRADES, VISITOR_SCALE } from './config.ts';
 import type { AdId, ItemId, MenuId, UpgradeId } from './config.ts';
 import { basePrice, unlockedMenus, unlockedSides } from './day.ts';
 import type { DayResult, Plan, Shift, ShopState, Skill } from './day.ts';
@@ -28,7 +28,7 @@ export function middlePlan(s: ShopState, _k: Skill, prev?: DayResult, pp?: Plan)
     }
     prices[it] = Math.min(base + 1500, Math.max(base - 1000, p));
     const y = prev?.sold[it];
-    const expect = it in MENUS ? MENUS[it as MenuId].crowd * (news.crowd ?? 1) : burgers * SIDES[it as keyof typeof SIDES].rate;
+    const expect = it in MENUS ? VISITOR_SCALE * MENUS[it as MenuId].crowd * (news.crowd ?? 1) : burgers * SIDES[it as keyof typeof SIDES].rate;
     qty[it] = Math.ceil(y == null ? expect : Math.max(1, y) * ((prev!.waste[it] ?? 0) === 0 ? 1.2 : 1.1));
     if (it in MENUS) burgers += qty[it]!;
   }

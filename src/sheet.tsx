@@ -52,7 +52,7 @@ export function Sheet() {
         <Card name="나 (견습생)"><Tall who="me" /></Card>
         <Card name="요리사" note="주방"><Tall who="cook" /></Card>
         <Card name="일반 직원 (7일)" note="주방, 짧은 모자"><Tall who="staff" /></Card>
-        <Card name="알바 (4일)" note="청소·계산대"><Tall who="alba" /></Card>
+        <Card name="알바 (4일)" note="서빙·청소"><Tall who="alba" /></Card>
         {['학생', '직장인', '할머니', '어린이', '운동복 학생', '장바구니 든 엄마'].map((n, i) => <Card key={n} name={`손님: ${n}`}><Tall who={{ customer: i }} /></Card>)}
       </div>
 

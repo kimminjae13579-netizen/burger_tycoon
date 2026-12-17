@@ -6,6 +6,8 @@ export const DAYS = 15;
 export const START_CASH = 0;
 
 // 시간대별 손님 비율 (10시, 11시, ... 19시)
+// 본점의 가격표와 비교 문제는 유지하고, 실제 지점의 기본 방문객만 절반으로 조정한다.
+export const VISITOR_SCALE = 0.5;
 export const HOUR_SHARE = [0.05, 0.08, 0.18, 0.15, 0.06, 0.06, 0.07, 0.10, 0.15, 0.10];
 
 export type MenuId = 'basic' | 'cheese' | 'chicken' | 'bulgogi' | 'shrimp' | 'premium';
@@ -40,7 +42,13 @@ export const TABLES = { start: 8, max: 12, price: 50_000, unlock: 3 };
 // 세트 값 = 버거 값 + 음료 값 − setDiscount. 음료 값이 비싸면 세트·음료 손님이 준다. 음료가 둘이면 반씩 고른다.
 export const ORDER_MIX = { setShare: 0.375, drinkCrowd: 25, setDiscount: 500 };
 export const EAT_MIN = 10; // 버거를 받고 먹는 시간
-export const DELIVER_MIN = 15; // 자동 접수한 음식만 선반에서 이만큼 기다린 뒤 요리사가 전달
+export const DELIVER_MIN = 15; // 선반에서 기다릴 수 있는 시간. 지나면 주방 지원
+export const SERVICE = {
+  directMin: 20, carryMin: 30, // 직접 받은 주문과 들고 있는 음식도 무한정 기다리지 않는다.
+  backupCleanMin: 75, // 오래 방치한 테이블의 정리 지원
+  assistDay: 8, managerDay: 12, // 한 건 지원 → 반복 지원
+  lowStock: 5, recentMin: 60,
+};
 export const WAIT_SEAT_MIN = 30; // 자리 기다리다 떠나는 시간
 export const WAIT_QUEUE_MIN = 60; // 조리 기다리다 떠나는 시간
 export const SEAT_LOSS_CAP = 0.10; // 자리 때문에 떠나는 손님 상한 (그날 예상 손님 대비)
@@ -49,14 +57,12 @@ export const COOK = {
   baseRate: 14, baseWage: 80_000,
   staffRate: 10, staffWage: 15_000, staffMax: 2, staffUnlock: 7,
   toolMult: 1.3,
-  fryRate: 12, // 치킨 버거는 튀김기가 따로 튀기고 주문도 따로 받는다 (주방 능력을 쓰지 않음)
+  fryRate: 12, // 치킨 버거는 튀김기가 따로 튀긴다 (주방 능력을 쓰지 않음)
 };
-export const ALBA = { wage: 10_000, unlock: 4, max: 2, cleanMin: 5 };
+export const ALBA = { wage: 10_000, unlock: 4, max: 2, cleanMin: 5, serveMin: 5 };
 // 주문 받기: 주문을 받은 손님만 조리한다. 학생은 계산대에서 Space 한 번에 1명(게임 속 1분에 최대 1명).
 export const ORDER = {
   walkMin: 2, // 문에서 계산대까지
-  firstDayMin: 30, // 첫날에는 직접 주문을 받아 볼 시간을 더 준다
-  cookAfterMin: 15, // 알바가 없을 때 요리사가 대신 주문을 받기까지
   prepMin: 8, // 주문 후 자리에 앉고 버거가 나오기까지 걸리는 최소 시간
 };
 export const PLAYER_ORDER_MIN = 1; // 밸런스 시뮬레이션의 사장이 주문 1명에 쓰는 시간
@@ -111,7 +117,7 @@ export type News = {
 
 // 날짜별 해금과 수학은 docs/기획서.md 15일 표 (선생님 표, 2026-12-15)
 export const NEWS: Record<number, News> = {
-  1: { title: '우리 동네 첫 수제버거 가게 개업!', talk: '드디어 개업 첫날이네요! 오늘은 기본 버거와 콜라로 시작해 봐요.' },
+  1: { title: '우리 동네 첫 수제버거 가게 개업!', talk: '오늘은 본점의 절반 정도가 올 거예요. 계산대 안쪽에서 Space로 한 명씩 주문을 받아요.' },
   2: { title: '하루 종일 폭우', talk: '비 오는 날엔 손님이 줄고, 포장해 가는 손님이 많아요.', crowd: 0.8, eatIn: 0.25 },
   3: { title: '소고기 가격 상승', talk: '소고기 값이 올랐대요. 소고기 버거 재료비가 비싸질 거예요.', beefCost: 1.2 },
   4: { title: '맛집 블로거 저녁 방문 예고', talk: '저녁에 맛집 블로거가 온대요. 저녁 손님이 늘겠죠?', evening: 1.5 },

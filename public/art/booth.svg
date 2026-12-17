@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-108 -42 216 88"><g id="bt-booth" stroke="#66422e" stroke-width="3.8" stroke-linejoin="round">
+<ellipse cx="2" cy="17" rx="106" ry="25" fill="#aa663431" stroke="none"/>
+<g fill="#50aea0"><rect x="-96" y="-31" width="56" height="65" rx="14"/><rect x="40" y="-31" width="56" height="65" rx="14"/>
+<rect x="-100" y="-33" width="18" height="68" rx="9"/><rect x="82" y="-33" width="18" height="68" rx="9"/></g>
+<path d="M-93-22v40M89-22v40M52-20h20M-71-20h20" stroke="#92d5c1" stroke-linecap="round"/>
+<rect x="-60" y="-27" width="120" height="66" rx="14" fill="#b57044"/>
+<rect x="-60" y="-34" width="120" height="64" rx="14" fill="#f5b56c"/>
+<path d="M-50-20q1-6 9-6h60" stroke="#ffdfa0" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M-49 11h26m-20 6h13M32-20h17M36-14h9" stroke="#d99453" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+</svg>

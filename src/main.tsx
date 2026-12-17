@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ADS, ALBA, COOK, DAYS, MENUS, NEWS, SIDES, START_CASH, TABLES, UPGRADES } from './engine/config.ts';
+import { ADS, ALBA, COOK, DAYS, MENUS, NEWS, SERVICE, SIDES, START_CASH, TABLES, UPGRADES } from './engine/config.ts';
 import type { Action, DayResult, Plan } from './engine/day.ts';
 import { applyMath, makeQuestions } from './math.ts';
 import { MathSheet } from './mathSheet.tsx';
@@ -27,6 +27,8 @@ const unlocksOn = (d: number): Opened[] => [
   ...(Object.entries({ ...MENUS, ...SIDES }) as [ItemId, { name: string; unlock: number }][]).filter(([, m]) => m.unlock === d).map(([id, m]) => ({ name: m.name, icon: ICON[id] })),
   ...Object.values(ADS).filter((a) => a.unlock === d).map((a) => ({ name: `${a.name} 광고`, icon: '📣' })),
   ...(ALBA.unlock === d ? [{ name: '알바', icon: '🧹' }] : []),
+  ...(SERVICE.assistDay === d ? [{name: '사장 한 건 지원', icon: '☝️'}] : []),
+  ...(SERVICE.managerDay === d ? [{name: '사장 반복 지원', icon: '🔁'}] : []),
   ...(COOK.staffUnlock === d ? [{ name: '일반 직원', icon: '🧑‍🍳' }] : []),
   ...Object.values(UPGRADES).filter((u) => u.unlock === d).map((u) => ({ name: u.name, icon: '🔧' })),
   ...(TABLES.unlock === d ? [{ name: '테이블 사기', icon: '🪑' }] : []),
@@ -288,7 +290,7 @@ function App() {
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
     else if (screen === 'math') body = <><TopBar save={save} title="영업 계획서" /><MathSheet qs={qs} onSubmit={submitMath} tips={THINK_MATH[st.day]} /></>;
     else if (screen === 'plan') body = <><TopBar save={save} title="영업 준비" /><PlanSheet key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={[...(THINK_PLAN[st.day] ?? []), ...(tried ? [] : COACH[st.day] ?? [])]} /></>;
-    else if (screen === 'play') body = <Play key={st.day} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} />;
+    else if (screen === 'play') body = <Play key={st.day} name={st.shop_name} color={st.sign_color} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} />;
     else if (screen === 'report') body = <>
       <TopBar save={save} title="매니저의 보고서" cash={row!.cash_after} />
       <Report row={row!} qs={qs} cashBefore={st.cash} />

@@ -387,16 +387,23 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 13) {
+    // 어제 손님이 온 시각(1시간 단위 10칸)을 2시간씩 묶어 도수분포표로 만든다. 기록이 없으면 본점 고정 자료
     const y = prev.at(-1);
-    const N = y ? y.hourlyArrivals.reduce((a, b) => a + b, 0) : 150, n = y ? y.hourlyArrivals[2] + y.hourlyArrivals[3] : 60;
-    const mine = r2(n / N), fr = r2(70 / 200);
-    const head = `점심(12~14시) 손님의 비율을 친구 가게와 비교해 봐요.\n${y ? '어제 내 가게' : '내 가게(본점 기록)'}: 손님 {${N}}명 중 점심 손님 {${n}}명\n친구 가게: 손님 200명 중 점심 손님 70명`;
+    const hrs = y ? y.hourlyArrivals : [5, 7, 9, 8, 6, 7, 8, 9, 6, 4];
+    const cls = [0, 1, 2, 3, 4].map((k) => hrs[2 * k] + hrs[2 * k + 1]);
+    const labels = ['10~12시', '12~14시', '14~16시', '16~18시', '18~20시'];
+    const total = cls.reduce((a, b) => a + b, 0), mx = Math.max(...cls), mi = cls.indexOf(mx);
+    const fig: Fig = { type: 'bars', labels, values: cls, x: '시간대', y: '손님(명)' };
+    const head = `${y ? '어제' : '본점'} 손님이 온 시각을 2시간 간격으로 나눈 도수분포표예요. 막대의 높이가 도수(손님 수)예요.`;
     return [
-      { title: '친구 가게', kind: 'number', answer: [fr], text: `${head}\n친구 가게 점심 손님의 상대도수는? (소수 둘째 자리까지)`, hint: () => '(점심 손님) ÷ (전체 손님)이에요.' },
-      { title: '내 가게', kind: 'number', answer: [mine], text: `${head}\n내 가게 점심 손님의 상대도수는? (소수 둘째 자리까지 반올림)`,
-        hint: ([v]) => (near(v, n) ? '상대도수는 전체에 대한 비율이에요. 전체 손님으로 나눠 보세요.' : `${n} ÷ ${N}을 계산해 반올림해 보세요.`) },
-      { title: '어느 가게', kind: 'choice', options: ['내 가게', '친구 가게', '같다'], answer: [mine > fr ? 0 : mine < fr ? 1 : 2],
-        text: `${head}\n점심 손님의 비율이 더 높은 가게는?`, hint: () => '손님 수가 아니라 상대도수끼리 비교해 보세요.' },
+      { title: '전체 손님', kind: 'number', unit: '명', answer: [total], fig, text: `${head}
+도수의 합, 즉 전체 손님은 몇 명일까요?`, hint: () => '모든 막대의 높이를 더해 보세요.' },
+      { title: '가장 많은 시간', kind: 'number', unit: '명', answer: [mx], fig, text: `${head}
+손님이 가장 많이 온 시간대의 도수는 몇 명일까요?`, hint: () => '막대가 가장 높은 시간대를 찾아보세요.' },
+      { title: '알바 시간', kind: 'choice', options: labels, answer: [mi], fig,
+        decides: '고른 시간대에 알바가 2시간 동안 일해요.',
+        apply: ([i], p) => { const from = 10 + 2 * pick(i, 0, 4, mi); p.albas = [{ from, to: from + 2 }]; return ['albas']; },
+        text: `${head}\n📌 알바를 몇 시부터 2시간 동안 부르면 좋을까요?`, hint: () => '손님이 가장 많이 온 막대를 고르세요.' },
     ];
   }
 

@@ -157,7 +157,7 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
             <h3>가게</h3>
             <div className="menuRow" data-coach="tables">
               <div className="icon">🪑</div>
-              <div><div className="name">테이블 <New show={day === TABLES.unlock} /><LockTag show={L('tables')} /></div><div className="muted small">1개 {won(TABLES.price)} · 지금 {tables}개 · 가진 돈 안에서만 살 수 있어요</div></div>
+              <div><div className="name">테이블 <New show={day === TABLES.unlock} /><LockTag show={L('tables')} /></div><div className="muted small">1개 {won(TABLES.price)} · 지금 {tables}개</div></div>
               <Lock on={L('tables')}><Stepper value={Math.max(tables, plan.tables)} step={1} min={tables} max={Math.min(TABLES.max, tables + Math.max(0, Math.floor(cash / TABLES.price)))} set={(v) => up((p) => { p.tables = v; })} /></Lock>
               <div className="muted small right">{plan.tables > tables ? won((plan.tables - tables) * TABLES.price) : ''}</div>
             </div>

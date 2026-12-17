@@ -209,10 +209,6 @@ export class ShiftGame {
     const prev = this.duty;
     this.stop();
     if (prev === duty) return;
-    if (this.state.day < SERVICE.managerDay && !this.suggest(duty)) {
-      this.say('지금은 ' + roles[duty] + '할 일이 없어요');
-      return;
-    }
     this.duty = duty;
   }
   priority(priority: Priority) {
@@ -271,7 +267,6 @@ export class ShiftGame {
       this.say(c.eatIn ? '매장 주문 접수 · 주방에서 조리 중' : isDrink(c.menu) ? '음료 주문 접수' : '포장 주문 접수');
       this.sound('bell');
     }
-    if (this.state.day < SERVICE.managerDay && j.kind !== 'pick') this.duty = undefined;
   }
   // 키를 누르면 자동 이동을 즉시 취소한다. 클릭으로 이동해도 도착 전에는 처리하지 않는다.
   walk(dt: number, dx: number, dy: number): boolean {
@@ -288,7 +283,6 @@ export class ShiftGame {
     if (!this.ticket && this.duty) {
       const j = this.suggest(this.duty);
       if (j) this.go(j, true);
-      else if (this.state.day < SERVICE.managerDay) this.duty = undefined;
     }
     if (!this.ticket) return false;
     const { task, route, stamp } = this.ticket;
@@ -370,8 +364,7 @@ export class ShiftGame {
       );
     }
     if (t % 60 === 0) {
-      if (!t && this.state.day === SERVICE.assistDay) notices.push('2 서빙 · 3 청소 · 4 주문으로 한 건씩 지원해요');
-      if (!t && this.state.day === SERVICE.managerDay) notices.push('사장 반복 지원 시작 · 움직이면 취소돼요');
+      if (!t && this.state.day === SERVICE.assistDay) notices.push('2 서빙 · 3 청소 · 4 주문으로 사장(auto)이 계속 도와요 · 움직이면 취소돼요');
       if (t === 120 || t === 420 || t === 540) notices.push(periods[t / 60]);
       for (const [label, shifts] of [
         ['알바', this.plan.albas],

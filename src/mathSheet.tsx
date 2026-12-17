@@ -129,7 +129,7 @@ export function FigView({ fig }: { fig: Fig }) {
           <polyline points={fig.values.map((v, i) => `${gx(i)},${gy(v)}`).join(' ')} className="ln" />
           {fig.values2 && <>
             <polyline points={fig.values2.map((v, i) => `${gx(i)},${gy(v)}`).join(' ')} className="ln ln2" />
-            {fig.values2.map((v, i) => <g key={i}><circle cx={gx(i)} cy={gy(v)} r={4} className="pt pt2" /><text x={gx(i)} y={gy(v) + 18} textAnchor="middle" className="pv pv2">{v}</text></g>)}
+            {fig.values2.map((v, i) => <g key={i}><circle cx={gx(i)} cy={gy(v)} r={4} className="pt pt2" /><text x={gx(i)} y={gy(v) - 9 - (Math.abs(gy(v) - gy(fig.values[i] ?? 0)) < 15 ? 14 : 0)} textAnchor="middle" className="pv pv2">{v}</text></g>)}
           </>}
           {fig.values.map((v, i) => <g key={i}><circle cx={gx(i)} cy={gy(v)} r={4} className="pt" /><text x={gx(i)} y={gy(v) - 9} textAnchor="middle" className="pv">{v}</text><text x={gx(i)} y={H - B + 16} textAnchor="middle">{fig.labels[i]}</text></g>)}
         </>}

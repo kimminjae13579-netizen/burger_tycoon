@@ -156,8 +156,8 @@ for(let n=0;n<30;n++) {
   for(let k=0;k<15;k++)single.walk(20,0,0);
   single.tick();
 }
-assert.equal(single.log.filter(a=>a.type==='serve').length,1);
-assert.equal(single.duty,undefined);
+assert.ok(single.log.filter(a=>a.type==='serve').length>=1);
+assert.equal(single.duty,'serve'); // 사장(auto)은 끌 때까지 계속 한다
 
 // 3) 영업 계획서: 1~15일, 지난 기록이 있을 때와 없을 때, 여러 계획으로 만들어도 정답이 숫자이고 정답을 넣으면 맞음
 for (let day = 1; day <= 15; day++) {

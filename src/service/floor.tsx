@@ -94,7 +94,6 @@ export function Floor({ game: g, dispatch, stock }: Props) {
   return (
     <main className={'svcRoom' + (g.state.day === 2 ? ' rain' : '')}>
       <Room />
-      <div className="monitorQ">대기 {g.waiting.length}명</div>
       <div className="menuBoard">
         {food.map((x) => (
           <div key={x} className={l.ing[x] ? '' : 'empty'}>
@@ -121,7 +120,7 @@ export function Floor({ game: g, dispatch, stock }: Props) {
         </div>
       )}
       {g.crew.map((a) => a && <Person key={'staff' + a.id} a={a} who="alba" />)}
-      <Counter />
+      <Counter waiting={g.waiting.length} />
       <div className={'takeZone' + (first ? ' waiting' : '')}>
         {map.near(g.me, { kind: 'order' }) ? '' : '주문 위치'}
       </div>

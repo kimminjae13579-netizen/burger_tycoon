@@ -124,7 +124,7 @@ export const Room = memo(function Room() {
   );
 });
 
-export const Counter = memo(function Counter() {
+export const Counter = memo(function Counter({ waiting }: { waiting: number }) {
   return (
     <svg className="roomArt frontDesk" viewBox="0 0 1500 704" aria-hidden="true">
       <defs>
@@ -145,6 +145,9 @@ export const Counter = memo(function Counter() {
           <rect x="34" y="194" width="92" height="54" rx="5" fill="#244e47" />
           <path d="M64 256v8h37v-8" fill="#cdad81" />
         </g>
+        <text x="80" y="228" fontSize="19" fontWeight="700" fill="#cef4d6" textAnchor="middle">
+          대기 {waiting}명
+        </text>
         <g textAnchor="middle" fontSize="22" fill="#fffbe2">
           <text x="127" y="308">
             주문 · 포장

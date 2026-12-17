@@ -387,23 +387,21 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 13) {
-    // 어제 손님이 온 시각(1시간 단위 10칸)을 2시간씩 묶어 도수분포표로 만든다. 기록이 없으면 본점 고정 자료
-    const y = prev.at(-1);
-    const hrs = y ? y.hourlyArrivals : [5, 7, 9, 8, 6, 7, 8, 9, 6, 4];
-    const cls = [0, 1, 2, 3, 4].map((k) => hrs[2 * k] + hrs[2 * k + 1]);
+    // 본점 어제 손님 20명이 가게에 들어온 시각(시)을 직접 세어 도수분포표를 완성한다
+    const times = [13, 17, 11, 12, 18, 15, 13, 10, 16, 12, 19, 13, 14, 17, 11, 13, 18, 15, 16, 12];
     const labels = ['10~12시', '12~14시', '14~16시', '16~18시', '18~20시'];
-    const total = cls.reduce((a, b) => a + b, 0), mx = Math.max(...cls), mi = cls.indexOf(mx);
-    const fig: Fig = { type: 'bars', labels, values: cls, x: '시간대', y: '손님(명)' };
-    const head = `${y ? '어제' : '본점'} 손님이 온 시각을 2시간 간격으로 나눈 도수분포표예요. 막대의 높이가 도수(손님 수)예요.`;
+    const cls = labels.map((_, k) => times.filter((t) => t >= 10 + 2 * k && t < 12 + 2 * k).length);
+    const mx = Math.max(...cls), mi = cls.indexOf(mx);
+    const head = `본점 손님 ${times.length}명이 어제 가게에 들어온 시각(시)이에요.\n${times.join(', ')}\n2시간 간격으로 나눠요. 12~14시는 12시 이상 14시 미만이에요.`;
     return [
-      { title: '전체 손님', kind: 'number', unit: '명', answer: [total], fig, text: `${head}
-도수의 합, 즉 전체 손님은 몇 명일까요?`, hint: () => '모든 막대의 높이를 더해 보세요.' },
-      { title: '가장 많은 시간', kind: 'number', unit: '명', answer: [mx], fig, text: `${head}
-손님이 가장 많이 온 시간대의 도수는 몇 명일까요?`, hint: () => '막대가 가장 높은 시간대를 찾아보세요.' },
-      { title: '알바 시간', kind: 'choice', options: labels, answer: [mi], fig,
+      { title: '도수분포표', kind: 'coef', parts: labels.flatMap((l, k) => [`${k ? ' · ' : ''}${l}: `]).concat(['명']), answer: cls,
+        text: `${head}\n계급마다 손님이 몇 명인지(도수) 세어 도수분포표를 완성해 보세요.`,
+        hint: (a) => (a.some((v) => v != null && cls.includes(v)) ? '각 계급의 시각을 하나씩 표시하면서 세어 보세요.' : '10, 11은 10~12시, 12, 13은 12~14시에 들어가요. 하나씩 표시하면서 세어 보세요.') },
+      { title: '도수의 합', kind: 'number', unit: '명', answer: [times.length], text: `${head}\n도수분포표에서 도수를 모두 더하면 몇 명일까요?`, hint: () => '도수의 합은 전체 손님 수와 같아요.' },
+      { title: '알바 시간', kind: 'choice', options: labels, answer: [mi],
         decides: '고른 시간대에 알바가 2시간 동안 일해요.',
         apply: ([i], p) => { const from = 10 + 2 * pick(i, 0, 4, mi); p.albas = [{ from, to: from + 2 }]; return ['albas']; },
-        text: `${head}\n📌 알바를 몇 시부터 2시간 동안 부르면 좋을까요?`, hint: () => '손님이 가장 많이 온 막대를 고르세요.' },
+        text: `${head}\n📌 알바를 몇 시부터 2시간 동안 부르면 좋을까요? (도수가 가장 큰 계급)`, hint: () => '도수분포표에서 도수가 가장 큰 계급을 찾아보세요.' },
     ];
   }
 

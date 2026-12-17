@@ -46,13 +46,16 @@ function useScale() {
 }
 
 
-function TopBar({ save, title, cash }: { save: Save; title?: string; cash?: number }) {
+function TopBar({ save, title, cash, onPast }: { save: Save; title?: string; cash?: number; onPast?: () => void }) {
   const st = save.student;
   return (
     <div className="top">
       <div className="shop"><span className="sign" style={{ background: st.sign_color }} />{st.shop_name}
         {st.day <= DAYS && <span className="day">{st.day}일차</span>}{title && <span className="jua title">{title}</span>}</div>
-      <div className="cash"><span className="coin" />{won(cash ?? st.cash)}</div>
+      <div className="topRight">
+        {onPast && <button className="btn sub small" onClick={onPast}>지난 보고서</button>}
+        <div className="cash"><span className="coin" />{won(cash ?? st.cash)}</div>
+      </div>
     </div>
   );
 }
@@ -136,10 +139,9 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
             {best && <div className="rrow"><span>가장 많이 번 날</span><span>{best.day}일차 {won(best.result!.profit)}</span></div>}
             <div className="rrow"><span>영업 계획서</span><span>{marks.length}문제 중 {marks.filter(Boolean).length}문제 맞힘</span></div>
           </div>}
-          {save.days.some((d) => d.active && d.result) && <button className="btn sub" onClick={onPast}>지난 보고서</button>}
         </div>
       </div>
-      <TopBar save={save} />
+      <TopBar save={save} onPast={save.days.some((d) => d.active && d.result) ? onPast : undefined} />
       {pick && <DayPick save={save} onToday={onStart} onClose={() => { setPick(false); setOpen(false); }} />}
     </>
   );

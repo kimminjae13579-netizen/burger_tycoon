@@ -429,3 +429,4 @@ input.val::-webkit-inner-spin-button { display: none; }
 .up { color: #2f9e5a; }
 .leafRow { display: flex; gap: 6px; flex-wrap: wrap; }
 input.ans.leaf { width: 44px; min-width: 0; padding: 6px 0; text-align: center; }
+.top .topRight { display: flex; align-items: center; gap: 16px; }

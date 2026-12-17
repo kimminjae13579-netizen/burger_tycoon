@@ -192,17 +192,51 @@ function Memo({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
+// 계산기: 연습장처럼 오른쪽 답 칸 자리를 덮는다. 닫아도 숫자를 지우지 않는다 (15일차 평균처럼 계산이 많은 문제용)
+const OPS: Record<string, (a: number, b: number) => number> = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => a / b };
+const shown = (v: number) => (Number.isFinite(v) ? String(Number(v.toPrecision(12))) : '오류');
+function Calc({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [text, setText] = useState('0');
+  const [acc, setAcc] = useState<number | null>(null);
+  const [op, setOp] = useState<string | null>(null);
+  const [fresh, setFresh] = useState(true); // 다음 숫자 키가 화면을 새로 시작하는지
+  const digit = (d: string) => { setText(fresh || text === '0' || text === '오류' ? d : text.length < 12 ? text + d : text); setFresh(false); };
+  const dot = () => { if (fresh || text === '오류') { setText('0.'); setFresh(false); } else if (!text.includes('.')) setText(text + '.'); };
+  const run = () => (op && acc != null && !fresh ? OPS[op](acc, Number(text)) : Number(text));
+  const operate = (o: string) => { if (text === '오류') return; const v = run(); setText(shown(v)); setAcc(v); setOp(o); setFresh(true); };
+  const equals = () => { if (!op || acc == null || fresh) return; setText(shown(run())); setAcc(null); setOp(null); setFresh(true); };
+  const clear = () => { setText('0'); setAcc(null); setOp(null); setFresh(true); };
+  const back = () => { if (!fresh && text !== '오류') setText(text.length > 1 ? text.slice(0, -1) : '0'); };
+  const keys: [string, () => void, string?][] = [
+    ['C', clear, 'fn'], ['⌫', back, 'fn'], ['÷', () => operate('÷'), 'op'], ['×', () => operate('×'), 'op'],
+    ['7', () => digit('7')], ['8', () => digit('8')], ['9', () => digit('9')], ['−', () => operate('−'), 'op'],
+    ['4', () => digit('4')], ['5', () => digit('5')], ['6', () => digit('6')], ['+', () => operate('+'), 'op'],
+    ['1', () => digit('1')], ['2', () => digit('2')], ['3', () => digit('3')], ['=', equals, 'eq'],
+    ['0', () => digit('0')], ['.', dot],
+  ];
+  return (
+    <div className="calc" style={open ? undefined : { display: 'none' }}>
+      <div className="calcScreen"><small>{op && acc != null ? shown(acc) + ' ' + op : ''}</small>{text}</div>
+      <div className="calcKeys">
+        {keys.map(([k, f, c]) => <button key={k} className={'ck ' + (c ?? '') + (k === '0' ? ' zero' : '') + (k === '=' ? ' tall' : '')} onClick={f}>{k}</button>)}
+      </div>
+      <div className="row end"><button className="btn sub small" onClick={onClose}>닫기</button></div>
+    </div>
+  );
+}
+
 // 저장된 답을 다시 답 칸 글자로 (다시하기 때 맞힌 문항을 그대로 두려고)
 const toRaw = (q: Q, a: Ans = []): string[] => a.map((v) => (v == null ? '' : q.kind === 'stem' ? String(v).slice(1).split('').join(' ') : String(v)));
 
 // carry: 오늘 다시하기 전에 낸 답. 맞힌 정답 문항은 답·틀린 횟수(지원금)를 그대로 두고, 📌 결정 문항부터 다시 푼다
-export function MathSheet({ qs, onSubmit, tips = [], top, carry }: { qs: Q[]; onSubmit: (a: Ans[], wrong: number[]) => void; tips?: MathTip[]; top?: (earned: number) => ReactNode; carry?: { answers: Ans[]; tries?: number[] } }) {
+export function MathSheet({ qs, onSubmit, tips = [], top, carry, calc }: { qs: Q[]; onSubmit: (a: Ans[], wrong: number[]) => void; tips?: MathTip[]; top?: (earned: number) => ReactNode; calc?: boolean; carry?: { answers: Ans[]; tries?: number[] } }) {
   const kept = qs.map((x, j) => !!carry && !x.decides && grade(x, carry.answers[j] ?? []));
   const qOf = (t?: MathTip) => (t?.q === 'pin' ? Math.max(0, qs.findIndex((x) => x.decides)) : Math.min(t?.q ?? 0, qs.length - 1));
   const [i, setI] = useState(() => (carry ? Math.max(0, kept.indexOf(false)) : qOf(tips[0])));
   const [guiding, setGuiding] = useState(!carry && tips.length > 0);
   const [raw, setRaw] = useState<string[][]>(() => qs.map((x, j) => (kept[j] ? toRaw(x, carry!.answers[j]) : [])));
   const [memo, setMemo] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   const [used, setUsed] = useState(false); // 한 번 연 뒤로는 연습장을 계속 두어 쓴 것을 남긴다
   const [done, setDone] = useState<boolean[]>(kept); // 맞혔거나, 결정 문항을 냈으면 답을 못 바꾼다
   const [wrong, setWrong] = useState<number[]>(() => qs.map((_, j) => (kept[j] ? carry!.tries?.[j] ?? 0 : 0))); // 틀린 횟수 (고쳐서 다시 확인할 수 있다)
@@ -247,9 +281,13 @@ export function MathSheet({ qs, onSubmit, tips = [], top, carry }: { qs: Q[]; on
         </div>
       </div>
       {used && <Memo open={memo} onClose={() => setMemo(false)} />}
+      {calc && <Calc open={calcOpen} onClose={() => setCalcOpen(false)} />}
       {guiding && <Guide steps={tips} onStep={(k) => setI(qOf(tips[k]))} onDone={() => setGuiding(false)} />}
       <div className="bottom">
-        <button className="btn sub" style={{ marginRight: 'auto' }} onClick={() => { setUsed(true); setMemo(!memo); }}>{memo ? '✏️ 연습장 닫기' : '✏️ 연습장'}</button>
+        <div style={{ marginRight: 'auto', display: 'flex', gap: 12 }}>
+          <button className="btn sub" onClick={() => { setUsed(true); setCalcOpen(false); setMemo(!memo); }}>{memo ? '✏️ 연습장 닫기' : '✏️ 연습장'}</button>
+          {calc && <button className="btn sub" onClick={() => { setMemo(false); setCalcOpen(!calcOpen); }}>{calcOpen ? '계산기 닫기' : '계산기'}</button>}
+        </div>
         <button className="btn sub" disabled={i === 0} onClick={() => setI(i - 1)}>← 이전</button>
         {!done[i] && <button className="btn" disabled={ans[i].some((v) => v == null)} onClick={check}>{wrong[i] ? '다시 확인' : '확인'}</button>}
         {pass[i] && (left < 0 ? <button className="btn" onClick={() => onSubmit(ans, wrong)}>영업 준비하러 가기 →</button>

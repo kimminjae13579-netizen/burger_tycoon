@@ -259,19 +259,6 @@ export function Toolbar({ game: g, target, dispatch, refresh, stock }: ToolbarPr
                     ? '알바 ' + shift.from + '시 출근'
                     : '알바 퇴근'}
             </span>
-            {!!g.plan.albas.length &&
-              (['serve', 'clean', 'order'] as const).map((p) => (
-                <button
-                  key={p}
-                  aria-pressed={g.live.priority === p}
-                  onClick={() => {
-                    g.priority(p);
-                    refresh();
-                  }}
-                >
-                  {roles[p]}
-                </button>
-              ))}
           </div>
         )}
         {day >= SERVICE.assistDay ? (

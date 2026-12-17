@@ -61,9 +61,9 @@ for (const v of runDay(firstDay, plan, service)) {
   }
 }
 
-// 직접 접수하지 않으면 주방이나 알바가 주문을 대신 받지 않는다.
+// 직접 접수하지 않으면 주방이 주문을 대신 받지 않는다. (알바는 알아서 주문을 받으니 여기서 뺀다)
 for (const day of [1,4,15]) {
-  const r = simulateDay({...state,day}, {...plan, albas:[{from:10,to:20}]}, []);
+  const r = simulateDay({...state,day}, {...plan, albas:[]}, []);
   assert.equal(r.revenue,0);
   assert.equal(r.burgersSold,0);
 }
@@ -125,18 +125,15 @@ const shop={ ...state, day:15, tables:12 };
 const full:Plan={ ...plan, tables:12, albas:[{from:10,to:19}], staff:[{from:11,to:20}],
   prices:{basic:4000,cheese:4500,fries:2000,soda:1500},qty:{basic:130,cheese:60,fries:120,soda:90} };
 const game=new ShiftGame(shop,full);
-game.priority('serve');
 game.restock({basic:10});
 Object.assign(game.me,game.map.goal({kind:'order'}));
 let lastLive=0;
 while (!game.result) {
   for(let i=0;i<15;i++)game.walk(20,0,0);
   if (game.t < 250 && game.customer) game.space();
-  if(game.t===250)game.priority('clean');
 
-  if(game.t===1) {assert.equal(game.live.priority,'serve');assert.equal(game.transit('basic'),10);}
+  if(game.t===1) {assert.equal(game.transit('basic'),10);}
   if(game.t===31){assert.equal(game.transit('basic'),0);assert.ok(game.live.restocked);}
-  if(game.t===251)assert.equal(game.live.priority,'clean');
   assert.equal(game.live.revenue-lastLive,game.live.sales.reduce((s,v)=>s+v.amount,0));
   lastLive=game.live.revenue;
   game.tick();

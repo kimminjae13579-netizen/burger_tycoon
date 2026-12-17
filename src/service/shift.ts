@@ -33,7 +33,7 @@ export const taskName = (j: Task) => {
       return j.seat + 1 + '번 치우기';
   }
 };
-export const roles = { serve: '서빙', clean: '청소', order: '주문' };
+export const roles = { order: '주문', serve: '서빙', clean: '청소' };
 export const periods = [
   '아침 영업',
   '아침 영업',

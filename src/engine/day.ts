@@ -342,21 +342,19 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     albas.forEach((a, i) => {
       if (!on(a.shift, hour)) { live.albas[i] = null; return; }
       if (a.freeAt > t) return;
-      if (live.priority === 'order') { // 알바가 주문 받기 우선
-        const c = orderable(queue, seats, t);
-        if (c) { takeOrder(c, t); a.freeAt = t + PLAYER_ORDER_MIN; live.albas[i] = 'counter'; return; }
-      }
-      if (live.counter.length && live.priority === 'serve') {
-        const x = live.counter.shift()!;
+      // 알아서 한다: 포장 건네기 → 음식 나르기 → 자리 치우기 → 주문 받기 순서로, 할 일이 있는 것부터
+      const x = live.counter[0];
+      if (x) {
+        live.counter.shift();
         checkout(x.menu, x.drink, x.amount, -1, t);
         a.freeAt = t + ALBA.serveMin;
         live.albas[i] = 'counter';
         return;
       }
-      const dirty = seats.findIndex(s => s.state === 'dirty');
       const ready = seats.findIndex((s, j) => s.state === 'ready' && live.carrying !== j
         && t - s.preparedAt! >= ALBA.serveMin);
-      if (ready >= 0 && (live.priority === 'serve' || dirty < 0)) {
+      const dirty = seats.findIndex(s => s.state === 'dirty');
+      if (ready >= 0) {
         deliver(ready, t);
         a.freeAt = t + ALBA.serveMin;
         live.albas[i] = ready;
@@ -364,7 +362,11 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         seats[dirty].state = 'cleaning';
         seats[dirty].until = a.freeAt = t + ALBA.cleanMin;
         live.albas[i] = dirty;
-      } else live.albas[i] = 'counter';
+      } else {
+        const c = orderable(queue, seats, t);
+        if (c) { takeOrder(c, t); a.freeAt = t + PLAYER_ORDER_MIN; live.albas[i] = 'counter'; }
+        else live.albas[i] = 'counter';
+      }
     });
     // 사장
     // busy: 쉬지 않고 청소, 할 일 없으면 주문 받기 / normal: 일 하나 끝내면 그만큼 딴짓 / idle: 아무것도 안 함

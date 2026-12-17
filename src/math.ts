@@ -382,7 +382,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         apply: ([i], p) => { p.adHit = i === top; return []; },
         text: `${head}\n손님이 가장 많은 나이대에 맞춰 광고하려면 어느 나이대일까요?`, hint: () => '잎이 가장 많은 줄기를 찾아보세요.' },
       { title: '그 나이대 손님', kind: 'number', unit: '명', answer: [leaves[top].length],
-        text: `${head}\n그 나이대 손님은 몇 명일까요?`, hint: () => '그 줄기의 잎 수를 세어 보세요.' },
+        text: `${head}\n손님이 가장 많은 나이대의 손님은 몇 명일까요?`, hint: () => '잎이 가장 많은 줄기의 잎 수를 세어 보세요. 2번에서 고른 나이대와 상관없이 가장 많은 나이대예요.' },
     ];
   }
 

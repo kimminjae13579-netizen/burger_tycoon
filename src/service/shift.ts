@@ -88,6 +88,7 @@ export class ShiftGame {
   ad = '';
   duty?: Duty;
   ticket?: Ticket;
+  private wait?: Point[]; // 사장(auto) 주문: 손님이 없어도 주문 자리로 가서 기다리는 길
   sound: (tone: Tone) => void = () => {};
   readonly state: ShopState;
   readonly plan: Plan;
@@ -204,6 +205,7 @@ export class ShiftGame {
   stop() {
     this.ticket = undefined;
     this.duty = undefined;
+    this.wait = undefined;
   }
   assign(duty: Duty) {
     if (this.state.day < SERVICE.assistDay) return;
@@ -284,6 +286,14 @@ export class ShiftGame {
     if (!this.ticket && this.duty) {
       const j = this.suggest(this.duty);
       if (j) this.go(j, true);
+    }
+    if (!this.ticket && this.duty === 'order' && this.carried == null) {
+      if (this.map.near(m, { kind: 'order' })) this.wait = undefined;
+      else {
+        this.wait ??= this.map.path(m, this.map.goal({ kind: 'order' }));
+        advance(m, this.wait, step);
+        return false;
+      }
     }
     if (!this.ticket) return false;
     const { task, route, stamp } = this.ticket;

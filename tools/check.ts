@@ -7,7 +7,7 @@ import { applyMath, makeQuestions, grade } from '../src/math.ts';
 import { layout } from '../src/service/layout.ts';
 import { ShiftGame } from '../src/service/shift.ts';
 
-const plan: Plan = { prices: { basic: 4000, cheese: 4500 }, qty: { basic: 80, cheese: 40 }, albas: [], staff: [], ads: [{ type: 'flyer', at: 11 }], buy: [], tables: 6, predict: 100 };
+const plan: Plan = { prices: { basic: 4000, cheese: 4500 }, qty: { basic: 80, cheese: 40 }, albas: [], staff: [], ads: [{ type: 'flyer', at: 11 }], buy: [], tables: 6 };
 const state = { day: 3, cash: 1_500_000, owned: [] };
 
 // 1) 행동이 없는 날 = '아무것도 안 하는' 습관
@@ -161,8 +161,8 @@ assert.equal(single.duty,undefined);
 
 // 3) 영업 계획서: 1~15일, 지난 기록이 있을 때와 없을 때, 여러 계획으로 만들어도 정답이 숫자이고 정답을 넣으면 맞음
 for (let day = 1; day <= 15; day++) {
-  for (const price of [3000, 4000, 4500, 6500]) for (const qty of [0, 30, 50, 80, 120]) for (const predict of [0, 45, 100]) {
-    const p: Plan = { ...plan, prices: { basic: price, ...(day >= 3 ? { cheese: 4500 } : {}) }, qty: { basic: qty, cheese: 40 }, predict, tables: day === 1 ? 8 : 6 };
+  for (const price of [3000, 4000, 4500, 6500]) for (const qty of [0, 30, 50, 80, 120]) {
+    const p: Plan = { ...plan, prices: { basic: price, ...(day >= 3 ? { cheese: 4500 } : {}) }, qty: { basic: qty, cheese: 40 }, tables: day === 1 ? 8 : 6 };
     const prev = simulateDay({ day: 1, cash: 1_500_000, owned: [] }, p, 'normal');
     for (const q of [...makeQuestions(day, p, [prev]), ...makeQuestions(day, p, [])]) {
       assert.ok(q.answer.every(Number.isFinite), `${day}일 ${q.title}`);

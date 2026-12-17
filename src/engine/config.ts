@@ -56,7 +56,6 @@ export const SEAT_LOSS_CAP = 0.10; // 자리 때문에 떠나는 손님 상한 (
 export const COOK = {
   baseRate: 14, baseWage: 80_000,
   staffRate: 10, staffWage: 15_000, staffMax: 2, staffUnlock: 7,
-  toolMult: 1.3,
   fryRate: 12, // 치킨 버거는 튀김기가 따로 튀긴다 (주방 능력을 쓰지 않음)
 };
 export const ALBA = { wage: 10_000, unlock: 4, max: 2, cleanMin: 5, serveMin: 5 };
@@ -89,14 +88,15 @@ export const ADS: Record<AdId, { name: string; unlock: number; cost: number; hou
   big: { name: '대형', unlock: 12, cost: 300_000, hours: 10, perHour: 12 },
 };
 
-export type UpgradeId = 'tools' | 'box';
+export type UpgradeId = 'box'; // 조리 기구 개선(70만 원)은 선생님 결정으로 뺐다 (2026-12-17)
 export const UPGRADES: Record<UpgradeId, { name: string; unlock: number; cost: number }> = {
-  tools: { name: '조리 기구 개선', unlock: 3, cost: 700_000 },
   box: { name: '새 포장 상자', unlock: 9, cost: 400_000 },
 };
 export const BOX_BASE_PLUS = 500;
 
-export const PREDICT_BONUS = { within: 0.1, amount: 20_000 };
+// 영업 계획서 지원금 (문항마다): 처음에 맞히면 [0], 한 번 틀리고 맞히면 [1], 그 뒤로는 0원. 오늘 영업에 쓰이는 문항(decides)은 채점을 숨기고 보고서에서 준다
+export const MATH_BONUS = [5_000, 2_500];
+export const MATH_SHOW_AFTER = 5; // 정답 문항을 이만큼 틀리면 정답을 보여 준다 (그 답을 넣고 확인해야 넘어간다)
 
 export type News = {
   title: string;

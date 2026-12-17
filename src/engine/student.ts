@@ -42,7 +42,7 @@ export function middlePlan(s: ShopState, _k: Skill, prev?: DayResult, pp?: Plan)
   return {
     prices, qty, ads, buy,
     albas: s.day >= ALBA.unlock ? [FULL] : [], staff: Array(staffN).fill(FULL),
-    tables: Math.min(maxTables(s), tables), group: !!news.group, predict: Math.round(burgers * 0.9),
+    tables: Math.min(maxTables(s), tables), group: !!news.group,
   };
 }
 

@@ -1,5 +1,4 @@
 // D5 매니저의 보고서 + S5 지난 보고서
-import { useState } from 'react';
 import { DAYS, HOURS, MENUS, NEWS, OPEN_HOUR, ORDER_MIX } from './engine/config.ts';
 import type { ItemId, MenuId } from './engine/config.ts';
 import { unitCost } from './engine/day.ts';
@@ -27,22 +26,21 @@ export function ownerSays(day: number, plan: Plan, r: DayResult): string[] {
   if (wasteN) out.push([waste.reduce((s, [it, n]) => s + n * unitCost(it, day, plan), 0), `재료 ${wasteN}개를 버렸네요. 아깝지 않나요?`]);
   if (r.lost.seat) out.push([r.lost.seat * avg, `앉을 자리가 없어서 ${r.lost.seat}명이 떠났어요. 테이블이 몇 개 필요했을까요?`]);
   const lines = out.sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => x[1]);
-  if (r.bonus > 0) lines.push('예상한 판매량이 실제와 거의 같았어요! 계산을 잘하셨네요.');
   if (!lines.length) lines.push(r.profit >= 0 ? '오늘 장사 정말 잘하셨어요!' : '오늘은 왜 손해가 났을까요? 영수증을 같이 봐요.');
   return lines;
 }
 
-// 다시 풀기 없이 보기만 한다 (정답·풀이는 영업 계획서에서 문항마다 이미 보여 줌)
+// 다시 풀기 없이 보기만 한다. 📌 오늘 영업에 쓰인 문항은 여기서 처음 맞았는지 알려 준다
 function MathReview({ qs, row }: { qs: Q[]; row: DayRow }) {
   return (
     <div className="sec card mathReview">
       <h4>✏️ 영업 계획서 돌아보기</h4>
       {qs.map((q, i) => {
         const a = row.math_answers?.[i] ?? [];
-        const ok = row.math_result?.[i] ?? false;
+        const ok = row.math_result?.[i] ?? false, fixed = ok && !!row.math_tries?.[i];
         return (
           <div className="q" key={i}>
-            <span className={ok ? 'ok' : 'no'}>{ok ? '✓' : '✗'}</span><span>{i + 1}. {q.title}</span>
+            <span className={ok ? 'ok' : 'no'}>{ok ? '✓' : '✗'}</span><span>{i + 1}. {q.title}{fixed && ' (고쳐서 맞힘)'}{q.decides && ' 📌'}</span>
             <div className="qhint">
               <div>내 답: {ansText(q, a)}</div>
               {!ok && <><div className="goodText">정답: {ansText(q, q.answer)}</div><div>{q.hint(a)}</div></>}
@@ -54,9 +52,9 @@ function MathReview({ qs, row }: { qs: Q[]; row: DayRow }) {
   );
 }
 
-type Props = { row: DayRow; qs: Q[]; cashBefore: number };
+type Props = { row: DayRow; qs: Q[]; cashBefore: number; mathBonus?: number };
 
-export function Report({ row, qs, cashBefore }: Props) {
+export function Report({ row, qs, cashBefore, mathBonus = 0 }: Props) {
   const r = row.result!;
   const g = NEWS[row.day].group;
   const max = Math.max(1, ...r.hourlyArrivals);
@@ -79,8 +77,8 @@ export function Report({ row, qs, cashBefore }: Props) {
             : <div className="rrow minus"><span>단체 주문 {g.due}시까지 못 만듦</span><span>+0원</span></div>)}
           {costRows.filter(([, v]) => v > 0).map(([l, v]) => <div className="rrow minus" key={l}><span>{l}</span><span>−{won(v)}</span></div>)}
           <div className="rrow total"><span>순이익</span><span className={r.profit < 0 ? 'down' : ''}>{won(r.profit)}</span></div>
-          {r.bonus > 0 && <div className="rrow"><span>예상 보너스</span><span>+{won(r.bonus)}</span></div>}
-          <div className="rrow total"><span>자산</span><span>{won(cashBefore + r.profit + r.bonus)}</span></div>
+          {mathBonus > 0 && <div className="rrow"><span>수학 지원금</span><span>+{won(mathBonus)}</span></div>}
+          <div className="rrow total"><span>자산</span><span>{won(cashBefore + r.profit + mathBonus)}</span></div>
         </div>
           <div className="sec card">
             <h4>⏰ 시간대별 손님과 판매</h4>
@@ -96,10 +94,10 @@ export function Report({ row, qs, cashBefore }: Props) {
   );
 }
 
-export function PastReports({ rows, onOpen, onRetryFrom }: { rows: DayRow[]; onOpen: (d: number) => void; onRetryFrom: (d: number) => void }) {
+// 지난 날은 보기만 한다 (다시하기는 오늘 보고서에서만)
+export function PastReports({ rows, onOpen }: { rows: DayRow[]; onOpen: (d: number) => void }) {
   const done = rows.filter((d) => d.active && d.result).sort((a, b) => a.day - b.day);
   const max = Math.max(1, ...done.map((d) => Math.abs(d.profit!)));
-  const [ask, setAsk] = useState<number | null>(null);
   return (
     <div className="past">
       <div className="pastChart">{Array.from({ length: DAYS }, (_, i) => {
@@ -112,20 +110,9 @@ export function PastReports({ rows, onOpen, onRetryFrom }: { rows: DayRow[]; onO
           <div className="jua big">{d.day}일차</div>
           <div className={d.profit! < 0 ? 'down' : ''}>{won(d.profit!)}</div>
           {d.math_result && <div className="muted small">수학 {d.math_result.filter(Boolean).length}/{d.math_result.length}</div>}
-          <div className="row"><button className="btn sub small" onClick={() => onOpen(d.day)}>보기</button><button className="btn sub small" onClick={() => setAsk(d.day)}>다시하기</button></div>
+          <div className="row"><button className="btn sub small" onClick={() => onOpen(d.day)}>보기</button></div>
         </div>
       ))}</div>
-      {ask != null && (
-        <div className="modal">
-          <div className="card dialog">
-            <p className="jua big">{ask}일부터 다시 해요. {ask}일 이후 기록은 모두 지워져요.</p>
-            <div className="row end">
-              <button className="btn sub" onClick={() => setAsk(null)}>취소</button>
-              <button className="btn" onClick={() => onRetryFrom(ask)}>다시하기</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

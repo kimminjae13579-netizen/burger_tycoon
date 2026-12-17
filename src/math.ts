@@ -1,6 +1,6 @@
 // 영업 계획서: 문제를 만들고 채점한다 (docs/수학.md). 같은 날이면 늘 같은 문제.
 // 돈은 원 단위 (20,000원처럼 전체 숫자). 문제 글의 {…}는 내 기록에서 온 숫자 (화면에서 밑줄).
-import { ADS, COOK, HOUR_SHARE, MATH_FX, MENUS, NEWS, OPEN_HOUR, PRICE_K, PRICE_STEP, RENT, TABLES } from './engine/config.ts';
+import { ADS, COOK, HOUR_SHARE, MATH_BONUS, MATH_FX, MENUS, NEWS, OPEN_HOUR, PRICE_K, PRICE_STEP, RENT, TABLES } from './engine/config.ts';
 import type { AdId } from './engine/config.ts';
 import type { MenuId } from './engine/config.ts';
 import { priceFactor } from './engine/day.ts';
@@ -25,6 +25,10 @@ export type Q = {
 };
 
 type A = (number | null)[];
+// 영업 계획서 지원금 합계. wrong: 문항마다 틀린 횟수. now: 계획서에서 바로 주는 몫만 (결정 문항 빼고)
+export function mathBonus(qs: Q[], answers: A[], wrong: number[], now = false) {
+  return qs.reduce((s, q, i) => s + (now && q.decides ? 0 : grade(q, answers[i] ?? []) ? MATH_BONUS[wrong[i] ?? 0] ?? 0 : 0), 0);
+}
 export function applyMath(qs: Q[], answers: A[], plan: Plan) {
   const p = structuredClone(plan);
   const locked = qs.flatMap((q, i) => q.apply?.(answers[i] ?? [], p) ?? []);
@@ -55,7 +59,8 @@ const table = (m: MenuId, ps: number[]) => ps.map((p) => `${w(p)} → 손님 ${g
 
 // 영업 계획서는 영업 준비보다 먼저 푼다. 문제 숫자는 본점 기록과 오늘 뉴스 (docs/수학.md).
 // prev(지난 결과, 오래된 것부터)는 13·15일 문항이 쓴다.
-export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] {
+// cash: 그날 아침 가진 돈 (테이블은 이 돈 안에서만 산다). 모르면(개발용 모음) 제한 없음
+export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash = Infinity): Q[] {
   if (day === 1) {
     const c = MENUS.basic.cost, F = COOK.baseWage + RENT;
     const ps = [3500, 4000, 4500, 5000];
@@ -105,9 +110,9 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
         hint: ([v]) => (near(v, n0 - n1) ? '손님이 줄었죠? 줄어든 것은 −로 나타내세요.' : '(5,000원일 때 손님) − (4,500원일 때 손님)을 계산해 보세요.'),
       },
       {
-        title: '몇 배일까', kind: 'number', answer: [n1 / n0],
-        text: `${head}\n5,000원일 때 손님 수는 4,500원일 때의 몇 배일까요?\n소수로 나타내 보세요.`,
-        hint: ([v]) => (near(v, n0 / n1) ? '나누는 순서를 바꿔 보세요. 5,000원일 때 손님 ÷ 4,500원일 때 손님이에요.' : `${n1} ÷ ${n0}을 계산해 보세요.`),
+        title: '매출의 변화', kind: 'number', unit: '원', answer: [5000 * n1 - 4500 * n0],
+        text: `${head}\n가격을 4,500원에서 5,000원으로 올리면\n매출은 얼마나 변할까요? (줄면 −)`,
+        hint: ([v]) => (near(v, 4500 * n0 - 5000 * n1) ? '값을 올렸는데 매출은 줄었죠? 줄어든 것은 −로 나타내세요.' : `(5,000원 × ${n1}명) − (4,500원 × ${n0}명)을 계산해 보세요.`),
       },
       {
         title: '가장 좋은 가격', kind: 'number', unit: '원', answer: [best],
@@ -121,6 +126,8 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
   if (day === 3) {
     const per = 5 * MENUS.basic.base, xs = [1, 2, 3, 4, 5], goal = 140_000;
     const head = `본점에서 테이블을 1개 더 놓으면\n점심에 손님이 5명 더 앉을 수 있었어요.\n버거는 1개 ${w(MENUS.basic.base)}이에요.`;
+    // 가진 돈으로 살 수 있는 테이블 수
+    const afford = Math.max(0, Math.min(TABLES.max - TABLES.start, Math.floor(cash / TABLES.price)));
     return [
       {
         title: '정비례 그래프', kind: 'plot', unit: '원', answer: xs.map((x) => per * x),
@@ -139,11 +146,11 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[]): Q[] 
         hint: ([v]) => (near(v, goal * per) ? 'y에 넣고 x를 구해야 해요. 곱하지 말고 나눠 보세요.' : `2번 식의 y에 ${goal.toLocaleString('ko-KR')}을 넣어 보세요.`),
       },
       {
-        title: '테이블 사기', kind: 'number', unit: '개', answer: [TABLES.max - TABLES.start],
-        text: `우리 가게도 테이블을 1개 더 놓으면 점심 매출이 하루 ${w(per)} 늘어요.\n테이블은 1개 ${w(TABLES.price)}이고, 한 번 사면 15일까지 계속 써요.\n오늘 테이블을 몇 개 더 살까요? (0~${TABLES.max - TABLES.start}개)`,
-        decides: '답한 개수만큼 오늘 테이블을 사요.',
-        apply: ([v], p) => { p.tables = TABLES.start + pick(v, 0, TABLES.max - TABLES.start, 0); return ['tables']; },
-        hint: () => `테이블 1개 값(${w(TABLES.price)})을 며칠이면 벌 수 있을지, 남은 날과 비교해 보세요.`,
+        title: '테이블 사기', kind: 'number', unit: '개', answer: [afford],
+        text: `우리 가게도 테이블을 1개 더 놓으면 점심 매출이 하루 ${w(per)} 늘어요.\n테이블은 1개 ${w(TABLES.price)}이고, 한 번 사면 15일까지 계속 써요.${Number.isFinite(cash) ? `\n지금 가진 돈은 {${w(cash)}}이에요. 가진 돈 안에서만 살 수 있어요.` : ''}\n오늘 테이블을 몇 개 더 살까요? (0~${TABLES.max - TABLES.start}개)`,
+        decides: '답한 개수만큼 오늘 테이블을 사요. 가진 돈보다 많이 살 수는 없어요.',
+        apply: ([v], p) => { p.tables = TABLES.start + pick(v, 0, afford, 0); return ['tables']; },
+        hint: ([v]) => (v != null && v > afford ? `가진 돈으로는 ${afford}개까지만 살 수 있어요. 가진 돈 ÷ 테이블 1개 값을 계산해 보세요.` : `테이블 1개 값(${w(TABLES.price)})을 며칠이면 벌 수 있을지, 남은 날과 비교해 보세요.`),
       },
     ];
   }

@@ -1,5 +1,8 @@
-// D3 영업 계획서: 문항마다 [확인]을 누르면 바로 채점하고, 틀리면 정답과 풀이를 보여 준다
+// D3 영업 계획서: 문항마다 [확인]을 누르면 바로 채점한다. 틀리면 힌트를 보고 고쳐서 다시 확인, 맞혀야 다음 문항으로 (지원금: 처음 맞히면 전부, 한 번 틀리고 맞히면 절반, 그 뒤 0원)
+// 오늘 영업에 쓰이는 문항(decides)은 맞았는지 알려 주지 않고 한 번만 낸다 → 결과와 지원금은 보고서에서
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { MATH_BONUS, MATH_SHOW_AFTER } from './engine/config.ts';
 import { Boss } from './art.tsx';
 import { encodeLeaves, grade } from './math.ts';
 import type { Fig, Q } from './math.ts';
@@ -7,15 +10,24 @@ import type { Ans } from './save.ts';
 import { Guide } from './guide.tsx';
 import type { MathTip } from './story.ts';
 
+// 묻는 문장이 시작하는 줄: 처음 나오는 '?'·'~세요' 줄부터 끝까지, 그리고 그 문장으로 이어지는 앞줄 ('~면', '~의'처럼 안 끝난 줄)
+export function askFrom(lines: string[]): number {
+  let k = lines.findIndex((l) => /\?|세요\.?$/.test(l.trim()));
+  if (k < 0) return lines.length;
+  while (k > 0 && /(면|의|는|고|때|서|며)$/.test(lines[k - 1].trim()) && !/[→:]/.test(lines[k - 1])) k--;
+  return k;
+}
+
 export const parseNum = (s: string): number | null => {
   const v = s.replace(/[−–]/g, '-').replace(/,/g, '').trim();
   return v === '' || v === '-' || isNaN(Number(v)) ? null : Number(v);
 };
 
-// 문제 글: 줄바꿈과 {내 숫자} 밑줄
+// 문제 글: 줄바꿈과 {내 숫자} 밑줄. 묻는 문장 줄은 qline (영업 계획서에서 검정으로)
 export function Mine({ text }: { text: string }) {
-  return <>{text.split('\n').map((line, i) => (
-    <div key={i}>{line.split(/\{(.+?)\}/).map((p, j) => (j % 2 ? <span key={j} className="mine">{p}</span> : p))}</div>
+  const lines = text.split('\n'), k = askFrom(lines);
+  return <>{lines.map((line, i) => (
+    <div key={i} className={i >= k ? 'qline' : undefined}>{line.split(/\{(.+?)\}/).map((p, j) => (j % 2 ? <span key={j} className="mine">{p}</span> : p))}</div>
   ))}</>;
 }
 
@@ -148,20 +160,42 @@ function Memo({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-export function MathSheet({ qs, onSubmit, tips = [] }: { qs: Q[]; onSubmit: (a: Ans[]) => void; tips?: MathTip[] }) {
+// 저장된 답을 다시 답 칸 글자로 (다시하기 때 맞힌 문항을 그대로 두려고)
+const toRaw = (q: Q, a: Ans = []): string[] => a.map((v) => (v == null ? '' : q.kind === 'stem' ? String(v).slice(1).split('').join(' ') : String(v)));
+
+// carry: 오늘 다시하기 전에 낸 답. 맞힌 정답 문항은 답·틀린 횟수(지원금)를 그대로 두고, 📌 결정 문항부터 다시 푼다
+export function MathSheet({ qs, onSubmit, tips = [], top, carry }: { qs: Q[]; onSubmit: (a: Ans[], wrong: number[]) => void; tips?: MathTip[]; top?: (earned: number) => ReactNode; carry?: { answers: Ans[]; tries?: number[] } }) {
+  const kept = qs.map((x, j) => !!carry && !x.decides && grade(x, carry.answers[j] ?? []));
   const qOf = (t?: MathTip) => (t?.q === 'pin' ? Math.max(0, qs.findIndex((x) => x.decides)) : Math.min(t?.q ?? 0, qs.length - 1));
-  const [i, setI] = useState(() => qOf(tips[0]));
-  const [guiding, setGuiding] = useState(tips.length > 0);
-  const [raw, setRaw] = useState<string[][]>(() => qs.map(() => []));
+  const [i, setI] = useState(() => (carry ? Math.max(0, kept.indexOf(false)) : qOf(tips[0])));
+  const [guiding, setGuiding] = useState(!carry && tips.length > 0);
+  const [raw, setRaw] = useState<string[][]>(() => qs.map((x, j) => (kept[j] ? toRaw(x, carry!.answers[j]) : [])));
   const [memo, setMemo] = useState(false);
   const [used, setUsed] = useState(false); // 한 번 연 뒤로는 연습장을 계속 두어 쓴 것을 남긴다
-  const [checked, setChecked] = useState<boolean[]>(() => qs.map(() => false)); // 확인한 문항은 답을 못 바꾼다
+  const [done, setDone] = useState<boolean[]>(kept); // 맞혔거나, 결정 문항을 냈으면 답을 못 바꾼다
+  const [wrong, setWrong] = useState<number[]>(() => qs.map((_, j) => (kept[j] ? carry!.tries?.[j] ?? 0 : 0))); // 틀린 횟수 (고쳐서 다시 확인할 수 있다)
   const q = qs[i];
   const ans = qs.map((x, j) => toAns(x, raw[j]));
   const ok = qs.map((x, j) => grade(x, ans[j]));
-  const left = checked.indexOf(false);
+  // 정답 문항은 맞혀야, 결정 문항은 내야 다음으로 넘어간다 (선생님 결정)
+  const pass = done;
+  const left = pass.indexOf(false);
+  const prize = (j: number) => MATH_BONUS[wrong[j]] ?? 0;
+  const earned = qs.reduce((s, x, j) => s + (done[j] && !x.decides ? prize(j) : 0), 0);
+  const put = <T,>(xs: T[], v: T) => xs.map((x, j) => (j === i ? v : x));
+  const check = () => (q.decides || ok[i] ? setDone(put(done, true)) : setWrong(put(wrong, wrong[i] + 1)));
+  const dot = (j: number) => (done[j] ? (qs[j].decides ? ' sent' : ' done') : wrong[j] ? ' miss' : '');
+  let feedback: ReactNode = null;
+  if (done[i] && q.decides) feedback = <div className="feedback sent">답을 냈어요. 맞았는지는 영업이 끝난 뒤 보고서에서 알려 줄게요.</div>;
+  else if (done[i]) feedback = <div className="feedback good">맞았어요!{prize(i) > 0 && <span className="prize">지원금 +{prize(i).toLocaleString('ko-KR')}원</span>}</div>;
+  else if (wrong[i]) feedback = <div className="feedback bad">
+    <div><b>틀렸어요.</b> {prize(i) > 0 ? `고쳐서 다시 확인해 보세요. 지금 맞히면 지원금 ${prize(i).toLocaleString('ko-KR')}원이에요.` : wrong[i] >= MATH_SHOW_AFTER ? '정답을 보고 답 칸에 넣은 뒤 다시 확인하세요.' : '지원금은 없지만, 맞혀야 다음 문제로 갈 수 있어요. 힌트를 보고 고쳐 보세요.'}</div>
+    {wrong[i] >= MATH_SHOW_AFTER && <div>정답: <b>{ansText(q, q.answer)}</b></div>}
+    <div>{q.hint(ans[i])}</div>
+  </div>;
   return (
     <>
+      {top?.(earned)}
       <div className="math">
         <div className="card qcard" data-coach="qcard">
           <div className="row"><Boss size={86} pose="think" /><div className="jua big">{i + 1}. {q.title}</div></div>
@@ -170,14 +204,13 @@ export function MathSheet({ qs, onSubmit, tips = [] }: { qs: Q[]; onSubmit: (a: 
         </div>
         <div className="card answer" data-coach="answer">
           <div className="dots">{qs.map((_, j) => (
-            <button key={j} className={'dot' + (j === i ? ' now' : '') + (checked[j] ? (ok[j] ? ' done' : ' miss') : '')} onClick={() => setI(j)}>{j + 1}</button>
+            <button key={j} className={'dot' + (j === i ? ' now' : '') + dot(j)} disabled={left >= 0 && j > left} onClick={() => setI(j)}>{j + 1}</button>
           ))}</div>
-          <div className={'ansWrap' + (checked[i] ? ' locked' : '')}>
-            <AnswerInput key={i} q={q} raw={raw[i]} set={(r) => setRaw(raw.map((x, j) => (j === i ? r : x)))} />
+          <div className={'ansWrap' + (done[i] ? ' locked' : '')}>
+            <AnswerInput key={i} q={q} raw={raw[i]} set={(r) => setRaw(put(raw, r))} />
           </div>
           {q.decides && <div className="decides" data-coach="pin">{q.decides}</div>}
-          {checked[i] && (ok[i] ? <div className="feedback good">맞았어요!</div>
-            : <div className="feedback bad"><div>정답: <b>{ansText(q, q.answer)}</b></div><div>{q.hint(ans[i])}</div></div>)}
+          {feedback}
         </div>
       </div>
       {used && <Memo open={memo} onClose={() => setMemo(false)} />}
@@ -185,9 +218,9 @@ export function MathSheet({ qs, onSubmit, tips = [] }: { qs: Q[]; onSubmit: (a: 
       <div className="bottom">
         <button className="btn sub" style={{ marginRight: 'auto' }} onClick={() => { setUsed(true); setMemo(!memo); }}>{memo ? '✏️ 연습장 닫기' : '✏️ 연습장'}</button>
         <button className="btn sub" disabled={i === 0} onClick={() => setI(i - 1)}>← 이전</button>
-        {!checked[i] ? <button className="btn" disabled={ans[i].some((v) => v == null)} onClick={() => setChecked(checked.map((c, j) => c || j === i))}>확인</button>
-          : left < 0 ? <button className="btn" onClick={() => onSubmit(ans)}>영업 준비하러 가기 →</button>
-          : <button className="btn" onClick={() => setI(i < qs.length - 1 && !checked[i + 1] ? i + 1 : left)}>다음 →</button>}
+        {!done[i] && <button className="btn" disabled={ans[i].some((v) => v == null)} onClick={check}>{wrong[i] ? '다시 확인' : '확인'}</button>}
+        {pass[i] && (left < 0 ? <button className="btn" onClick={() => onSubmit(ans, wrong)}>영업 준비하러 가기 →</button>
+          : <button className="btn" onClick={() => setI(i < qs.length - 1 && !pass[i + 1] ? i + 1 : left)}>다음 →</button>)}
       </div>
     </>
   );

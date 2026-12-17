@@ -4,7 +4,7 @@ import { START_CASH, TABLES } from './engine/config.ts';
 import { simulateDay } from './engine/day.ts';
 import type { DayResult, Plan, ShopState } from './engine/day.ts';
 import { middlePlan } from './engine/student.ts';
-import { applyMath, makeQuestions } from './math.ts';
+import { applyMath, makeQuestions, mathBonus } from './math.ts';
 import { firstPlan } from './plan.tsx';
 import { newSave } from './save.ts';
 import type { DayRow, Save } from './save.ts';
@@ -15,12 +15,13 @@ export function jumpSave(n: number, name = '시험 가게', color = '#4FB3A9'): 
   let prev: DayResult | undefined, pp: Plan | undefined;
   for (let d = 1; d < n; d++) {
     st = { ...st, day: d };
-    const qs = makeQuestions(d, pp ?? firstPlan(), days.map((r) => r.result!));
+    const qs = makeQuestions(d, pp ?? firstPlan(), days.map((r) => r.result!), st.cash);
     const ans = qs.map((q) => [...q.answer]);
     const plan = applyMath(qs, ans, middlePlan(st, 'normal', prev, pp)).plan;
     const r = simulateDay(st, plan, 'normal');
-    const cash_after = st.cash + r.profit + r.bonus;
-    days.push({ day: d, active: true, plan, planned: true, math_answers: ans, math_result: qs.map(() => true), result: r, profit: r.profit, cash_after });
+    const tries = qs.map(() => 0);
+    const cash_after = st.cash + r.profit + mathBonus(qs, ans, tries);
+    days.push({ day: d, active: true, plan, planned: true, math_answers: ans, math_result: qs.map(() => true), math_tries: tries, result: r, profit: r.profit, cash_after });
     st = { day: d + 1, cash: cash_after, owned: r.owned, tables: r.tables };
     prev = r; pp = plan;
   }

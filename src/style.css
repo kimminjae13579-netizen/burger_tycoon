@@ -163,6 +163,10 @@ button:disabled { opacity: .4; cursor: default; }
 .form { background: #fff; border-top: 2px solid var(--line); border-left: 2px solid var(--line); padding: 20px 26px; overflow-y: auto; }
 .form h3 { font-weight: 700; font-size: 26px; margin: 0 0 6px; display: flex; align-items: baseline; gap: 14px; }
 .menuRow { display: grid; grid-template-columns: 56px 200px 230px 1fr; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 2px dashed var(--line); }
+/* 메뉴 탭: 가격과 재료를 한 줄에 */
+.menuRow.both { grid-template-columns: 56px 1fr 176px 176px 56px; gap: 10px; }
+.menuRow.both .val { width: 84px; font-size: 20px; }
+.menuRow.both.head { padding: 4px 0 0; border-bottom: 0; text-align: center; }
 .icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; background: var(--cream2); }
 .name { font-weight: 700; font-size: 21px; }
 .new { font-weight: 700; font-size: 13px; background: var(--mustard); border-radius: 99px; padding: 1px 8px; vertical-align: 3px; }
@@ -202,6 +206,7 @@ input.val::-webkit-inner-spin-button { display: none; }
 /* 영업 계획서 */
 .math { display: grid; grid-template-columns: 520px 1fr; gap: 22px; padding: 22px 26px; height: calc(720px - 64px - 84px); }
 .qcard { padding: 22px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.qcard .qline { color: #000; } /* 묻는 문장만 검정 (자료 줄은 갈색 그대로) */
 .mine { border-bottom: 3px solid var(--mustard); font-weight: bold; padding: 0 2px; }
 .answer { padding: 22px 26px; display: flex; flex-direction: column; gap: 20px; }
 .dots { display: flex; gap: 10px; }
@@ -209,12 +214,15 @@ input.val::-webkit-inner-spin-button { display: none; }
 .dot.done { background: var(--teal); border-color: var(--teal); color: #fff; }
 .dot.miss { background: var(--coral); border-color: var(--coral); color: #fff; }
 .dot.now { border-color: var(--coral); color: var(--coral); }
-.dot.done.now, .dot.miss.now { color: #fff; outline: 3px solid var(--brown); outline-offset: 2px; }
+.dot.sent { background: var(--brown); border-color: var(--brown); color: #fff; }
+.dot.done.now, .dot.miss.now, .dot.sent.now { color: #fff; outline: 3px solid var(--brown); outline-offset: 2px; }
 .ansWrap { display: contents; }
 .ansWrap.locked { pointer-events: none; } /* 확인한 답은 못 바꿈 */
 .feedback { font-size: 20px; line-height: 1.5; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; text-wrap: pretty; }
 .feedback.good { background: #e3f4f0; color: var(--teal); font-weight: 700; font-size: 24px; }
 .feedback.bad { background: #fdecea; }
+.feedback.sent { background: var(--cream2); }
+.feedback .prize { font-size: 20px; color: var(--brown); }
 .feedback.bad b { color: #c9675a; }
 .slots { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 28px; flex-wrap: wrap; background: var(--cream); border-radius: 16px; padding: 18px; }
 .ans { font-weight: 700; font-size: 28px; width: 170px; height: 58px; text-align: center; border: 3px solid var(--teal); border-radius: 12px; color: var(--brown); }

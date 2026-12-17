@@ -1,7 +1,7 @@
 // 하루 영업 계산. 같은 입력이면 항상 같은 결과 (무작위 없음). 게임 속 1분 단위로 진행한다.
 import {
   ADS, ALBA, VISITOR_SCALE, BOX_BASE_PLUS, MATH_FX, BULK, COOK, DELIVER_MIN, EAT_IN, EAT_MIN, DRINKS, HOURS, HOUR_SHARE,
-  MENUS, NEWS, OPEN_HOUR, ORDER, PLAYER_ACTION_MIN, PLAYER_ORDER_MIN, PLAYER_CLEAN_MIN, PREDICT_BONUS, PRICE_FACTOR_MAX, PRICE_K, RENT, RESTOCK, ORDER_MIX,
+  MENUS, NEWS, OPEN_HOUR, ORDER, PLAYER_ACTION_MIN, PLAYER_ORDER_MIN, PLAYER_CLEAN_MIN, PRICE_FACTOR_MAX, PRICE_K, RENT, RESTOCK, ORDER_MIX,
   SEAT_LOSS_CAP, SERVICE, SIDES, TABLES, UPGRADES, WAIT_QUEUE_MIN, WAIT_SEAT_MIN,
 } from './config.ts';
 import type { AdId, ItemId, MenuId, SideId, UpgradeId } from './config.ts';
@@ -17,7 +17,6 @@ export type Plan = {
   buy: UpgradeId[];
   tables: number; // 오늘 쓸 테이블 수 (가진 것보다 많으면 그만큼 산다)
   group?: boolean;
-  predict: number; // 예상 버거 판매량
   // 영업 계획서에서 정한 것 (MATH_FX). box·cone은 다음 날로 이어지고, sample·adHit은 그날만 쓴다
   box?: number; cone?: number; sample?: number; adHit?: boolean;
 };
@@ -42,7 +41,6 @@ export type DayResult = {
   revenue: number;
   cost: { ingredient: number; pack?: number; fixed: number; labor: number; ads: number; fee: number; tables: number; upgrades: number };
   profit: number;
-  bonus: number;
   hourlyArrivals: number[];
   hourlySold: number[];
   soldOutAt: Partial<Record<ItemId, number>>; // 재료가 떨어진 게임 속 분
@@ -351,7 +349,6 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     const staffOn = staff.filter((s) => on(s, hour)).length;
     const grouping = !!group && !groupDone && hour >= group.at && hour < group.due;
     let rate = COOK.baseRate + (grouping ? 0 : staffOn * COOK.staffRate);
-    if (owned.includes('tools')) rate *= COOK.toolMult;
     budget = Math.min(budget + rate / 60, 1 + rate / 60);
     fry = Math.min(fry + COOK.fryRate / 60, 1 + COOK.fryRate / 60);
 
@@ -444,7 +441,6 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   cost.pack = pack;
   revenue = Math.round(revenue);
   const profit = revenue - Object.values(cost).reduce((a, b) => a + b, 0);
-  const bonus = burgersSold > 0 && Math.abs(plan.predict - burgersSold) <= burgersSold * PREDICT_BONUS.within ? PREDICT_BONUS.amount : 0;
 
-  return { sold, burgersSold, sets, arrived, lost, waste: { ...ing }, groupDone, revenue, cost, profit, bonus, hourlyArrivals, hourlySold, soldOutAt, owned, tables };
+  return { sold, burgersSold, sets, arrived, lost, waste: { ...ing }, groupDone, revenue, cost, profit, hourlyArrivals, hourlySold, soldOutAt, owned, tables };
 }

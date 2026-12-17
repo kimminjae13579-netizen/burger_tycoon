@@ -81,7 +81,7 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
 
   const shiftRows = (kind: 'albas' | 'staff', label: string, max: number, pay: number) => (
     <Lock on={L(kind)}><div className="block" data-coach={kind}>
-      <div className="row head"><span className="name">{label} <LockTag show={L(kind)} /></span><span className="muted">시급 {won(pay * wage)}</span></div>
+      <div className="row head"><span className="name">{label} <LockTag show={L(kind)} /></span><span className="muted">시급 {won(pay * wage)}{kind === 'staff' && <small className="staffNote"> · 주방 조리 속도가 빨라집니다</small>}</span></div>
       {plan[kind].map((s, i) => (
         <div className="row" key={i}>
           <span className="name">{label} {i + 1}</span>

@@ -425,3 +425,4 @@ input.val::-webkit-inner-spin-button { display: none; }
 .plot.fig .k1 { fill: var(--brown); }
 .plot.fig .k2 { fill: #2f9e8f; }
 .menuRow .prevSold { font-size: 13px; }
+.staffNote { font-size: 13px; }

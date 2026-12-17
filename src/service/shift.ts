@@ -33,7 +33,7 @@ export const taskName = (j: Task) => {
       return j.seat + 1 + '번 치우기';
   }
 };
-export const roles = { serve: '서빙', clean: '청소' };
+export const roles = { serve: '서빙', clean: '청소', order: '주문' };
 export const periods = [
   '아침 영업',
   '아침 영업',
@@ -59,7 +59,7 @@ export type Actor = Point & {
 };
 type Ticket = { task: Task; route: Point[]; stamp?: number };
 const actor = (id: number, p: Point): Actor => ({ id, ...p, path: [] });
-const atDesk = (i: number) => ({ x: 561 + i * 69, y: 216 });
+const atDesk = (i: number) => ({ x: 561 + (i % 5) * 69, y: 216 });
 
 // 실시간 입력과 이동은 화면에서 처리하고, 매출에 영향을 주는 행동만 분 단위로 기록한다.
 export class ShiftGame {
@@ -182,7 +182,7 @@ export class ShiftGame {
     const clean: Task | undefined = this.dirty.length ? { kind: 'clean', seat: this.dirty[0] } : undefined;
     const pick: Task | undefined = this.ready.length ? { kind: 'pick', seat: this.ready[0] } : undefined;
     const order: Task | undefined = this.customer ? { kind: 'order' } : undefined;
-    if (duty) return { clean, serve: pick }[duty];
+    if (duty) return { clean, serve: pick, order }[duty];
     if (!this.seatsFree && clean) return clean;
     return pick || order || clean;
   }
@@ -370,7 +370,7 @@ export class ShiftGame {
       );
     }
     if (t % 60 === 0) {
-      if (!t && this.state.day === SERVICE.assistDay) notices.push('2 서빙 · 3 청소로 한 건씩 지원해요');
+      if (!t && this.state.day === SERVICE.assistDay) notices.push('2 서빙 · 3 청소 · 4 주문으로 한 건씩 지원해요');
       if (!t && this.state.day === SERVICE.managerDay) notices.push('사장 반복 지원 시작 · 움직이면 취소돼요');
       if (t === 120 || t === 420 || t === 540) notices.push(periods[t / 60]);
       for (const [label, shifts] of [

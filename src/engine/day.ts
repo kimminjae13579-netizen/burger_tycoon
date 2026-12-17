@@ -38,7 +38,7 @@ export type Skill = 'busy' | 'normal' | 'idle';
 // order: 주문 접수, pick: 선반에서 들기, serve: 손님에게 전달, clean: 더러운 자리 청소 시작
 // restock: 재료 추가 주문 (RESTOCK.delayMin 뒤 도착, 값은 RESTOCK.markup배)
 // shortcut: 걷는 시간이 맞는지(사람이 할 수 있는 속도인지)는 아직 확인하지 않는다. 학급판 서버에서 확인한다.
-export type Priority = 'serve' | 'clean';
+export type Priority = 'serve' | 'clean' | 'order';
 export type Action = { t: number; type: 'order' | 'pick' | 'serve' | 'clean' | 'restock' | 'priority' | 'hand' | 'group'; seat?: number; qty?: Partial<Record<ItemId, number>>; priority?: Priority; accept?: boolean };
 export type ShopState = { day: number; cash: number; owned: UpgradeId[]; tables?: number }; // tables: 가진 테이블 (없으면 처음 수)
 
@@ -304,7 +304,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     while (ai < actions.length && actions[ai].t <= t) {
       const a = actions[ai++];
       const seat = a.seat != null ? seats[a.seat] : undefined;
-      if (a.type === 'priority' && albas.length && (a.priority === 'clean' || a.priority === 'serve')) {
+      if (a.type === 'priority' && albas.length && (a.priority === 'clean' || a.priority === 'serve' || a.priority === 'order')) {
         live.priority = a.priority;
       } else if (a.type === 'order' && playerOrderAt !== t) {
         const c = orderable(queue, seats, t);
@@ -341,6 +341,10 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     albas.forEach((a, i) => {
       if (!on(a.shift, hour)) { live.albas[i] = null; return; }
       if (a.freeAt > t) return;
+      if (live.priority === 'order') { // 알바가 주문 받기 우선
+        const c = orderable(queue, seats, t);
+        if (c) { takeOrder(c, t); a.freeAt = t + PLAYER_ORDER_MIN; live.albas[i] = 'counter'; return; }
+      }
       if (live.counter.length && live.priority === 'serve') {
         const x = live.counter.shift()!;
         checkout(x.menu, x.drink, x.amount, -1, t);

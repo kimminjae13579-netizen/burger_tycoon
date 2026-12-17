@@ -260,7 +260,7 @@ export function Toolbar({ game: g, target, dispatch, refresh, stock }: ToolbarPr
                     : '알바 퇴근'}
             </span>
             {!!g.plan.albas.length &&
-              (['serve', 'clean'] as const).map((p) => (
+              (['serve', 'clean', 'order'] as const).map((p) => (
                 <button
                   key={p}
                   aria-pressed={g.live.priority === p}

@@ -59,7 +59,8 @@ export const COOK = {
   staffRate: 10, staffWage: 15_000, staffMax: 2, staffUnlock: 7,
   fryRate: 12, // 치킨 버거는 튀김기가 따로 튀긴다 (주방 능력을 쓰지 않음)
 };
-export const ALBA = { wage: 10_000, unlock: 4, max: 2, cleanMin: 5, serveMin: 5 };
+export const ALBA = { wage: 10_000, unlock: 4, max: 5,
+   cleanMin: 5, serveMin: 5 };
 // 주문 받기: 주문을 받은 손님만 조리한다. 학생은 계산대에서 Space 한 번에 1명(게임 속 1분에 최대 1명).
 export const ORDER = {
   walkMin: 2, // 문에서 계산대까지

@@ -133,7 +133,8 @@ function Day({ state, plan, tutorial, name, color, restart, onFinish }: Props & 
       else if (c === 'KeyM') mute();
       else if (c === 'Enter' && g.soldOut && !(e.target instanceof HTMLButtonElement)) closeEarly();
       else if (c === 'KeyQ' || c === 'KeyE') g.priority(c === 'KeyQ' ? 'serve' : 'clean');
-      else if (c === 'Digit2' || c === 'Digit3') g.assign(c === 'Digit2' ? 'serve' : 'clean');
+      else if (c === 'Digit2' || c === 'Digit3' || c === 'Digit4') g.assign(c === 'Digit2' ? 'serve' : c === 'Digit3' ? 'clean' : 'order');
+      else if (c === 'KeyR') g.priority('order');
       else k.add(c);
       refresh();
     };

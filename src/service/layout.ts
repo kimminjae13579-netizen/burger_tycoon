@@ -1,7 +1,7 @@
 // 좌표는 발밑 기준이다. 직접 조작, 클릭 이동, 자동 지원이 같은 경계와 접근 범위를 쓴다.
 export type Point = { x: number; y: number };
 export type Task = { kind: 'order' } | { kind: 'store' } | { kind: 'pick' | 'serve' | 'clean'; seat: number };
-export type Duty = 'serve' | 'clean';
+export type Duty = 'serve' | 'clean' | 'order';
 export const door = { x: 128, y: 724 };
 export const lineSpot = (i: number) => ({ x: 53 + (i % 3) * 72, y: 583 + Math.floor(i / 3) * 91 });
 export const distance = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y);

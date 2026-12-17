@@ -164,7 +164,7 @@ button:disabled { opacity: .4; cursor: default; }
 .form h3 { font-weight: 700; font-size: 26px; margin: 0 0 6px; display: flex; align-items: baseline; gap: 14px; }
 .menuRow { display: grid; grid-template-columns: 56px 200px 230px 1fr; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 2px dashed var(--line); }
 /* 메뉴 탭: 가격과 재료를 한 줄에 */
-.menuRow.both { grid-template-columns: 56px 1fr 200px 152px 56px; gap: 10px; }
+.menuRow.both { grid-template-columns: 56px 1fr 200px 152px; gap: 10px; }
 .menuRow.both .val { width: 60px; font-size: 20px; white-space: nowrap; }
 .menuRow.both > :nth-child(3) .val { width: 108px; } /* 가격은 "4,000원"이 한 줄로 */
 .menuRow.both.head { padding: 4px 0 0; border-bottom: 0; text-align: center; }

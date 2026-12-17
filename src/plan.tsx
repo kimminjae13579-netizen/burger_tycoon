@@ -47,7 +47,14 @@ type Props = { day: number; cash: number; owned: UpgradeId[]; tables: number; in
 
 export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach = [], locked = [] }: Props) {
   const L = (k: string) => locked.includes(k);
-  const [plan, setPlan] = useState<Plan>(() => structuredClone(initial));
+  // 그날 나온 메뉴는 모두 판다 (켜기 스위치 없음). 영업 계획서 📌에서 안 팔기로 한 메뉴(menu: 잠금)만 뺀다
+  const sellAll = (src: Plan) => {
+    const p = structuredClone(src);
+    for (const it of [...unlockedMenus(day), ...unlockedSides(day)] as ItemId[])
+      if (p.prices[it] == null && !L('menu:' + it)) { p.prices[it] = basePrice(it, owned); p.qty[it] ??= 0; }
+    return p;
+  };
+  const [plan, setPlan] = useState<Plan>(() => sellAll(initial));
   const [tab, setTab] = useState<Tab>(coach[0]?.tab ?? 'menu');
   const [guiding, setGuiding] = useState(coach.length > 0);
   const [confirm, setConfirm] = useState(false);
@@ -104,7 +111,7 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
         <div className="form" data-coach="form">
           {tab === 'menu' && <>
             <h3 data-coach="bulk">오늘 팔 메뉴 <span className="muted small">재료 {BULK.slice().reverse().map((b) => `${b.min}개 이상 ${b.off * 100}%`).join(' · ')} 할인</span></h3>
-            <div className="menuRow both head muted small"><span /><span /><span>가격</span><span>재료 (개){cap < 999 ? ` · 최대 ${cap}개` : ''}</span><span /></div>
+            <div className="menuRow both head muted small"><span /><span /><span>가격</span><span>재료 (개){cap < 999 ? ` · 최대 ${cap}개` : ''}</span></div>
             {items.map((it) => {
               const base = basePrice(it, owned);
               const on = plan.prices[it] != null;
@@ -113,10 +120,8 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
                   <div className="icon">{ICON[it]}</div>
                   <div><div className="name">{itemName(it)} <New show={unlockOf(it) === day} /><LockTag show={L('price:' + it) || L('menu:' + it) || L('qty:' + it)} /></div><div className="muted small">재료 1세트 {won(unitCost(it, day, plan))}</div></div>
                   {on ? <Lock on={L('price:' + it)}><Stepper value={plan.prices[it]!} step={PRICE_STEP} min={base / 2} max={base * 2} show={won} set={(v) => up((p) => { p.prices[it] = v; })} /></Lock> : <span />}
-                  {on ? <div data-coach={'ing-' + it}><Lock on={L('qty:' + it)}><Stepper value={plan.qty[it] ?? 0} step={10} min={0} max={cap} set={(v) => up((p) => { p.qty[it] = v; })} /></Lock></div> : <span />}
-                  <div className="muted small right"><Lock on={L('price:' + it) || L('menu:' + it)}><Toggle on={on} set={(v) => up((p) => {
-                    if (v) { p.prices[it] = base; p.qty[it] ??= 0; } else delete p.prices[it];
-                  })} /></Lock></div>
+                  {on ? <div data-coach={'ing-' + it}><Lock on={L('qty:' + it)}><Stepper value={plan.qty[it] ?? 0} step={5} min={0} max={cap} set={(v) => up((p) => { p.qty[it] = v; })} /></Lock></div>
+                    : <span className="muted small">영업 계획서에서 안 팔기로 했어요</span>}
                 </div>
               );
             })}
@@ -189,7 +194,7 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
       </div>
 
       <div className="bottom">
-        <button className="btn sub" onClick={() => setPlan(structuredClone(initial))}>어제와 같게</button>
+        <button className="btn sub" onClick={() => setPlan(sellAll(initial))}>어제와 같게</button>
         <button className="btn" data-coach="submit" disabled={selling.length === 0} onClick={() => setConfirm(true)}>제출 →</button>
       </div>
 

@@ -23,6 +23,7 @@ function paint(a: Actor, dx: number, dy: number, now: number, pose?: number) {
 // React 매분 갱신과 별개로 걷는 그림만 매 프레임 움직인다.
 export function animate(g: ShiftGame, dt: number, minuteMs: number, now: number, mx: number, my: number) {
   paint(g.me, mx, my, now);
+  if (g.me.el) g.me.el.style.zIndex = g.me.x < 260 && g.me.y < 350 ? '2' : ''; // 계산대 안쪽에서는 모니터 뒤로 서서 모니터를 가리지 않게
   for (const a of g.visitors.values()) {
     const { dx, dy } = advance(a, a.path, (dt * 225) / minuteMs);
     const seat = a.seat != null && !a.path.length && !a.out ? g.live.seats[a.seat] : undefined;

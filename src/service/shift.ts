@@ -60,7 +60,7 @@ export type Actor = Point & {
 };
 type Ticket = { task: Task; route: Point[]; stamp?: number };
 const actor = (id: number, p: Point): Actor => ({ id, ...p, path: [] });
-const atDesk = (i: number) => ({ x: 561 + (i % 5) * 69, y: 216 });
+const atDesk = (i: number) => ({ x: 561 + (i % 3) * 66, y: 216 + Math.floor(i / 3) * 50 }); // 알바 대기 자리: 테이블(x 780~)과 겹치지 않게 두 줄로
 
 // 실시간 입력과 이동은 화면에서 처리하고, 매출에 영향을 주는 행동만 분 단위로 기록한다.
 export class ShiftGame {

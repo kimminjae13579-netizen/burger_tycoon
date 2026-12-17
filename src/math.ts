@@ -388,7 +388,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
 
   if (day === 13) {
     // 본점 어제 손님 20명이 가게에 들어온 시각(시)을 직접 세어 도수분포표를 완성한다
-    const times = [16, 17, 11, 12, 18, 15, 13, 10, 16, 12, 19, 13, 14, 17, 11, 13, 18, 15, 16, 12, 14, 15, 16, 12, 14, 17, 13, 15, 16, 10, 14, 13, 17, 15, 16, 12, 14, 11, 19, 18];
+    const times = [13, 17, 11, 12, 18, 15, 13, 10, 16, 12, 19, 13, 14, 17, 11, 13, 18, 15, 16, 12];
     const labels = ['10시 이상 12시 미만', '12시 이상 14시 미만', '14시 이상 16시 미만', '16시 이상 18시 미만', '18시 이상 20시 미만'];
     const cls = labels.map((_, k) => times.filter((t) => t >= 10 + 2 * k && t < 12 + 2 * k).length);
     const head = `본점 손님 ${times.length}명이 어제 가게에 들어온 시각(시)이에요.\n${times.join(', ')}\n2시간 간격으로 나눠요. 시작 시각 이상, 끝 시각 미만이에요.`;
@@ -402,7 +402,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 14) {
-    const labels = ['0~4천', '4천~8천', '8천~1만2천', '1만2천~1만6천', '1만6천~2만'], values = [12, 20, 10, 6, 2];
+    const labels = ['0~4천', '4천~8천', '8천~1만2천', '1만2천~1만6천', '1만6천~2만'], values = [10, 15, 10, 10, 5];
     const total = values.reduce((a, b) => a + b, 0), over = values.slice(2).reduce((a, b) => a + b, 0), day100 = 100;
     const fig: Fig = { type: 'bars', labels, values, x: '한 번에 쓴 돈(원)', y: '손님(명)' };
     const head = `본점 손님 ${total}명이 한 번에 쓴 돈을 히스토그램으로 나타냈어요.`;

@@ -144,6 +144,7 @@ export type Live = {
   lost: DayResult['lost'];
   left: number; // 이번 분에 떠난 손님
   restocked: boolean; // 이번 분에 추가 재료가 도착함
+  holdOrders?: boolean; // 사장이 [주문]을 골랐으면 알바는 주문을 받지 않는다
   albas: (number | 'counter' | 'order' | 'hand' | null)[]; // 알바가 돕는 자리 번호 / 주문 받는 중 / 포장 건네는 중 / 대기 / 근무 아님
   group?: { made: number; qty: number; done: boolean; state: 'wait' | 'accepted' | 'declined' }; // wait: 아직 대답 안 함(받을지 묻는 중)
 };
@@ -363,7 +364,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         seats[dirty].until = a.freeAt = t + ALBA.taskMin;
         live.albas[i] = dirty;
       } else {
-        const c = orderable(queue, seats, t);
+        const c = !live.holdOrders && orderable(queue, seats, t);
         if (c) { takeOrder(c, t); a.freeAt = t + PLAYER_ORDER_MIN; live.albas[i] = 'order'; }
         else live.albas[i] = 'counter';
       }

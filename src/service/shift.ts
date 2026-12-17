@@ -206,6 +206,7 @@ export class ShiftGame {
     this.ticket = undefined;
     this.duty = undefined;
     this.wait = undefined;
+    this.live.holdOrders = false;
   }
   assign(duty: Duty) {
     if (this.state.day < SERVICE.assistDay) return;
@@ -213,6 +214,7 @@ export class ShiftGame {
     this.stop();
     if (prev === duty) return;
     this.duty = duty;
+    this.live.holdOrders = duty === 'order';
   }
   priority(priority: Priority) {
     if (this.state.day >= ALBA.unlock && this.plan.albas.length) {

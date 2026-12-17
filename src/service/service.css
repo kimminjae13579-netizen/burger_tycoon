@@ -158,3 +158,9 @@
 }
 
 .service .svcHead .svcSkip { width:auto; padding:0 12px; font-family:inherit; font-size:17px; white-space:nowrap; } /* 영업 건너뛰기 */
+/* 아래 조작줄이 잘리지 않게: 포장 건네주기·단체 주문 창은 조작줄 위에 띄우고, 사장/알바 줄은 촘촘하게 */
+.svcFoot { overflow: visible; }
+.svcFoot .handBtn { position: absolute; bottom: calc(100% + 10px); left: 18px; margin: 0; z-index: 20; font-size: 18px; }
+.svcFoot .groupOffer { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); width: 460px; margin: 0; z-index: 30; text-align: center; }
+.svcRoles { gap: 2px; font-size: 15px; }
+.svcRoles button { min-width: 58px; padding: 3px 8px; }

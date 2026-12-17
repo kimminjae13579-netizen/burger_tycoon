@@ -248,8 +248,8 @@ export class ShiftGame {
     else if (this.customer && this.carried == null) this.say('계산대 안쪽 노란 칸에 서서 Space를 누르세요');
     return false;
   }
-  go(task: Task) {
-    if (task.kind === 'order') return;
+  go(task: Task, auto = false) {
+    if (task.kind === 'order' && !auto) return; // 주문은 직접(Space)이나 사장 지원 [주문]으로만
     if (!this.valid(task) || this.busy || this.t >= end - 1) return;
     if (task.kind !== 'store' && this.map.near(this.me, task)) {
       this.act(task);
@@ -287,7 +287,7 @@ export class ShiftGame {
     }
     if (!this.ticket && this.duty) {
       const j = this.suggest(this.duty);
-      if (j) this.go(j);
+      if (j) this.go(j, true);
       else if (this.state.day < SERVICE.managerDay) this.duty = undefined;
     }
     if (!this.ticket) return false;

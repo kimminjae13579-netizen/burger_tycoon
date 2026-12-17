@@ -276,7 +276,7 @@ export function Toolbar({ game: g, target, dispatch, refresh, stock }: ToolbarPr
         )}
         {day >= SERVICE.assistDay ? (
           <div>
-            <span>{day >= SERVICE.managerDay ? '사장 반복' : '사장 한 건'}</span>
+            <span>{day >= SERVICE.managerDay ? '사장 반복' : '사장(auto)'}</span>
             {(Object.keys(roles) as Duty[]).map((d) => (
               <button
                 key={d}

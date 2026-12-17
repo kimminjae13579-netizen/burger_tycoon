@@ -28,7 +28,7 @@ const unlocksOn = (d: number): Opened[] => [
   ...(Object.entries({ ...MENUS, ...SIDES }) as [ItemId, { name: string; unlock: number }][]).filter(([, m]) => m.unlock === d).map(([id, m]) => ({ name: m.name, icon: ICON[id] })),
   ...Object.values(ADS).filter((a) => a.unlock === d).map((a) => ({ name: `${a.name} 광고`, icon: '📣' })),
   ...(ALBA.unlock === d ? [{ name: '알바', icon: '🧹' }] : []),
-  ...(SERVICE.assistDay === d ? [{name: '사장 한 건 지원', icon: '☝️'}] : []),
+  ...(SERVICE.assistDay === d ? [{name: '사장(auto) 지원', icon: '☝️'}] : []),
   ...(SERVICE.managerDay === d ? [{name: '사장 반복 지원', icon: '🔁'}] : []),
   ...(COOK.staffUnlock === d ? [{ name: '일반 직원', icon: '🧑‍🍳' }] : []),
   ...Object.values(UPGRADES).filter((u) => u.unlock === d).map((u) => ({ name: u.name, icon: '🔧' })),

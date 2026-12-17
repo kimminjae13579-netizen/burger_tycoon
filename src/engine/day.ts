@@ -347,7 +347,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       if (x) {
         live.counter.shift();
         checkout(x.menu, x.drink, x.amount, -1, t);
-        a.freeAt = t + ALBA.serveMin;
+        a.freeAt = t + ALBA.taskMin;
         live.albas[i] = 'hand';
         return;
       }
@@ -356,11 +356,11 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       const dirty = seats.findIndex(s => s.state === 'dirty');
       if (ready >= 0) {
         deliver(ready, t);
-        a.freeAt = t + ALBA.serveMin;
+        a.freeAt = t + ALBA.taskMin;
         live.albas[i] = ready;
       } else if (dirty >= 0) {
         seats[dirty].state = 'cleaning';
-        seats[dirty].until = a.freeAt = t + ALBA.cleanMin;
+        seats[dirty].until = a.freeAt = t + ALBA.taskMin;
         live.albas[i] = dirty;
       } else {
         const c = orderable(queue, seats, t);

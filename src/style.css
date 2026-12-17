@@ -185,6 +185,12 @@ input.val::-webkit-inner-spin-button { display: none; }
 .toggle.on::after { left: 29px; background: var(--paper); }
 .block { padding: 12px 0; border-bottom: 2px dashed var(--line); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .block .row { gap: 14px; }
+.block .row > .name { width: 64px; } /* 알바 1·알바 2 줄이 같은 자리에서 시작하게 */
+/* −/+ 는 상자 없이 기호만 */
+.stepper .sq { border: 0; box-shadow: none; background: none; width: 34px; height: 38px; font-size: 28px; color: var(--brown); }
+.stepper .sq:hover:not(:disabled) { color: var(--coral); }
+.stepper .sq:active:not(:disabled) { transform: none; box-shadow: none; }
+.stepper .sq:disabled { color: #c9bba6; }
 .block .head { gap: 16px; }
 .tip { margin-top: 14px; background: var(--cream); border-radius: 12px; padding: 10px 14px; font-size: 16px; }
 .timeline { padding: 18px; overflow-y: auto; }

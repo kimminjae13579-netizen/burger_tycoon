@@ -228,6 +228,9 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
 
   if (day === 6) {
     const fee = NEWS[day].fee!.cost, p = MENUS.chicken.base, c = MENUS.chicken.cost, p2 = 6000;
+    const PRICES4 = [4000, 5000, 6000, 7000];
+    const profitAt = (v: number) => (v - c) * guests('chicken', v) - fee;
+    const bestIdx = PRICES4.reduce((b, v, i) => (profitAt(v) > profitAt(PRICES4[b]) ? i : b), 0);
     const head = `치킨 버거를 팔려면 오늘 튀김기 대여비 ${w(fee)}이 들어요.\n치킨 버거 1개 재료비는 ${w(c)}이에요.`;
     return [
       {
@@ -246,11 +249,11 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         hint: () => `${p2 - c}x − ${fee} = 0을 풀어 보세요.`,
       },
       {
-        title: '치킨 버거를 팔까', kind: 'choice', options: ['판다', '안 판다'], answer: [MENUS.chicken.crowd > fee / (p - c) ? 0 : 1],
-        text: `${head}\n본점에서는 치킨 버거를 ${w(p)}에 팔면 하루 약 ${MENUS.chicken.crowd}개가 팔렸어요.\n오늘 치킨 버거를 팔까요?`,
-        decides: '판다 → 메뉴에 들어가고 대여비가 들어요. 안 판다 → 메뉴에서 빠져요.',
-        apply: ([i], pl) => { if (i === 0) setPrice(pl, 'chicken', pl.prices.chicken); else delete pl.prices.chicken; return ['menu:chicken']; },
-        hint: () => '2번에서 구한 본전이 되는 판매량과, 하루에 팔릴 개수를 비교해 보세요.',
+        title: '치킨 버거를 얼마에 팔까', kind: 'choice', options: PRICES4.map((v) => w(v)), answer: [bestIdx],
+        text: `${head}\n본점에서 가격에 따라 하루 온 손님이에요.\n${table('chicken', PRICES4)}\n오늘 치킨 버거를 얼마에 팔까요?`,
+        decides: '고른 가격으로 메뉴에 들어가요.',
+        apply: ([i], pl) => { setPrice(pl, 'chicken', PRICES4[i ?? bestIdx]); return ['menu:chicken']; },
+        hint: () => '비싸면 1개당 많이 남지만 손님이 줄어요. 가격마다 (가격 − 재료비) × 손님 수 − 대여비를 구해 비교해 보세요.',
       },
     ];
   }

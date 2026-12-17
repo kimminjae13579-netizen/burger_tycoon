@@ -1,6 +1,10 @@
 // 사람 그림 (public/art: 메뉴는 Figma 생성, 사람은 tools/make-people.ts로 만듦)
 // public/art 그림 주소. 배포 주소가 /burger_tycoon/ 처럼 하위 폴더여도 맞게 BASE_URL을 붙인다
 export const ART = import.meta.env.BASE_URL + 'art/';
+export const ShopSign = ({ name }: { name: string }) => (
+  <img className="shopSign" src={ART + 'shop-sign.svg'} alt={name} />
+);
+
 const CUSTOMERS = ['student', 'office', 'grandma', 'child', 'sporty', 'mom'];
 export type Who = 'me' | 'boss' | 'alba' | 'cook' | 'staff' | { customer: number };
 const name = (who: Who) => (typeof who === 'string' ? who : CUSTOMERS[Math.abs(who.customer) % CUSTOMERS.length]);

@@ -5,7 +5,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: #EDE3D2; font-family: 'Jua', sans-serif; color: var(--brown);
        word-break: keep-all; overflow-wrap: break-word; user-select: none; }
-.stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .frame { width: 1280px; height: 720px; flex: none; position: relative; overflow: hidden; background: var(--cream); }
 .portrait { display: none; }
 @media (orientation: portrait) {
@@ -62,15 +62,13 @@ button:disabled { opacity: .4; cursor: default; }
 .bubble { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 14px 18px; line-height: 1.6; text-wrap: pretty; }
 
 /* 가게 꾸미기 · 메인 */
-.signboard { font-weight: 700; font-size: 34px; color: #fff; padding: 8px 34px; border-radius: 14px; border: 4px solid var(--brown);
-             min-width: 260px; text-align: center; text-shadow: 0 2px 0 #0003; }
+.shopSign { display: block; width: 350px; height: auto; }
 .nameInput { font-weight: 700; font-size: 26px; padding: 10px 16px; width: 320px; text-align: center; border-radius: 12px; border: 2px solid var(--line); color: var(--brown); }
 .swatch { width: 48px; height: 48px; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--line); }
 .swatch.on { box-shadow: 0 0 0 4px var(--brown); }
 /* 첫 화면: 가게 앞 (shop.svg = 1280×720 Figma 그림, 문짝은 door_l·door_r로 따로) */
 .mainScene { position: absolute; inset: 0; background: url(/art/shop.svg) 0 0/100% 100% no-repeat; }
-.shopSign { position: absolute; left: 405px; top: 92px; width: 470px; height: 96px; display: grid; place-items: center;
-            font-family: "Jua", sans-serif; font-size: 58px; color: #E04B3F; white-space: nowrap; }
+.mainScene .shopSign { position: absolute; inset: 9.5% 0 auto; margin: auto; width: 33%; }
 .shopDoor { position: absolute; left: 553px; top: 283px; width: 174px; height: 186px; padding: 0; border: 0; background: none; perspective: 500px; cursor: pointer; }
 .shopDoor .leaf { position: absolute; top: 0; width: 89px; height: 186px; background: 0 0/100% 100% no-repeat; transition: transform 0.6s ease-in; }
 .leaf.l { left: 0; background-image: url(/art/door_l.svg); transform-origin: 2px 50%; }

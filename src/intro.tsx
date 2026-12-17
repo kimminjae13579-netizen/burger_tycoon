@@ -1,6 +1,6 @@
 // 첫 영업 영상 (1일차를 처음 시작할 때): 가게 앞에서 나와 본점 매니저가 말풍선으로 이야기한다. 누르거나 Space·Enter로 다음 말, [건너뛰기]로 끝.
 import { useEffect, useState } from 'react';
-import { Walker } from './art.tsx';
+import { ShopSign, Walker } from './art.tsx';
 
 type Who = 'me' | 'boss';
 const LINES: { who: Who; text: string }[] = [
@@ -38,7 +38,7 @@ export function Intro({ name, color, onDone }: { name: string; color: string; on
   const line = LINES[n];
   return (
     <div className="mainScene intro" onClick={next}>
-      <div className="shopSign">{name}</div>
+      <ShopSign name={name} />
       <div className="shopDoor"><span className="leaf l" /><span className="leaf r" /></div>
       <div className={'introMe' + (n === 0 ? ' hop' : line.who === 'me' ? ' talking' : '')}><Walker who="me" /></div>
       {bossIn && <div className={'introBoss' + (arrived ? (line.who === 'boss' ? ' talking' : '') : ' walking')}><Walker who="boss" frame={arrived ? 0 : 8} /></div>}

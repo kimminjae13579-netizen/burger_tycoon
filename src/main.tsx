@@ -6,7 +6,7 @@ import { rollAds } from './engine/day.ts';
 import { applyMath, makeQuestions, mathBonus } from './math.ts';
 import { MathSheet } from './mathSheet.tsx';
 import { Play } from './play.tsx';
-import { ART, Boss } from './art.tsx';
+import { ART, Boss, ShopSign } from './art.tsx';
 import { firstPlan, ICON, PlanSheet, won } from './plan.tsx';
 import type { ReactNode } from 'react';
 import type { ItemId } from './engine/config.ts';
@@ -64,7 +64,7 @@ function Setup({ onDone }: { onDone: (name: string, color: string) => void }) {
     <div className="center col">
       <Boss size={140} />
       <div className="bubble big">{SHOP_NAME} 사장님, 오늘부터 가게를 열어요!</div>
-      <div className="signboard" style={{ background: SIGN_COLOR }}>{SHOP_NAME}</div>
+      <ShopSign name={SHOP_NAME} />
       <button className="btn" onClick={() => onDone(SHOP_NAME, SIGN_COLOR)}>가게 열기!</button>
     </div>
   );
@@ -119,7 +119,7 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
   return (
     <>
       <div className="mainScene">
-        <div className="shopSign">{st.shop_name}</div>
+        <ShopSign name={st.shop_name} />
         <button className={'shopDoor' + (open ? ' open' : '')} onClick={enter} aria-label="영업 일지 열기">
           <span className="leaf l" /><span className="leaf r" />
         </button>

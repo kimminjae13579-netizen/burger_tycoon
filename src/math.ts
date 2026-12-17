@@ -330,7 +330,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         hint: ([v]) => (near(v, cr * cr + 2 * cr * ch) ? '밑면이 위아래 2개예요.' : `밑면 2개(π × ${cr} × ${cr} × 2) + 옆면(2 × π × ${cr} × ${ch})을 더해 보세요.`) },
       { title: '어떤 상자', kind: 'choice', options: ['가', '나', '다'],
         decides: '고른 상자를 오늘부터 포장 손님에게 써요. 상자값은 겉넓이 1cm²에 1원이에요.', apply: ([i], p) => { p.box = pick(i, 0, 2, 0); return []; }, answer: [[A, B, C * Math.PI].indexOf(Math.min(A, B, C * Math.PI))],
-        text: `${head}\n재료비가 가장 적게 드는 상자는? (π는 약 3.14)`, hint: () => '다 상자의 겉넓이에 3.14를 곱해 가, 나와 비교해 보세요.' },
+        text: `${head}\n세 포장 상자가 모두 가격이 같을 때 어떤 포장 상자를 고를 것인가요? (π는 약 3.14)`, hint: () => '다 상자의 겉넓이에 3.14를 곱해 가, 나와 비교해 보세요.' },
     ];
   }
 

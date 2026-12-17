@@ -336,15 +336,15 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
 
   if (day === 10) {
     const v = (r: number, n: number) => (4 / 3) * r * r * r * n;
-    const a = v(2, 3), b = v(3, 2), c = v(4.5, 1);
-    const head = '값이 같은 아이스크림 3가지예요. 공 모양 아이스크림의 부피가 작을수록 재료비가 적게 들어요.\n3단: 반지름 2cm 공 3개\n2단: 반지름 3cm 공 2개\n1단: 반지름 4.5cm 공 1개';
+    const a = v(2, 3), b = v(3, 2), c = v(3, 1);
+    const head = '값이 같은 아이스크림 3가지예요. 공 모양 아이스크림의 부피가 작을수록 재료비가 적게 들어요.\n3단: 반지름 2cm 공 3개\n2단: 반지름 3cm 공 2개\n1단: 반지름 3cm 공 1개';
     return [
       { title: '3단', kind: 'number', unit: 'π cm³', answer: [a], text: `${head}\n3단 아이스크림의 부피는 몇 π cm³일까요?`,
         hint: ([x]) => (near(x, v(2, 1)) ? '공이 3개예요.' : '구의 부피는 4/3 × π × 반지름 × 반지름 × 반지름이에요.') },
       { title: '2단', kind: 'number', unit: 'π cm³', answer: [b], text: `${head}\n2단 아이스크림의 부피는 몇 π cm³일까요?`,
         hint: ([x]) => (near(x, v(3, 1)) ? '공이 2개예요.' : '구의 부피는 4/3 × π × 반지름 × 반지름 × 반지름이에요.') },
       { title: '1단', kind: 'number', unit: 'π cm³', answer: [c], text: `${head}\n1단 아이스크림의 부피는 몇 π cm³일까요?`,
-        hint: () => '4/3 × 4.5 × 4.5 × 4.5를 계산해 보세요.' },
+        hint: () => '4/3 × 3 × 3 × 3을 계산해 보세요.' },
       { title: '어떤 아이스크림', kind: 'choice', options: ['3단', '2단', '1단'],
         decides: '고른 아이스크림을 오늘부터 팔아요. 재료비는 부피(π 앞의 수) 1에 10원이에요.', apply: ([i], p) => { p.cone = pick(i, 0, 2, 1); return []; }, answer: [[a, b, c].indexOf(Math.min(a, b, c))],
         text: `${head}\n재료비가 가장 적게 드는 아이스크림은?`, hint: () => '세 부피의 π 앞 수를 비교해 보세요.' },

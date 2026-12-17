@@ -1,5 +1,6 @@
 // D2 영업 준비
 import { ART } from './art.tsx';
+import { TabIcon } from './tabIcons.tsx';
 import { useState } from 'react';
 import { Guide } from './guide.tsx';
 import type { CoachStep } from './story.ts';
@@ -69,10 +70,10 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
   const cap = news.ingredientCap ?? 999;
 
   const tabs: [Tab, string, boolean][] = [
-    ['menu', '🍔 메뉴·가격', true],
-    ['people', '🧑‍🍳 사람', day >= ALBA.unlock],
-    ['ads', '📣 광고', ads.length > 0],
-    ['shop', '🏠 가게', day >= TABLES.unlock || upgrades.length > 0],
+    ['menu', '메뉴·가격', true],
+    ['people', '알바', day >= ALBA.unlock],
+    ['ads', '광고', ads.length > 0],
+    ['shop', '가게', day >= TABLES.unlock || upgrades.length > 0],
   ];
 
   const shiftRows = (kind: 'albas' | 'staff', label: string, max: number, pay: number) => (
@@ -104,7 +105,7 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
       <div className="plan">
         <div className="tabs">
           {tabs.filter((t) => t[2]).map(([id, label]) => (
-            <button key={id} data-coach={'tab-' + id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => setTab(id)}>{label}</button>
+            <button key={id} data-coach={'tab-' + id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => setTab(id)}><TabIcon id={id} />{label}</button>
           ))}
         </div>
 
@@ -137,7 +138,7 @@ export function PlanSheet({ day, cash, owned, tables, initial, onSubmit, coach =
           </>}
 
           {tab === 'people' && <>
-            <h3>사람</h3>
+            <h3>알바</h3>
             {shiftRows('albas', '알바', ALBA.max, ALBA.wage)}
             {day >= COOK.staffUnlock && shiftRows('staff', '직원', COOK.staffMax, COOK.staffWage)}
           </>}

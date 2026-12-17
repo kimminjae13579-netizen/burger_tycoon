@@ -159,6 +159,8 @@ button:disabled { opacity: .4; cursor: default; }
 .plan { display: grid; grid-template-columns: 170px 1fr 360px; height: calc(720px - 64px - 84px); }
 .tabs { padding: 16px 0 0 16px; display: flex; flex-direction: column; gap: 6px; }
 .tab { font-weight: 700; font-size: 20px; padding: 12px 16px; border-radius: 14px 0 0 14px; color: #9a8670; background: none; border: 2px solid transparent; text-align: left; }
+.tab { display: flex; align-items: center; gap: 10px; }
+.tabIcon { flex: none; }
 .tab.on { background: #fff; color: var(--brown); border-color: var(--line); border-right: 0; }
 .form { background: #fff; border-top: 2px solid var(--line); border-left: 2px solid var(--line); padding: 20px 26px; overflow-y: auto; }
 .form h3 { font-weight: 700; font-size: 26px; margin: 0 0 6px; display: flex; align-items: baseline; gap: 14px; }

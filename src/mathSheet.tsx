@@ -111,9 +111,10 @@ export function ansText(q: Q, a: Ans): string {
 
 // 문제와 함께 보는 그래프 (꺾은선: 누적 / 막대: 히스토그램)
 export function FigView({ fig }: { fig: Fig }) {
-  const W = 520, H = 190, L = 48, B = 40, T = 12, R = 12;
+  const bars = fig.type === 'bars';
+  const W = 520, H = bars ? 190 : 210, L = 48, B = 40, T = bars ? 12 : 30, R = 14; // 꺾은선은 점 위에 값을 써서 위 여백을 더 둔다
   const max = Math.ceil(Math.max(...fig.values) / 10) * 10, n = fig.values.length;
-  const bars = fig.type === 'bars', step = (W - L - R) / (bars ? n : n - 1);
+  const step = (W - L - R) / (bars ? n : n - 1);
   const gx = (i: number) => L + i * step, gy = (v: number) => H - B - (v / max) * (H - B - T);
   const ys = Array.from({ length: max / (max > 50 ? 20 : 5) + 1 }, (_, i) => i * (max > 50 ? 20 : 5));
   return (
@@ -124,11 +125,11 @@ export function FigView({ fig }: { fig: Fig }) {
         <text x={gx(i) + step / 2} y={H - B + 16} textAnchor="middle" fontSize="11">{fig.labels[i]}</text></g>)
         : <>
           <polyline points={fig.values.map((v, i) => `${gx(i)},${gy(v)}`).join(' ')} className="ln" />
-          {fig.values.map((v, i) => <g key={i}><circle cx={gx(i)} cy={gy(v)} r={4} className="pt" /><text x={gx(i)} y={H - B + 16} textAnchor="middle">{fig.labels[i]}</text></g>)}
+          {fig.values.map((v, i) => <g key={i}><circle cx={gx(i)} cy={gy(v)} r={4} className="pt" /><text x={gx(i)} y={gy(v) - 9} textAnchor="middle" className="pv">{v}</text><text x={gx(i)} y={H - B + 16} textAnchor="middle">{fig.labels[i]}</text></g>)}
         </>}
       <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="ax" /><line x1={L} x2={L} y1={T} y2={H - B} className="ax" />
       <text x={W - R} y={H - 4} textAnchor="end" className="lbl">{fig.x}</text>
-      <text x={L + 6} y={T + 14} className="lbl">{fig.y}</text>
+      <text x={L + 6} y={bars ? T + 14 : 14} className="lbl">{fig.y}</text>
     </svg>
   );
 }

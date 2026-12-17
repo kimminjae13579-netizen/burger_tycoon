@@ -207,6 +207,7 @@ input.val::-webkit-inner-spin-button { display: none; }
 /* 영업 계획서 */
 .math { display: grid; grid-template-columns: 520px 1fr; gap: 22px; padding: 22px 26px; height: calc(720px - 64px - 84px); }
 .qcard { padding: 22px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.plot.fig .pv { font-size: 13px; font-weight: 700; fill: #000; } /* 꺾은선 점마다 값 (4일 누적 손님) */
 .qcard .qline { color: #000; } /* 묻는 문장만 검정 (자료 줄은 갈색 그대로) */
 .mine { border-bottom: 3px solid var(--mustard); font-weight: bold; padding: 0 2px; }
 .answer { padding: 22px 26px; display: flex; flex-direction: column; gap: 20px; }

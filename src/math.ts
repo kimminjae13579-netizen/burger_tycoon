@@ -163,9 +163,9 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
     const head = '본점에 문을 연 뒤 온 손님을 모두 더해 간 그래프예요.';
     return [
       {
-        title: '1시간 동안 온 손님', kind: 'number', unit: '명', answer: [cum[3] - cum[2]], fig,
-        text: `${head}\n12시부터 13시까지 1시간 동안 온 손님은 몇 명일까요?`,
-        hint: ([v]) => (near(v, cum[3]) ? '그건 13시까지 모두 온 손님이에요. 12시까지 온 손님을 빼 보세요.' : '13시의 값에서 12시의 값을 빼 보세요.'),
+        title: '1시간 동안 온 손님', kind: 'number', unit: '명', answer: [cum[5] - cum[4]], fig,
+        text: `${head}\n14시부터 15시까지 1시간 동안 온 손님은 몇 명일까요?`,
+        hint: ([v]) => (near(v, cum[5]) ? '그건 15시까지 모두 온 손님이에요. 14시까지 온 손님을 빼 보세요.' : '15시의 값에서 14시의 값을 빼 보세요.'),
       },
       {
         title: '가장 붐비는 때', kind: 'choice', options: opts, answer: [most], fig,

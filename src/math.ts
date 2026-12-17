@@ -371,7 +371,8 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
     const stems = [1, 2, 3, 4, 5];
     const leaves = stems.map((st) => ages.filter((a) => Math.floor(a / 10) === st).map((a) => a % 10));
     const top = leaves.map((l) => l.length).indexOf(Math.max(...leaves.map((l) => l.length)));
-    const head = `본점에 온 손님 ${ages.length}명의 나이예요.\n${ages.join(', ')} (살)`;
+    const shown = [38, 15, 24, 52, 31, 17, 45, 24, 13, 36, 58, 22, 39, 28, 41, 35]; // 크기순이 아니게 섞어서 보여 줌 (같은 날이면 늘 같은 순서)
+    const head = `본점에 온 손님 ${ages.length}명의 나이예요.\n${shown.join(', ')} (살)`;
     return [
       { title: '줄기와 잎 그림', kind: 'stem', stems, answer: leaves.map((l) => encodeLeaves(l.join(' '))),
         text: `${head}\n십의 자리를 줄기, 일의 자리를 잎으로 줄기와 잎 그림을 그려 보세요.\n잎은 작은 수부터 띄어 써요.`,

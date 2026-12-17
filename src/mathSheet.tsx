@@ -1,6 +1,6 @@
 // D3 영업 계획서: 문항마다 [확인]을 누르면 바로 채점한다. 틀리면 힌트를 보고 고쳐서 다시 확인, 맞혀야 다음 문항으로 (지원금: 처음 맞히면 전부, 한 번 틀리고 맞히면 절반, 그 뒤 0원)
 // 오늘 영업에 쓰이는 문항(decides)은 맞았는지 알려 주지 않고 한 번만 낸다 → 결과와 지원금은 보고서에서
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { MATH_BONUS, MATH_SHOW_AFTER } from './engine/config.ts';
 import { Boss } from './art.tsx';
@@ -31,6 +31,30 @@ export function Mine({ text }: { text: string }) {
   ))}</>;
 }
 
+// 잎 칸: 칸 하나에 숫자 하나. 스페이스를 누르면 오른쪽에 새 칸이 생기고, 지우기로 빈 칸을 되돌려요
+function LeafCells({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const init = value.replace(/\D/g, '').split('');
+  const [cells, setCells] = useState<string[]>(init.length ? init : ['']);
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const [focus, setFocus] = useState<number | null>(null);
+  useEffect(() => { if (focus != null) { refs.current[focus]?.focus(); setFocus(null); } }, [focus, cells.length]);
+  const update = (next: string[]) => { setCells(next); onChange(next.filter(Boolean).join(' ')); };
+  return <div className="leafRow">{cells.map((c, j) => (
+    <input key={j} ref={(el) => { refs.current[j] = el; }} className="ans leaf" inputMode="numeric" maxLength={1} value={c}
+      onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(-1); const n = [...cells]; n[j] = d; update(n); }}
+      onKeyDown={(e) => {
+        if (e.key === ' ') {
+          e.preventDefault();
+          if (j === cells.length - 1) { if (c) { update([...cells, '']); setFocus(j + 1); } } else setFocus(j + 1);
+        } else if (e.key === 'Backspace' && !c && j > 0) {
+          e.preventDefault();
+          const n = cells.filter((_, k) => k !== j); update(n); setFocus(j - 1);
+        } else if (e.key === 'ArrowLeft' && j > 0) setFocus(j - 1);
+        else if (e.key === 'ArrowRight' && j < cells.length - 1) setFocus(j + 1);
+      }} />
+  ))}</div>;
+}
+
 // 답 칸. raw는 칸마다 입력한 글자 (sort는 카드마다 '1' / '-1' / '')
 export function AnswerInput({ q, raw, set }: { q: Q; raw: string[]; set: (r: string[]) => void }) {
   const [pick, setPick] = useState<number | null>(null);
@@ -51,7 +75,7 @@ export function AnswerInput({ q, raw, set }: { q: Q; raw: string[]; set: (r: str
   }
   if (q.kind === 'stem') {
     return <table className="stem"><thead><tr><th>줄기</th><th>잎</th></tr></thead><tbody>{q.stems!.map((st, i) => (
-      <tr key={st}><td>{st}</td><td><input className="ans" value={raw[i] ?? ''} onChange={(e) => put(i, e.target.value)} /></td></tr>
+      <tr key={st}><td>{st}</td><td><LeafCells value={raw[i] ?? ''} onChange={(v) => put(i, v)} /></td></tr>
     ))}</tbody></table>;
   }
   const cards = q.cards!;

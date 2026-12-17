@@ -427,3 +427,5 @@ input.val::-webkit-inner-spin-button { display: none; }
 .menuRow .prevSold { font-size: 13px; }
 .staffNote { font-size: 13px; }
 .up { color: #2f9e5a; }
+.leafRow { display: flex; gap: 6px; flex-wrap: wrap; }
+input.ans.leaf { width: 44px; min-width: 0; padding: 6px 0; text-align: center; }

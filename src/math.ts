@@ -345,7 +345,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         hint: () => '구의 부피는 4/3 × π × 반지름 × 반지름 × 반지름이에요. 4/3 × 3 × 3 × 3을 계산해 보세요.' },
       { title: '어떤 아이스크림', kind: 'choice', options: ['3단', '1단'],
         decides: '고른 아이스크림을 오늘부터 팔아요. 재료비는 부피(π 앞의 수) 1에 10원이에요.', apply: ([i], p) => { p.cone = pick(i, 0, 1, 1); return []; }, answer: [[a, b].indexOf(Math.min(a, b))],
-        text: `${head}\n재료비가 가장 적게 드는 아이스크림은?`, hint: () => '두 부피의 π 앞 수를 비교해 보세요.' },
+        text: `${head}\n재료비가 적게 드는 아이스크림을 어떤 아이스크림으로 만들 것인가요?`, hint: () => '두 부피의 π 앞 수를 비교해 보세요.' },
     ];
   }
 

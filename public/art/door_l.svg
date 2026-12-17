@@ -1,7 +1,7 @@
 <svg width="89" height="186" viewBox="553 283 89 186" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M555 285H640V467H555Z" fill="#E04B3F" stroke-width="5" stroke="#5B4636" stroke-linejoin="round"/>
-<path d="M565 297H629V431H565Z" fill="#F6C3BC" stroke-width="4" stroke="#5B4636" stroke-linejoin="round"/>
-<path d="M568 300H604L568 351V300ZM568 369L626 307V325L568 387V369Z" fill="#FDE6E2"/>
+<path d="M555 285H640V467H555Z" fill="#4FB3A9" stroke-width="5" stroke="#5B4636" stroke-linejoin="round"/>
+<path d="M565 297H629V431H565Z" fill="#ACDCD0" stroke-width="4" stroke="#5B4636" stroke-linejoin="round"/>
+<path d="M568 300H604L568 351V300ZM568 369L626 307V325L568 387V369Z" fill="#D7EEE0"/>
 <path d="M619 365V389" stroke-width="8" stroke-linecap="round" stroke="#5B4636"/>
 <path d="M619 366V386" stroke-width="4" stroke-linecap="round" stroke="#FFF4E0"/>
 </svg>

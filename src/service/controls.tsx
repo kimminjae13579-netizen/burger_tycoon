@@ -51,14 +51,14 @@ export function StockDialog({ game: g, close }: { game: ShiftGame; close: () => 
               <span>{g.transit(x) || '–'}</span>
               <span>{won(cost(x))}</span>
               <div>
-                <button aria-label={itemName(x) + ' 빼기'} disabled={!n} onClick={() => change(n - 10)}>
+                <button aria-label={itemName(x) + ' 빼기'} disabled={!n} onClick={() => change(n - 5)}>
                   −
                 </button>
                 <b>{n}</b>
                 <button
                   aria-label={itemName(x) + ' 더하기'}
                   disabled={!g.canOrder || n >= max}
-                  onClick={() => change(n + 10)}
+                  onClick={() => change(n + 5)}
                 >
                   +
                 </button>

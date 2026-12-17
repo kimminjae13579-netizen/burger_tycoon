@@ -122,7 +122,7 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
               return (
                 <div className="menuRow both" key={it} data-coach={'row-' + it}>
                   <div className="icon">{ICON[it]}</div>
-                  <div><div className="name">{itemName(it)} <New show={unlockOf(it) === day} /><LockTag show={L('price:' + it) || L('menu:' + it) || L('qty:' + it)} /></div><div className="muted small">재료 1세트 {won(unitCost(it, day, plan))}</div></div>
+                  <div><div className="name">{itemName(it)} <New show={unlockOf(it) === day} /><LockTag show={L('price:' + it) || L('menu:' + it) || L('qty:' + it)} /></div><div className="muted small">재료 1세트 {won(unitCost(it, day, plan))}</div>{prev && <div className="muted small prevSold">어제 {prev.sold[it] ?? 0}개 팔림 · 남은 {prev.waste[it] ?? 0}개</div>}</div>
                   {on ? <Lock on={L('price:' + it)}><Stepper value={plan.prices[it]!} step={PRICE_STEP} min={base / 2} max={base * 2} show={won} set={(v) => up((p) => { p.prices[it] = v; })} /></Lock> : <span />}
                   {on ? <div data-coach={'ing-' + it}><Lock on={L('qty:' + it)}><Stepper value={plan.qty[it] ?? 0} step={5} min={0} max={cap} set={(v) => up((p) => { p.qty[it] = v; })} /></Lock></div>
                     : <span className="muted small">영업 계획서에서 안 팔기로 했어요</span>}
@@ -164,10 +164,10 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
             {upgrades.map((u) => (
               <div className="menuRow" key={u} data-coach={'up-' + u}>
                 <div className="icon">🛠️</div>
-                <div><div className="name">{UPGRADES[u].name} <New show={UPGRADES[u].unlock === day} /></div><div className="muted small">{won(UPGRADES[u].cost)}</div></div>
+                <div><div className="name">{UPGRADES[u].name} <New show={UPGRADES[u].unlock === day} /></div><div className="muted small">{won(UPGRADES[u].cost)} · {UPGRADES[u].effect}</div></div>
                 <span />
                 <div className="right">{owned.includes(u) ? <span className="muted">보유 중</span>
-                  : <Toggle on={plan.buy.includes(u)} set={(v) => up((p) => { p.buy = v ? [...p.buy, u] : p.buy.filter((x) => x !== u); })} />}</div>
+                  : <Toggle on={plan.buy.includes(u)} set={(v) => { if (v && !window.confirm(`${UPGRADES[u].name} (${won(UPGRADES[u].cost)})\n\n한 번 사면 되돌릴 수 없어요. 사시겠어요?`)) return; up((p) => { p.buy = v ? [...p.buy, u] : p.buy.filter((x) => x !== u); }); }} />}</div>
               </div>
             ))}
           </>}
@@ -188,9 +188,10 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
           ))}
           {/* 4일 누적 그래프 문제 다음 날부터: 어제 온 손님을 모두 더해 간 그래프 */}
           {prev && day >= CUM_GRAPH_DAY && <>
-            <h4 className="cumTitle">어제 온 손님 (누적)</h4>
-            <FigView fig={{ type: 'line', labels: Array.from({ length: HOURS + 1 }, (_, i) => `${OPEN_HOUR + i}`), x: '시각', y: '누적 손님(명)',
-              values: prev.hourlyArrivals.reduce((a, n) => [...a, a.at(-1)! + n], [0]).map(Math.round) }} />
+            <h4 className="cumTitle">어제 온 손님과 판 음식 (누적)</h4>
+            <FigView fig={{ type: 'line', labels: Array.from({ length: HOURS + 1 }, (_, i) => `${OPEN_HOUR + i}`), x: '시각', y: '누적(명·개)', name: '온 손님', name2: '판 음식(세트는 1개)',
+              values: prev.hourlyArrivals.reduce((a, n) => [...a, a.at(-1)! + n], [0]).map(Math.round),
+              values2: prev.hourlySold.reduce((a, n) => [...a, a.at(-1)! + n], [0]).map(Math.round) }} />
           </>}
         </div>
       </div>

@@ -94,10 +94,10 @@ export const ADS: Record<AdId, { name: string; unlock: number; cost: number; hou
 export const AD_RANGE_DAY = 6;
 
 export type UpgradeId = 'box'; // 조리 기구 개선(70만 원)은 선생님 결정으로 뺐다 (2026-12-17)
-export const UPGRADES: Record<UpgradeId, { name: string; unlock: number; cost: number }> = {
-  box: { name: '새 포장 상자', unlock: 9, cost: 400_000 },
+export const UPGRADES: Record<UpgradeId, { name: string; unlock: number; cost: number; effect: string }> = {
+  box: { name: '새 포장 상자', unlock: 9, cost: 400_000, effect: '버거를 팔 때마다 손님이 500원씩 더 내요 (정한 가격 + 500원). 손님 수는 그대로예요. 한 번 사면 되돌릴 수 없어요.' },
 };
-export const BOX_BASE_PLUS = 500;
+export const BOX_BASE_PLUS = 500; // 새 포장 상자를 사면 버거 1개마다 손님이 더 내는 돈
 
 // 영업 계획서 지원금 (문항마다): 처음에 맞히면 [0], 한 번 틀리고 맞히면 [1], 그 뒤로는 0원. 오늘 영업에 쓰이는 문항(decides)은 채점을 숨기고 보고서에서 준다
 export const MATH_BONUS = [5_000, 2_500];

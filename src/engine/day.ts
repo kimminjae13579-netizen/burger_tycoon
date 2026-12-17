@@ -71,7 +71,7 @@ export function unlockedSides(day: number): SideId[] {
   return (Object.keys(SIDES) as SideId[]).filter((s) => SIDES[s].unlock <= day);
 }
 export function basePrice(item: ItemId, owned: UpgradeId[]): number {
-  if (item in MENUS) return MENUS[item as MenuId].base + (owned.includes('box') ? BOX_BASE_PLUS : 0);
+  if (item in MENUS) return MENUS[item as MenuId].base;
   return SIDES[item as SideId].base;
 }
 export function priceFactor(price: number, base: number, k: number): number {
@@ -231,6 +231,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   const soldOutAt: Partial<Record<ItemId, number>> = {};
   let revenue = 0;
   let arrived = 0;
+  const boxPlus = ownedAfter(state, plan).includes('box') ? BOX_BASE_PLUS : 0; // 새 포장 상자 효과
   const group = news.group ? { ...news.group, made: 0 } : undefined; // 영업 중 갑자기 들어오는 이벤트
   let groupDone = false;
   let gState: 'wait' | 'accepted' | 'declined' = 'wait';
@@ -424,7 +425,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       while (gBudget >= 1 && gStock > 0 && group.made < group.qty) { gBudget--; gStock--; group.made++; }
       if (group.made >= group.qty) {
         groupDone = true;
-        revenue += group.qty * (plan.prices[group.menu] ?? MENUS[group.menu].base) * group.discount;
+        revenue += group.qty * ((plan.prices[group.menu] ?? MENUS[group.menu].base) + boxPlus) * group.discount;
       }
     }
     if (group) live.group = { made: group.made, qty: group.qty, done: groupDone, state: gState };
@@ -459,7 +460,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       use(c.menu);
       const d = c.drink && [c.drink, ...drinks].find((x) => (ing[x] ?? 0) > 0); // 고른 음료가 떨어지면 다른 음료, 다 떨어지면 버거만
       if (d) use(d);
-      const amount = plan.prices[c.menu]! + (d ? plan.prices[d]! - ORDER_MIX.setDiscount : 0);
+      const amount = plan.prices[c.menu]! + boxPlus + (d ? plan.prices[d]! - ORDER_MIX.setDiscount : 0);
       if (c.seat == null && day >= MATH_FX.boxFrom) pack += MATH_FX.boxCost[plan.box ?? 0]; // 포장 상자
       if (c.seat != null) {
         const seat = seats[c.seat];

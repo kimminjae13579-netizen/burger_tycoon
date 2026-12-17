@@ -1,5 +1,5 @@
 // D5 매니저의 보고서 + S5 지난 보고서
-import { ADS, DAYS, HOURS, MENUS, NEWS, OPEN_HOUR, ORDER_MIX } from './engine/config.ts';
+import { ADS, BOX_BASE_PLUS, DAYS, HOURS, MENUS, NEWS, OPEN_HOUR, ORDER_MIX } from './engine/config.ts';
 import type { ItemId, MenuId } from './engine/config.ts';
 import { unitCost } from './engine/day.ts';
 import type { DayResult, Plan } from './engine/day.ts';
@@ -76,11 +76,11 @@ export function Report({ row, qs, cashBefore, mathBonus = 0 }: Props) {
       <div className="scroll">
         <div className="colStack"><div className="sec receipt">
           <h4>🧾 {row.day}일차 장사</h4>
-          {(Object.entries(r.sold) as [ItemId, number][]).map(([it, n]) => <div className="rrow" key={it}><span>{itemName(it)} {n}개</span><span>+{won(n * (row.plan.prices[it] ?? 0))}</span></div>)}
+          {(Object.entries(r.sold) as [ItemId, number][]).map(([it, n]) => <div className="rrow" key={it}><span>{itemName(it)} {n}개</span><span>+{won(n * ((row.plan.prices[it] ?? 0) + (it in MENUS && r.owned.includes('box') ? BOX_BASE_PLUS : 0)))}</span></div>)}
           {r.sets > 0 && <div className="rrow minus"><span>세트 할인 {r.sets}개</span><span>−{won(r.sets * ORDER_MIX.setDiscount)}</span></div>}
           {g && (r.groupAccepted
             ? (r.groupDone
-              ? <div className="rrow"><span>{g.from} 단체 주문 {g.qty}개</span><span>+{won(g.qty * (row.plan.prices[g.menu] ?? MENUS[g.menu].base) * g.discount)}</span></div>
+              ? <div className="rrow"><span>{g.from} 단체 주문 {g.qty}개</span><span>+{won(g.qty * ((row.plan.prices[g.menu] ?? MENUS[g.menu].base) + (r.owned.includes('box') ? BOX_BASE_PLUS : 0)) * g.discount)}</span></div>
               : <div className="rrow minus"><span>{g.from} 단체 주문 {g.due}시까지 못 만듦</span><span>+0원</span></div>)
             : <div className="rrow"><span className="muted">{g.from} 단체 주문 {g.qty}개 (거절하거나 대답 안 함)</span><span>+0원</span></div>)}
           {costRows.filter(([, v]) => v > 0).map(([l, v]) => <div className="rrow minus" key={l}><span>{l}</span><span>−{won(v)}</span></div>)}

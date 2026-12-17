@@ -43,7 +43,7 @@ const setPrice = (p: Plan, m: MenuId, v: number | null | undefined) => {
   p.qty[m] ??= 50;
 };
 
-export type Fig = { type: 'line' | 'bars'; labels: string[]; values: number[]; x: string; y: string };
+export type Fig = { type: 'line' | 'bars'; labels: string[]; values: number[]; x: string; y: string; values2?: number[]; name?: string; name2?: string }; // values2: 같이 그리는 둘째 꺾은선
 // 잎 칸 글자(예: '4 2 4')를 순서와 상관없는 수 하나로: 1 + 작은 수부터의 숫자 (빈 칸 = 1). shortcut: 답 칸이 수만 저장하기 때문, 글자 답이 더 생기면 저장 형식을 바꾼다
 export const encodeLeaves = (t: string) => Number('1' + [...t.replace(/\D/g, '')].sort().join(''));
 const r2 = (x: number) => Math.round(x * 100) / 100;

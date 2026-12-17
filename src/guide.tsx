@@ -24,7 +24,15 @@ export function Guide({ steps, onStep, onDone }: { steps: { text: string; focus?
     const el = focus && document.querySelector<HTMLElement>(`[data-coach="${focus}"]`);
     const frame = document.querySelector<HTMLElement>('.frame');
     if (!el || !frame) return setBox(null);
-    const f = frame.getBoundingClientRect(), r = el.getBoundingClientRect(), k = f.width / frame.offsetWidth; // 화면 배율을 나눠 1280×720 자리로
+    const f = frame.getBoundingClientRect(), k = f.width / frame.offsetWidth; // 화면 배율을 나눠 1280×720 자리로
+    // 가리키는 곳이 스크롤 칸 밖에 있으면 먼저 가운데로 내려서 전체가 보이게 한다 (scrollIntoView는 바깥 화면까지 밀어서 안 씀)
+    for (let p = el.parentElement; p && p !== frame; p = p.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(p).overflowY) || p.scrollHeight <= p.clientHeight) continue;
+      const pr = p.getBoundingClientRect(), e = el.getBoundingClientRect();
+      if (e.top < pr.top || e.bottom > pr.bottom) p.scrollTop += ((e.top + e.bottom) / 2 - (pr.top + pr.bottom) / 2) / k;
+      break;
+    }
+    const r = el.getBoundingClientRect();
     setBox({ x: (r.left - f.left) / k - 6, y: (r.top - f.top) / k - 6, w: r.width / k + 12, h: r.height / k + 12 });
   }, [n, focus]);
   const next = () => {

@@ -50,6 +50,7 @@ export const SERVICE = {
   lowStock: 5, recentMin: 60,
 };
 export const WAIT_SEAT_MIN = 30; // 자리 기다리다 떠나는 시간
+export const TAKEOUT_WAIT_MIN = 5; // 포장 음식이 계산대에서 건네주기를 기다리는 최대 시간 (추정)
 export const WAIT_QUEUE_MIN = 60; // 조리 기다리다 떠나는 시간
 export const SEAT_LOSS_CAP = 0.10; // 자리 때문에 떠나는 손님 상한 (그날 예상 손님 대비)
 

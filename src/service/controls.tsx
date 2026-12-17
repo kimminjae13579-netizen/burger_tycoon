@@ -218,6 +218,16 @@ export function Toolbar({ game: g, target, dispatch, refresh, stock }: ToolbarPr
         <small>
           {status}　·　서빙 {g.ready.length}　·　청소 {g.dirty.length}
         </small>
+        <button
+          className="handBtn"
+          disabled={!g.live.counter.length}
+          onClick={() => {
+            g.hand();
+            refresh();
+          }}
+        >
+          🥡 포장 건네주기 ({g.live.counter.length})
+        </button>
       </div>
       <div className="svcRoles">
         {day < ALBA.unlock ? (

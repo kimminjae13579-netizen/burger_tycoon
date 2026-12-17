@@ -413,3 +413,6 @@ input.val::-webkit-inner-spin-button { display: none; }
 .walker.small { height: 56px; width: 40px; }
 
 .hoursNote { margin: 0 0 8px; font-weight: 700; font-size: 18px; color: var(--brown); }
+.handBtn { margin-top: 6px; padding: 6px 12px; border: 2px solid var(--brown); border-radius: 10px; background: #fff7e8; color: var(--brown); font: inherit; cursor: pointer; }
+.handBtn:disabled { opacity: .45; cursor: default; }
+.handBtn:not(:disabled) { background: var(--coral); color: #fff; }

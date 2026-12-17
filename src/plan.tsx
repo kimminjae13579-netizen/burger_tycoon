@@ -55,7 +55,7 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
   const sellAll = (src: Plan) => {
     const p = structuredClone(src);
     for (const it of [...unlockedMenus(day), ...unlockedSides(day)] as ItemId[])
-      if (p.prices[it] == null && !L('menu:' + it)) { p.prices[it] = basePrice(it, owned); p.qty[it] ??= 0; }
+      if (p.prices[it] == null && !L('menu:' + it)) { p.prices[it] = basePrice(it, owned); p.qty[it] ??= it in MENUS ? 50 : 30; }
     return p;
   };
   const [plan, setPlan] = useState<Plan>(() => sellAll(initial));

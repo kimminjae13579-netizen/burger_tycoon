@@ -221,6 +221,12 @@ export class ShiftGame {
       this.say('알바 · ' + roles[priority] + ' 우선');
     }
   }
+  // 포장: 계산대에 놓인 음식을 한 개 건네준다
+  hand() {
+    if (!this.live.counter.length) return;
+    this.log.push({ t: this.t + 1, type: 'hand' });
+    this.say('포장 건네기');
+  }
   restock(qty: Plan['qty']) {
     if (!this.canOrder) return;
     this.log.push({ t: this.t + 1, type: 'restock', qty: { ...qty } });

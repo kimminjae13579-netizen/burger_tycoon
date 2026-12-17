@@ -40,7 +40,7 @@ const pick = (v: number | null | undefined, lo: number, hi: number, d: number) =
 const setPrice = (p: Plan, m: MenuId, v: number | null | undefined) => {
   const b = MENUS[m].base;
   p.prices[m] = Math.round(pick(v, b / 2, b * 2, b) / PRICE_STEP) * PRICE_STEP;
-  p.qty[m] ??= 0;
+  p.qty[m] ??= 50;
 };
 
 export type Fig = { type: 'line' | 'bars'; labels: string[]; values: number[]; x: string; y: string };
@@ -274,16 +274,16 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         hint: () => 'x × y가 얼마로 늘 같은지 보세요.',
       },
       {
+        title: '인건비', kind: 'number', unit: '원', answer: [need * hours * wage],
+        text: `직원 시급은 ${w(wage)}이에요.\n직원 ${need}명이 ${hours}시간 일하면 인건비는 얼마일까요?`,
+        hint: () => '사람 수 × 시간 × 시급을 계산해 보세요.',
+      },
+      {
         title: '직원 몇 명', kind: 'number', unit: '명', answer: [need],
         text: `${head}\n${g.at}시부터 ${g.due}시까지 ${hours}시간 안에 만들려면 직원이 몇 명 있어야 할까요? (최대 ${COOK.staffMax}명)`,
         decides: `답한 수만큼 오늘 ${g.at}~${g.due}시에 직원이 일해요. 단체 주문을 받을지는 영업 준비에서 정해요.`,
         apply: ([v], p) => { p.staff = Array.from({ length: pick(v, 0, COOK.staffMax, 0) }, () => ({ from: g.at, to: g.due })); return ['staff']; },
         hint: () => `2번 식에서 y가 ${hours} 이하가 되는 가장 작은 x를 찾아보세요.`,
-      },
-      {
-        title: '인건비', kind: 'number', unit: '원', answer: [need * hours * wage],
-        text: `직원 시급은 ${w(wage)}이에요.\n직원 ${need}명이 ${hours}시간 일하면 인건비는 얼마일까요?`,
-        hint: () => '사람 수 × 시간 × 시급을 계산해 보세요.',
       },
     ];
   }

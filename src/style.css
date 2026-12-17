@@ -69,8 +69,8 @@ button:disabled { opacity: .4; cursor: default; }
 .swatch.on { box-shadow: 0 0 0 4px var(--brown); }
 /* 첫 화면: 가게 앞 (shop.svg = 1280×720 Figma 그림, 문짝은 door_l·door_r로 따로) */
 .mainScene { position: absolute; inset: 0; background: url(/art/shop.svg) 0 0/100% 100% no-repeat; }
-.shopSign { position: absolute; left: 411px; top: 115px; width: 458px; height: 76px; border-radius: 20px; display: grid; place-items: center;
-            font-weight: 700; font-size: 52px; color: #fff; text-shadow: 0 3px 0 #0003; }
+.shopSign { position: absolute; left: 340px; top: 118px; width: 600px; height: 70px; display: grid; place-items: center;
+            font-family: "Black Han Sans", sans-serif; font-size: 58px; color: #E04B3F; white-space: nowrap; }
 .shopDoor { position: absolute; left: 553px; top: 283px; width: 174px; height: 186px; padding: 0; border: 0; background: none; perspective: 500px; cursor: pointer; }
 .shopDoor .leaf { position: absolute; top: 0; width: 89px; height: 186px; background: 0 0/100% 100% no-repeat; transition: transform 0.6s ease-in; }
 .leaf.l { left: 0; background-image: url(/art/door_l.svg); transform-origin: 2px 50%; }

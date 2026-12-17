@@ -119,7 +119,7 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
   return (
     <>
       <div className="mainScene">
-        <div className="shopSign" style={{ background: st.sign_color }}>{st.shop_name}</div>
+        <div className="shopSign">{st.shop_name}</div>
         <button className={'shopDoor' + (open ? ' open' : '')} onClick={enter} aria-label="영업 일지 열기">
           <span className="leaf l" /><span className="leaf r" />
         </button>

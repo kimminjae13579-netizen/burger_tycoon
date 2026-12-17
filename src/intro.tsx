@@ -38,7 +38,7 @@ export function Intro({ name, color, onDone }: { name: string; color: string; on
   const line = LINES[n];
   return (
     <div className="mainScene intro" onClick={next}>
-      <div className="shopSign" style={{ background: color }}>{name}</div>
+      <div className="shopSign">{name}</div>
       <div className="shopDoor"><span className="leaf l" /><span className="leaf r" /></div>
       <div className={'introMe' + (n === 0 ? ' hop' : line.who === 'me' ? ' talking' : '')}><Walker who="me" /></div>
       {bossIn && <div className={'introBoss' + (arrived ? (line.who === 'boss' ? ' talking' : '') : ' walking')}><Walker who="boss" frame={arrived ? 0 : 8} /></div>}

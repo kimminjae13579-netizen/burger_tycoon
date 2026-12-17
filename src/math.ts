@@ -391,17 +391,13 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
     const times = [13, 17, 11, 12, 18, 15, 13, 10, 16, 12, 19, 13, 14, 17, 11, 13, 18, 15, 16, 12];
     const labels = ['10시 이상 12시 미만', '12시 이상 14시 미만', '14시 이상 16시 미만', '16시 이상 18시 미만', '18시 이상 20시 미만'];
     const cls = labels.map((_, k) => times.filter((t) => t >= 10 + 2 * k && t < 12 + 2 * k).length);
-    const mx = Math.max(...cls), mi = cls.indexOf(mx);
     const head = `본점 손님 ${times.length}명이 어제 가게에 들어온 시각(시)이에요.\n${times.join(', ')}\n2시간 간격으로 나눠요. 시작 시각 이상, 끝 시각 미만이에요.`;
     return [
       { title: '도수분포표', kind: 'coef', parts: labels.flatMap((l, k) => [`${k ? ' · ' : ''}${l}: `]).concat(['명']), answer: cls,
         text: `${head}\n계급마다 손님이 몇 명인지(도수) 세어 도수분포표를 완성해 보세요.`,
         hint: (a) => (a.some((v) => v != null && cls.includes(v)) ? '각 계급의 시각을 하나씩 표시하면서 세어 보세요.' : '10, 11시는 10시 이상 12시 미만, 12, 13시는 12시 이상 14시 미만에 들어가요. 하나씩 표시하면서 세어 보세요.') },
       { title: '12시~16시 손님', kind: 'number', unit: '명', answer: [times.filter((t) => t >= 12 && t < 16).length], text: `${head}\n12시 이상 16시 미만에 들어온 손님은 몇 명일까요?`, hint: () => '12시 이상 16시 미만은 12, 13, 14, 15시에 온 손님이에요. 하나씩 표시하면서 세어 보세요.' },
-      { title: '알바 시간', kind: 'choice', options: labels, answer: [mi],
-        decides: '고른 시간대에 알바가 2시간 동안 일해요.',
-        apply: ([i], p) => { const from = 10 + 2 * pick(i, 0, 4, mi); p.albas = [{ from, to: from + 2 }]; return ['albas']; },
-        text: `${head}\n📌 알바를 몇 시부터 2시간 동안 부르면 좋을까요?`, hint: () => '도수분포표에서 도수가 가장 큰 계급을 찾아보세요.' },
+      { title: '12시~14시 비율', kind: 'number', unit: '%', answer: [Math.round((cls[1] * 100) / times.length)], text: `${head}\n12시 이상 14시 미만에 온 손님은 전체의 몇 %일까요?`, hint: () => '12시 이상 14시 미만 손님 수를 세고, 그 수를 전체 20명으로 나눈 뒤 100을 곱해요.' },
     ];
   }
 

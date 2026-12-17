@@ -13,7 +13,7 @@ export type Ans = (number | null)[];
 export type DayRow = {
   day: number; active: boolean; plan: Plan; // 영업 준비를 내기 전(수학만 낸 때)에는 planned가 없다
   planned?: boolean;
-  math_answers?: Ans[]; math_result?: boolean[];
+  math_answers?: Ans[]; math_result?: (boolean | null)[]; // null: 채점하지 않는 문항
   math_tries?: number[]; // 문항마다 틀린 횟수 (지원금 계산). 없으면 지원금이 생기기 전 기록
   actions?: Action[];
   result?: DayResult; profit?: number; cash_after?: number;

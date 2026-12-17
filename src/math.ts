@@ -21,13 +21,14 @@ export type Q = {
   hint: (ans: (number | null)[]) => string;
   // 결정 문항: 학생 답을 오늘 영업 계획에 넣는다 (맞든 틀리든). 돌려주는 것 = 영업 준비에서 잠글 칸
   decides?: string; // 문제 아래 안내 ("이 답이 오늘 … 돼요")
+  free?: boolean; // 채점하지 않는 결정 문항 (정답이 하나가 아님): 맞음/틀림·지원금 없음. answer는 개발용 예시 답
   apply?: (ans: (number | null)[], p: Plan) => string[];
 };
 
 type A = (number | null)[];
 // 영업 계획서 지원금 합계. wrong: 문항마다 틀린 횟수. now: 계획서에서 바로 주는 몫만 (결정 문항 빼고)
 export function mathBonus(qs: Q[], answers: A[], wrong: number[], now = false) {
-  return qs.reduce((s, q, i) => s + (now && q.decides ? 0 : grade(q, answers[i] ?? []) ? MATH_BONUS[wrong[i] ?? 0] ?? 0 : 0), 0);
+  return qs.reduce((s, q, i) => s + (q.free || (now && q.decides) ? 0 : grade(q, answers[i] ?? []) ? MATH_BONUS[wrong[i] ?? 0] ?? 0 : 0), 0);
 }
 export function applyMath(qs: Q[], answers: A[], plan: Plan) {
   const p = structuredClone(plan);
@@ -173,15 +174,15 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         hint: () => '그래프가 가장 가파르게 올라가는 곳을 찾아보세요.',
       },
       {
-        title: '알바 부를 시간', kind: 'coef', parts: ['', '시부터 ', '시까지'], answer: [12, 14], fig,
-        decides: '답한 시간에 오늘 알바 1명이 일해요.',
+        title: '알바 부를 시간', kind: 'coef', parts: ['', '시부터 ', '시까지'], answer: [12, 14], fig, free: true,
+        decides: '답한 시간에 오늘 알바 1명이 일해요. 정답이 따로 없는 문제예요.',
         apply: ([a, b], p) => {
           const from = pick(a, OPEN_HOUR, OPEN_HOUR + 9, -1);
           p.albas = from < 0 ? [] : [{ from, to: pick(b, from + 1, OPEN_HOUR + 10, from + 1) }];
           return ['albas'];
         },
-        text: `${head}\n1시간에 손님이 15명 이상 오는 점심때만 알바를 부르려면\n몇 시부터 몇 시까지 부를까요?`,
-        hint: () => '1시간마다 그래프가 얼마나 올라가는지 빼서 구하고, 15명 이상인 때를 찾아보세요.',
+        text: `${head}\n알바 1명을 부르려면\n몇 시부터 몇 시까지 부를까요?`,
+        hint: () => '1시간마다 그래프가 얼마나 올라가는지 빼서 손님이 많은 때를 찾아보세요.',
       },
     ];
   }

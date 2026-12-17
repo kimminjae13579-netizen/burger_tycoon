@@ -187,7 +187,8 @@ export function MathSheet({ qs, onSubmit, tips = [], top, carry }: { qs: Q[]; on
   const check = () => (q.decides || ok[i] ? setDone(put(done, true)) : setWrong(put(wrong, wrong[i] + 1)));
   const dot = (j: number) => (done[j] ? (qs[j].decides ? ' sent' : ' done') : wrong[j] ? ' miss' : '');
   let feedback: ReactNode = null;
-  if (done[i] && q.decides) feedback = <div className="feedback sent">답을 냈어요. 맞았는지는 영업이 끝난 뒤 보고서에서 알려 줄게요.</div>;
+  if (done[i] && q.free) feedback = <div className="feedback sent">답을 냈어요. 이 답대로 오늘 영업해요.</div>;
+  else if (done[i] && q.decides) feedback = <div className="feedback sent">답을 냈어요. 맞았는지는 영업이 끝난 뒤 보고서에서 알려 줄게요.</div>;
   else if (done[i]) feedback = <div className="feedback good">맞았어요!{prize(i) > 0 && <span className="prize">지원금 +{prize(i).toLocaleString('ko-KR')}원</span>}</div>;
   else if (wrong[i]) feedback = <div className="feedback bad">
     <div><b>틀렸어요.</b> {prize(i) > 0 ? `고쳐서 다시 확인해 보세요. 지금 맞히면 지원금 ${prize(i).toLocaleString('ko-KR')}원이에요.` : wrong[i] >= MATH_SHOW_AFTER ? '정답을 보고 답 칸에 넣은 뒤 다시 확인하세요.' : '지원금은 없지만, 맞혀야 다음 문제로 갈 수 있어요. 힌트를 보고 고쳐 보세요.'}</div>

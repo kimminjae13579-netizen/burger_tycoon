@@ -38,6 +38,12 @@ function MathReview({ qs, row }: { qs: Q[]; row: DayRow }) {
       {qs.map((q, i) => {
         const a = row.math_answers?.[i] ?? [];
         const ok = row.math_result?.[i] ?? false, fixed = ok && !!row.math_tries?.[i];
+        if (q.free) return ( // 채점하지 않는 문항: 내 답만
+          <div className="q" key={i}>
+            <span>·</span><span>{i + 1}. {q.title} 📌</span>
+            <div className="qhint"><div>내 답: {ansText(q, a)}</div></div>
+          </div>
+        );
         return (
           <div className="q" key={i}>
             <span className={ok ? 'ok' : 'no'}>{ok ? '✓' : '✗'}</span><span>{i + 1}. {q.title}{fixed && ' (고쳐서 맞힘)'}{q.decides && ' 📌'}</span>
@@ -109,11 +115,11 @@ export function PastReports({ rows, onOpen }: { rows: DayRow[]; onOpen: (d: numb
         <div key={d.day} className="card dayCard">
           <div className="jua big">{d.day}일차</div>
           <div className={d.profit! < 0 ? 'down' : ''}>{won(d.profit!)}</div>
-          {d.math_result && <div className="muted small">수학 {d.math_result.filter(Boolean).length}/{d.math_result.length}</div>}
+          {d.math_result && <div className="muted small">수학 {d.math_result.filter((v) => v === true).length}/{d.math_result.filter((v) => v !== null).length}</div>}
           <div className="row"><button className="btn sub small" onClick={() => onOpen(d.day)}>보기</button></div>
         </div>
       ))}</div>
     </div>
   );
 }
-export const gradeAll = (qs: Q[], a: Ans[]) => qs.map((q, i) => grade(q, a[i] ?? []));
+export const gradeAll = (qs: Q[], a: Ans[]) => qs.map((q, i) => (q.free ? null : grade(q, a[i] ?? [])));

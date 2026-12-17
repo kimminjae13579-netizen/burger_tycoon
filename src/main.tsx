@@ -116,7 +116,7 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
   const done = st.day > DAYS;
   const rows = save.days.filter((d) => d.active && d.result);
   const best = rows.reduce<DayRow | undefined>((b, d) => (!b || d.result!.profit > b.result!.profit ? d : b), undefined);
-  const marks = rows.flatMap((d) => (d.math_result ?? []).map((ok, i) => ok && !d.math_tries?.[i])); // 처음에 맞힌 문항
+  const marks = rows.flatMap((d) => (d.math_result ?? []).flatMap((ok, i) => (ok === null ? [] : [ok && !d.math_tries?.[i]]))); // 처음에 맞힌 문항 (채점 안 하는 문항 빼고)
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(false);
   const enter = () => { if (open) return; setOpen(true); setTimeout(() => setPick(true), 350); }; // 문이 열리는 동안 일지가 문에서 날아 나온다

@@ -91,11 +91,11 @@ function DayPick({ save, onToday, onClose }: { save: Save; onToday: () => void; 
         <div className="jua diaryTitle">영업 일지</div>
         <div className="diaryList" ref={list}>
           {Array.from({ length: DAYS }, (_, i) => {
-            const day = i + 1, p = profit.get(day), now = day === st.day, locked = day > st.day;
+            const day = i + 1, p = profit.get(day), now = day === st.day, locked = !testMode && day > st.day;
             return (<div key={day}>
               {i % 3 === 0 && <div className="diaryCh">{i / 3 + 1}차시</div>}
               <button ref={now ? today : undefined} className={'diaryRow' + (now ? ' today' : '') + (locked ? ' locked' : '') + (shake === day ? ' shake' : '')}
-                aria-disabled={!now} onClick={() => (now ? onToday() : (setShake(day), setTimeout(() => setShake(null), 400)))}> {/* 지난 날로는 돌아갈 수 없다 (선생님 결정) */}
+                aria-disabled={!now} onClick={() => (now ? onToday() : testMode ? (location.href = location.pathname + '?test&day=' + day) : (setShake(day), setTimeout(() => setShake(null), 400)))}> {/* 지난 날로는 돌아갈 수 없다 (선생님 결정) */}
                 <b>DAY {day}</b><span className="dots" />
                 {locked ? <span className="lock" aria-label="잠김" /> : now ? <span>{START_LABEL[st.stage]} ▶</span> : <span className="won">{p != null && (p >= 0 ? '+' : '') + won(p)} ✔</span>}
               </button>
@@ -204,7 +204,9 @@ const Confirm = ({ text, ok, onOk, onCancel }: { text: string; ok: string; onOk:
 type Screen = 'main' | 'intro' | 'morning' | 'math' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number };
 
 // 개발용 ?day=N (1~16, 16 = 15일을 마친 끝 화면): 그 날 아침으로 바로 가기. 한 번 적용하고 주소에서 지워 새로고침해도 다시 덮지 않는다
-const jumpDay = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('day')) : 0;
+// 시험용 ?test: 배포 사이트에서도 날짜 고르기 전체 열기 (나중에 지울 것)
+const testMode = /[?&]test(&|$)/.test(location.search);
+const jumpDay = import.meta.env.DEV || testMode ? Number(new URLSearchParams(location.search).get('day')) : 0;
 // 개발용 ?new: 기록을 지우고 가게 이름 짓기부터 새로 시작
 const fresh = import.meta.env.DEV && /[?&]new(&|$)/.test(location.search);
 // 개발용 ?intro: 첫 영업 영상을 바로 다시 보기

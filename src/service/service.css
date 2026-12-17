@@ -55,8 +55,8 @@
 .svcSign { top:45px; right:32px; background:#225952; border:2px solid #ffe0a6; font-size:18px; }
 .svcToast { top:26px; left:802px; transform:translateX(-50%); z-index:12; color:#523327; background:#fff4d6; border:3px solid #704126; box-shadow:0 3px #75483336; font-size:19px; max-width:552px; white-space:normal; animation:svcShow .18s ease-out; pointer-events:none; }
 .earn { position:absolute; z-index:12; right:128px; top:3px; font-size:26px; color:#fff4ab; paint-order:stroke fill; -webkit-text-stroke:5px #794327; animation:svcEarn 1.05s ease forwards; pointer-events:none; }
-.service .takeZone { position:absolute; z-index:3; left:26px; top:277px; width:216px; height:81px; display:grid; place-items:center; color:#6d4a29; font-size:21px; background:#fff1b980; border:3px dashed #bc8b49; border-radius:14px; }
-.service .takeZone.waiting { background:#ffdf72; border-color:#924c20; }
+.service .takeZone { position:absolute; z-index:2; left:26px; top:277px; width:216px; height:81px; display:grid; place-items:center; color:#6d4a29; font-size:21px; background:none; border:3px dashed #bc8b49; border-radius:14px; }
+.service .takeZone.waiting { background:none; border-color:#924c20; }
 .staffEntry { position:absolute; left:515px; top:350px; font-size:18px; color:#784a27; }
 .service .tray { position:absolute; top:366px; left:388px; width:91px; height:56px; z-index:5; border:3px solid #6b4229; border-radius:12px; background:#ffdb66; display:flex; align-items:center; justify-content:center; font-size:25px; }
 .service .tray.second { left:265px; background:#fff5dc; }

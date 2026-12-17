@@ -470,8 +470,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         if (served) { playerFreeAt = t + PLAYER_ACTION_MIN; playerRest = PLAYER_ACTION_MIN; }
         Object.assign(seat, { state: 'ready', preparedAt: t, amount, drink: d, until: t + (seat.byPlayer ? SERVICE.directMin : DELIVER_MIN) });
         if (served) deliver(c.seat, t, true);
-      } else if (skill) checkout(c.menu, d, amount, -1, t); // 자동 사장(밸런스 시뮬레이션)은 바로 건넨다
-      else live.counter.push({ menu: c.menu, drink: d, amount, at: t });
+      } else checkout(c.menu, d, amount, -1, t); // 포장은 만들어지면 바로 계산 (건네주기 단계는 뺐다)
       drop();
     }
     // 문을 닫을 때 이미 만든 음식은 전부 전달하고 마감한다.

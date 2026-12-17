@@ -231,16 +231,6 @@ export function Toolbar({ game: g, target, dispatch, refresh, stock }: ToolbarPr
             </span>
           </div>
         )}
-        <button
-          className="handBtn"
-          disabled={!g.live.counter.length}
-          onClick={() => {
-            g.hand();
-            refresh();
-          }}
-        >
-          🥡 포장 건네주기 ({g.live.counter.length})
-        </button>
       </div>
       <div className="svcRoles">
         {day < ALBA.unlock ? (

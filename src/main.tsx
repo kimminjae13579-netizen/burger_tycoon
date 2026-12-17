@@ -11,7 +11,7 @@ import { firstPlan, ICON, PlanSheet, won } from './plan.tsx';
 import type { ReactNode } from 'react';
 import type { ItemId } from './engine/config.ts';
 import { gradeAll, PastReports, Report } from './report.tsx';
-import { clearSave, lastPlan, load, newSave, pastResults, store, todayRow } from './save.ts';
+import { clearSave, lastPlan, load, newSave, pastResults, SHOP_NAME, SIGN_COLOR, store, todayRow } from './save.ts';
 import type { Ans, DayRow, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
@@ -20,7 +20,6 @@ import { jumpSave } from './dev.ts';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
 import './style.css';
 
-const SIGN_COLORS = ['#F28C7C', '#4FB3A9', '#F2C14E', '#8fb8de', '#b9a3d9'];
 
 // 그날 새로 열리는 것 (아침 이야기에서 강조): 이름 + 그림
 type Opened = { name: string; icon: ReactNode };
@@ -61,18 +60,12 @@ function TopBar({ save, title, cash, onPast }: { save: Save; title?: string; cas
 }
 
 function Setup({ onDone }: { onDone: (name: string, color: string) => void }) {
-  const [name, setName] = useState('');
-  const [color, setColor] = useState(SIGN_COLORS[1]);
   return (
     <div className="center col">
       <Boss size={140} />
-      <div className="bubble big">사장님, 가게 이름을 지어 주세요.</div>
-      <div className="signboard" style={{ background: color }}>{name || '　'}</div>
-      <input className="nameInput" maxLength={8} value={name} placeholder="가게 이름" onChange={(e) => setName(e.target.value)} />
-      <div className="row">{SIGN_COLORS.map((c) => (
-        <button key={c} className={'swatch' + (c === color ? ' on' : '')} style={{ background: c }} onClick={() => setColor(c)} aria-label="간판 색" />
-      ))}</div>
-      <button className="btn" disabled={!name.trim()} onClick={() => onDone(name.trim(), color)}>이 가게로 시작!</button>
+      <div className="bubble big">{SHOP_NAME} 사장님, 오늘부터 가게를 열어요!</div>
+      <div className="signboard" style={{ background: SIGN_COLOR }}>{SHOP_NAME}</div>
+      <button className="btn" onClick={() => onDone(SHOP_NAME, SIGN_COLOR)}>가게 열기!</button>
     </div>
   );
 }

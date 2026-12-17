@@ -23,9 +23,15 @@ export type Save = { student: Student; days: DayRow[] };
 // 키 이름을 바꾸면 저장된 기록을 못 읽는다.
 const KEY = 'burger_tycoon_save_v1';
 
+export const SHOP_NAME = '버거 한입'; // 가게 이름과 간판 색은 모두 같게 (2026-12-17 결정)
+export const SIGN_COLOR = '#E04B3F';
 export function load(): Save | null {
   const raw = localStorage.getItem(KEY);
-  return raw ? (JSON.parse(raw) as Save) : null;
+  if (!raw) return null;
+  const s = JSON.parse(raw) as Save;
+  s.student.shop_name = SHOP_NAME;
+  s.student.sign_color = SIGN_COLOR;
+  return s;
 }
 export function clearSave() {
   localStorage.removeItem(KEY);
@@ -33,8 +39,8 @@ export function clearSave() {
 export function store(s: Save) {
   localStorage.setItem(KEY, JSON.stringify(s));
 }
-export function newSave(shop_name: string, sign_color: string): Save {
-  return { student: { shop_name, sign_color, day: 1, stage: 'math', cash: START_CASH, owned: [], retries: 0, tables: TABLES.start }, days: [] };
+export function newSave(_shop_name?: string, _sign_color?: string): Save {
+  return { student: { shop_name: SHOP_NAME, sign_color: SIGN_COLOR, day: 1, stage: 'math', cash: START_CASH, owned: [], retries: 0, tables: TABLES.start }, days: [] };
 }
 export const todayRow = (s: Save) => s.days.find((d) => d.active && d.day === s.student.day);
 export const lastPlan = (s: Save) => s.days.filter((d) => d.active && d.day < s.student.day).at(-1)?.plan;

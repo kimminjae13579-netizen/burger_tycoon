@@ -8,6 +8,7 @@ npm run dev       # 시제품 (http://localhost:5173). 개발 중에만: ?fast �
 npm run check     # 타입 검사 + 자기 점검 (엔진 행동 기록 재계산, 수학 문제 정답 채점)
 npm run balance   # 밸런스 시뮬레이션 (약 25초)
 ```
+- **배포**: main에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 점검 후 GitHub Pages에 올린다 → https://kimminjae13579-netizen.github.io/burger_tycoon/ . 하위 폴더 주소라서 그림은 `/art/…`로 쓰지 말고 `ART`(src/art.tsx) 또는 CSS `url(/art/…)`(Vite가 고쳐 줌)로 쓴다.
 
 ## 구조
 - `src/engine/`: 하루 계산 (`day.ts` — 1분씩 진행, 학생 행동 기록으로 같은 결과를 다시 계산), 모든 수치는 `config.ts` 한 곳
@@ -24,7 +25,7 @@ npm run balance   # 밸런스 시뮬레이션 (약 25초)
 - 측정하지 않은 수치는 "추정"이라고 밝힌다.
 - 학생 개인 정보(실명·이메일)를 받지 않는다.
 - 다른 게임의 캐릭터·그림·화면을 베끼지 않는다. 분위기 참고만 한다.
-- git 커밋·push는 선생님이 요청했을 때만 한다. 원격 저장소: GitHub `kimminjae13579-netizen/burger_tycoon` (비공개, origin).
+- git 커밋·push는 선생님이 요청했을 때만 한다. 원격 저장소: GitHub `kimminjae13579-netizen/burger_tycoon` (공개, 2026-12-17부터, origin).
 
 ## 기술 (확정)
 TypeScript + React + Supabase + 무료 정적 호스팅. 경영 계산·문제 생성은 TypeScript 한 벌로 만들어 시제품(브라우저)과 학급판(서버)에서 같이 쓴다. 그림은 Canva·Figma로 만든 2D.

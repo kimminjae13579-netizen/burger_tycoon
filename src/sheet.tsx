@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ADS, DRINKS, MENUS, SIDES, UPGRADES } from './engine/config.ts';
 import type { ItemId, MenuId, SideId } from './engine/config.ts';
 import { ICON, itemName } from './plan.tsx';
-import { Boss, Person, Walker } from './art.tsx';
+import { ART, Boss, Person, Walker } from './art.tsx';
 import type { Who } from './art.tsx';
 
 function Card({ name, note, w = 170, h = 130, children }: { name: string; note?: string; w?: number; h?: number; children?: ReactNode }) {
@@ -27,8 +27,8 @@ function Table({ state, label, carry }: { state: string; label: string; carry?: 
       <div className={`table ${state}${carry ? ' target' : ''}`} style={{ left: 30, top: 10, width: 110, height: 70 }}>
         <span className="chair l" /><span className="chair r" /><span className="tno">1</span>
         {busy && <div style={{ position: 'absolute', left: -32, top: -4 }}><Walker who={{ customer: 1 }} small frame={state === 'eating' ? 13 : 12} /></div>}
-        {state === 'dirty' && <><img className="crumbs" src="/art/trash.svg" alt="" /><span className="alert">!</span></>}
-        {state === 'cleaning' && <img className="sparkle" src="/art/sparkle.svg" alt="" />}
+        {state === 'dirty' && <><img className="crumbs" src={ART + 'trash.svg'} alt="" /><span className="alert">!</span></>}
+        {state === 'cleaning' && <img className="sparkle" src={ART + 'sparkle.svg'} alt="" />}
       </div>
     </Card>
   );
@@ -60,7 +60,7 @@ export function Sheet() {
       <p className="muted">한 사람 그림 15칸: 앞 걷기 4칸 · 뒤 걷기 4칸 · 옆 걷기 4칸 (왼쪽은 뒤집음) · 앉기 · 먹기 2칸</p>
       <div className="sheetGrid">
         {(['me', 'alba', 'cook', 'staff', 'student', 'office', 'grandma', 'child', 'sporty', 'mom'] as const).map((n) => (
-          <Card key={n} name={n} w={860} h={92}><img src={`/art/walk/${n}.svg`} alt="" style={{ height: 88 }} /></Card>
+          <Card key={n} name={n} w={860} h={92}><img src={`${ART}walk/${n}.svg`} alt="" style={{ height: 88 }} /></Card>
         ))}
       </div>
 
@@ -89,7 +89,7 @@ export function Sheet() {
         <Table state="eating" label="테이블: 먹는 중" />
         <Table state="dirty" label="테이블: 더러움" />
         <Table state="cleaning" label="테이블: 치우는 중" />
-        <Card name="가게 앞 (첫 화면)" note="Figma · 문짝은 door_l·door_r" w={660} h={372}><img src="/art/shop.svg" alt="" style={{ width: 640 }} /></Card>
+        <Card name="가게 앞 (첫 화면)" note="Figma · 문짝은 door_l·door_r" w={660} h={372}><img src={ART + 'shop.svg'} alt="" style={{ width: 640 }} /></Card>
         {(Object.keys(UPGRADES) as (keyof typeof UPGRADES)[]).map((u) => <Card key={u} name={`${UPGRADES[u].name} (${UPGRADES[u].unlock}일)`} note="가게 그림에 보일 모습" />)}
         {(Object.keys(ADS) as (keyof typeof ADS)[]).map((a) => <Card key={a} name={`${ADS[a].name} 광고 (${ADS[a].unlock}일)`} note="광고 그림" />)}
       </div>

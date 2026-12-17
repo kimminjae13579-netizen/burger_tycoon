@@ -1,4 +1,5 @@
 // 매장 바탕과 카운터. 위치 기준은 layout.ts와 같은 1500 × 704.
+import { ART } from '../art.tsx';
 import { memo } from 'react';
 
 export const Room = memo(function Room() {
@@ -110,7 +111,7 @@ export const Room = memo(function Room() {
           opacity="var(--beam)"
         />
       ))}
-      <image href="/art/kitchen.svg" x="12" y="85" width="466" height="136" />
+      <image href={ART + 'kitchen.svg'} x="12" y="85" width="466" height="136" />
       <path
         className="steam"
         fill="none"

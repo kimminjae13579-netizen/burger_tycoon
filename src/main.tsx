@@ -5,7 +5,7 @@ import type { Action, DayResult, Plan } from './engine/day.ts';
 import { applyMath, makeQuestions, mathBonus } from './math.ts';
 import { MathSheet } from './mathSheet.tsx';
 import { Play } from './play.tsx';
-import { Boss } from './art.tsx';
+import { ART, Boss } from './art.tsx';
 import { firstPlan, ICON, PlanSheet, won } from './plan.tsx';
 import type { ReactNode } from 'react';
 import type { ItemId } from './engine/config.ts';
@@ -127,8 +127,8 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
         <button className={'shopDoor' + (open ? ' open' : '')} onClick={enter} aria-label="영업 일지 열기">
           <span className="leaf l" /><span className="leaf r" />
         </button>
-        <div className="hello mainBoss" style={{ backgroundImage: 'url(/art/hello/boss.svg)' }} />
-        <div className="hello mainMe" style={{ backgroundImage: 'url(/art/hello/me.svg)' }} />
+        <div className="hello mainBoss" style={{ backgroundImage: `url(${ART}hello/boss.svg)` }} />
+        <div className="hello mainMe" style={{ backgroundImage: `url(${ART}hello/me.svg)` }} />
         <div className="mainSide">
           {done && <div className="card final">
             <div className="jua big">🎉 15일 영업 끝!</div>

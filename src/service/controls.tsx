@@ -3,7 +3,7 @@ import { ALBA, NEWS, RESTOCK, SERVICE } from '../engine/config.ts';
 import type { ItemId } from '../engine/config.ts';
 import { unitCost } from '../engine/day.ts';
 import { ICON, itemName, won } from '../plan.tsx';
-import { Boss } from '../art.tsx';
+import { ART, Boss } from '../art.tsx';
 import { clock, roles, taskName } from './shift.ts';
 import type { ShiftGame } from './shift.ts';
 import type { Duty, Task } from './layout.ts';
@@ -108,15 +108,15 @@ export function ServiceGuide({
         </div>
         <div className="guideSteps">
           <div>
-            <img src="/art/counter.svg" alt="" />
+            <img src={ART + 'counter.svg'} alt="" />
             <b>1 · 주문</b>오른쪽 통로에서 왼쪽으로 들어가 노란 주문 칸에서 Space로 한 명씩 받아요.
           </div>
           <div>
-            <img src="/art/basic.svg" alt="" />
+            <img src={ART + 'basic.svg'} alt="" />
             <b>2 · 픽업과 서빙</b>픽업대에서 음식을 들고 같은 번호의 자리에 건네요.
           </div>
           <div>
-            <img src="/art/sparkle.svg" alt="" />
+            <img src={ART + 'sparkle.svg'} alt="" />
             <b>3 · 청소</b>느낌표가 뜬 자리를 치우면 다음 손님이 앉아요.
           </div>
         </div>

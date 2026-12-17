@@ -1,4 +1,4 @@
-import { Walker, FRAME, setFrame, stepOf } from '../art.tsx';
+import { ART, Walker, FRAME, setFrame, stepOf } from '../art.tsx';
 import { COOK, NEWS, ORDER } from '../engine/config.ts';
 import { ICON, itemName, won } from '../plan.tsx';
 import type { Actor, ShiftGame } from './shift.ts';
@@ -7,7 +7,7 @@ import { Counter, Room } from './room.tsx';
 import type { Task } from './layout.ts';
 import { advance } from './layout.ts';
 
-const art = (name: string) => <img src={'/art/' + name + '.svg'} alt="" />;
+const art = (name: string) => <img src={ART + name + '.svg'} alt="" />;
 
 function paint(a: Actor, dx: number, dy: number, now: number, pose?: number) {
   if (!a.el) return;
@@ -104,7 +104,7 @@ export function Floor({ game: g, dispatch, stock }: Props) {
       <div className={'kitchenTeam' + (working.length ? ' cooking' : '')}>
         {art('cook')}
         {Array.from({ length: chefs }, (_, i) => (
-          <img key={i} alt="조리 직원" src="/art/staff.svg" />
+          <img key={i} alt="조리 직원" src={ART + 'staff.svg'} />
         ))}
       </div>
       {hot && !g.ready.length && (

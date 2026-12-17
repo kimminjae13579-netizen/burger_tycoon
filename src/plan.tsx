@@ -1,4 +1,5 @@
 // D2 영업 준비
+import { ART } from './art.tsx';
 import { useState } from 'react';
 import { Guide } from './guide.tsx';
 import type { CoachStep } from './story.ts';
@@ -11,7 +12,7 @@ export const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 const CLOSE = OPEN_HOUR + HOURS;
 // 메뉴 그림 (public/art, Figma에서 만든 SVG). 글자 크기에 맞춰 커진다
 export const ICON = Object.fromEntries((['basic', 'cheese', 'chicken', 'bulgogi', 'shrimp', 'premium', 'soda', 'cider', 'fries', 'icecream'] as ItemId[])
-  .map((it) => [it, <img className="ico" src={`/art/${it}.svg`} alt="" />])) as Record<ItemId, React.ReactElement>;
+  .map((it) => [it, <img className="ico" src={`${ART}${it}.svg`} alt="" />])) as Record<ItemId, React.ReactElement>;
 export const itemName = (it: ItemId) => (it in MENUS ? MENUS[it as keyof typeof MENUS].name : SIDES[it as keyof typeof SIDES].name);
 const unlockOf = (it: ItemId) => (it in MENUS ? MENUS[it as keyof typeof MENUS].unlock : SIDES[it as keyof typeof SIDES].unlock);
 

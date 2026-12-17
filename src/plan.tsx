@@ -129,15 +129,6 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
                 </div>
               );
             })}
-            {news.group && (
-              <div className="menuRow" data-coach="group">
-                <div className="icon">🏫</div>
-                <div><div className="name">단체 주문 받기 <New show /></div>
-                  <div className="muted small">{itemName(news.group.menu)} {news.group.qty}개 · {news.group.at}시~{news.group.due}시에 만들기 · {Math.round((1 - news.group.discount) * 100)}% 할인 · 재료는 따로 준비</div></div>
-                <span />
-                <div className="right"><Toggle on={!!plan.group} set={(v) => up((p) => { p.group = v; })} /></div>
-              </div>
-            )}
           </>}
 
           {tab === 'people' && <>

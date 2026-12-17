@@ -36,7 +36,7 @@ export const THINK_PLAN: Record<number, CoachStep[]> = {
   ],
   7: [
     { tab: 'people', focus: 'staff', text: '오늘부터 직원을 둘 수 있어요. 직원은 버거를 만들어 주지만 시급이 알바보다 비싸요.' },
-    { tab: 'menu', focus: 'group', text: '직원은 영업 계획서에서 답한 수만큼 15~17시에 일해요. 그 손으로 단체 주문 30개를 받을까요?' },
+    { tab: 'menu', text: '직원은 영업 계획서에서 답한 수만큼 15~17시에 일해요. 영업 중에 무슨 주문이 들어올지도 몰라요!' },
   ],
   8: [
     { tab: 'menu', focus: 'ing-bulgogi', text: '시식 버거도 불고기 재료로 만들어요. 시식 버거 수만큼 불고기 재료를 더 사야 해요.' },
@@ -156,7 +156,6 @@ export const COACH: Record<number, CoachStep[]> = {
   ],
   7: [
     { tab: 'people', text: '오늘부터 직원이 있어요. 영업 계획서에서 답한 수만큼 15~17시에 일해요 (🔒).', focus: 'staff' },
-    { tab: 'menu', text: '단체 주문도 여기서 받을지 정해요. 정한 시각까지 못 만들면 돈을 못 받고 재료만 써요.', focus: 'group' },
     { tab: 'menu', text: '다 정했으면 제출을 누르세요.', focus: 'submit' },
   ],
 };

@@ -218,6 +218,19 @@ export function Toolbar({ game: g, target, dispatch, refresh, stock }: ToolbarPr
         <small>
           {status}　·　서빙 {g.ready.length}　·　청소 {g.dirty.length}
         </small>
+        {g.live.group?.state === 'wait' && g.hour >= (NEWS[g.state.day]?.group?.at ?? 99) && (
+          <div className="groupOffer">
+            <b>📞 {NEWS[g.state.day].group!.from}에서 단체 주문!</b>
+            <span>
+              {itemName(NEWS[g.state.day].group!.menu)} {NEWS[g.state.day].group!.qty}개 · {NEWS[g.state.day].group!.due}시까지 ·{' '}
+              {Math.round((1 - NEWS[g.state.day].group!.discount) * 100)}% 할인
+            </span>
+            <span>
+              <button onClick={() => { g.answerGroup(true); refresh(); }}>받기</button>
+              <button onClick={() => { g.answerGroup(false); refresh(); }}>거절</button>
+            </span>
+          </div>
+        )}
         <button
           className="handBtn"
           disabled={!g.live.counter.length}

@@ -109,7 +109,7 @@ export type News = {
   eatIn?: number; // 매장 비율 바꿈
   beefCost?: number; // 소고기 메뉴 재료비 배율
   evening?: number; // 17~19시 손님 배율
-  group?: { menu: MenuId; qty: number; at: number; due: number; discount: number };
+  group?: { from: string; menu: MenuId; qty: number; at: number; due: number; discount: number }; // 영업 중 at시에 갑자기 들어오는 단체 주문 (받기/거절)
   wage?: number; // 시급 배율
   sideRate?: Partial<Record<SideId, number>>;
   adMult?: number;
@@ -127,13 +127,13 @@ export const NEWS: Record<number, News> = {
   4: { title: '맛집 블로거 저녁 방문 예고', talk: '저녁에 맛집 블로거가 온대요. 저녁 손님이 늘겠죠?', evening: 1.5 },
   5: { title: '오늘부터 광고를 할 수 있어요', talk: '오늘부터 광고를 할 수 있어요. 전단지와 온라인 광고 중 골라 보세요.' },
   6: { title: '치킨 버거 출시, 튀김기 대여', talk: '치킨 버거를 팔려면 오늘 튀김기를 빌려야 해요. 대여비가 드니 잘 따져 보세요.', fee: { menu: 'chicken', name: '튀김기 대여', cost: 60_000 } },
-  7: { title: '학교 단체 주문 문의', talk: '학교에서 단체 주문 문의가 왔어요. 만드는 손이 충분할까요?', group: { menu: 'basic', qty: 30, at: 15, due: 17, discount: 0.9 } },
+  7: { title: '직원을 둘 수 있어요', talk: '오늘부터 직원을 둘 수 있어요. 영업 중에 무슨 일이 생길지도 몰라요.', group: { from: '학교', menu: 'basic', qty: 30, at: 15, due: 17, discount: 0.9 } },
   8: { title: '불고기 버거 시식 행사', talk: '불고기 버거가 나왔어요. 시식 행사로 손님들께 맛을 보여 드려요.' },
-  9: { title: '포장 손님 증가', talk: '요즘 포장해 가는 손님이 많대요. 포장 상자가 중요해졌어요.', eatIn: 0.25 },
+  9: { title: '포장 손님 증가', talk: '요즘 포장해 가는 손님이 많대요. 포장 상자가 중요해졌어요.', eatIn: 0.25, group: { from: '동네 회사', menu: 'cheese', qty: 40, at: 13, due: 15, discount: 0.9 } },
   10: { title: '때 이른 무더위', talk: '벌써 덥네요. 시원한 음료랑 아이스크림이 잘 팔리겠어요.', sideRate: { soda: 1.5, cider: 1.5, icecream: 1.5 } },
-  11: { title: '길 건너 경쟁 가게 등장', talk: '길 건너에 경쟁 가게가 생겼어요. 손님들이 가격을 더 꼼꼼히 볼 거예요.', priceK: 2.0 },
+  11: { title: '길 건너 경쟁 가게 등장', talk: '길 건너에 경쟁 가게가 생겼어요. 손님들이 가격을 더 꼼꼼히 볼 거예요.', priceK: 2.0, group: { from: '학원', menu: 'bulgogi', qty: 30, at: 16, due: 19, discount: 0.9 } },
   12: { title: 'SNS 햄버거 열풍', talk: 'SNS에서 햄버거가 유행이래요. 광고 효과도 더 좋을 거예요.', crowd: 1.2, adMult: 1.5 },
   13: { title: '인건비 상승', talk: '인건비가 올랐어요. 알바와 직원 시급이 비싸졌어요.', wage: 1.1 },
-  14: { title: '지역 축제 개최', talk: '지역 축제가 열린대요. 오늘은 손님이 많을 거예요.', crowd: 1.3 },
-  15: { title: '대규모 지역 행사', talk: '오늘은 마지막 날, 큰 행사가 있어요! 그동안 배운 걸 다 보여 주세요.', crowd: 1.5 },
+  14: { title: '지역 축제 개최', talk: '지역 축제가 열린대요. 오늘은 손님이 많을 거예요.', crowd: 1.3, group: { from: '축제 본부', menu: 'bulgogi', qty: 50, at: 14, due: 17, discount: 0.85 } },
+  15: { title: '대규모 지역 행사', talk: '오늘은 마지막 날, 큰 행사가 있어요! 그동안 배운 걸 다 보여 주세요.', crowd: 1.5, group: { from: '행사 본부', menu: 'premium', qty: 60, at: 15, due: 18, discount: 0.85 } },
 };

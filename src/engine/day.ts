@@ -16,7 +16,6 @@ export type Plan = {
   ads: { type: AdId; at: number }[];
   buy: UpgradeId[];
   tables: number; // 오늘 쓸 테이블 수 (가진 것보다 많으면 그만큼 산다)
-  group?: boolean;
   // 영업 계획서에서 정한 것 (MATH_FX). box·cone은 다음 날로 이어지고, sample·adHit은 그날만 쓴다
   box?: number; cone?: number; sample?: number; adHit?: boolean;
   adRoll?: Partial<Record<AdId, number>>; // 그날 광고로 1시간에 늘어난 손님 (영업 준비를 낼 때 정해 저장, 학생은 영업 뒤에 안다)
@@ -40,7 +39,7 @@ export type Skill = 'busy' | 'normal' | 'idle';
 // restock: 재료 추가 주문 (RESTOCK.delayMin 뒤 도착, 값은 RESTOCK.markup배)
 // shortcut: 걷는 시간이 맞는지(사람이 할 수 있는 속도인지)는 아직 확인하지 않는다. 학급판 서버에서 확인한다.
 export type Priority = 'serve' | 'clean';
-export type Action = { t: number; type: 'order' | 'pick' | 'serve' | 'clean' | 'restock' | 'priority' | 'hand'; seat?: number; qty?: Partial<Record<ItemId, number>>; priority?: Priority };
+export type Action = { t: number; type: 'order' | 'pick' | 'serve' | 'clean' | 'restock' | 'priority' | 'hand' | 'group'; seat?: number; qty?: Partial<Record<ItemId, number>>; priority?: Priority; accept?: boolean };
 export type ShopState = { day: number; cash: number; owned: UpgradeId[]; tables?: number }; // tables: 가진 테이블 (없으면 처음 수)
 
 export type DayResult = {
@@ -51,6 +50,7 @@ export type DayResult = {
   lost: { ingredient: number; capacity: number; seat: number };
   waste: Partial<Record<ItemId, number>>;
   groupDone: boolean;
+  groupAccepted?: boolean; // 영업 중 들어온 단체 주문을 받았는지
   revenue: number;
   cost: { ingredient: number; pack?: number; fixed: number; labor: number; ads: number; fee: number; tables: number; upgrades: number };
   profit: number;
@@ -145,7 +145,7 @@ export type Live = {
   left: number; // 이번 분에 떠난 손님
   restocked: boolean; // 이번 분에 추가 재료가 도착함
   albas: (number | 'counter' | null)[]; // 알바가 돕는 자리 번호, 대기, 또는 근무 아님
-  group?: { made: number; qty: number; done: boolean };
+  group?: { made: number; qty: number; done: boolean; state: 'wait' | 'accepted' | 'declined' }; // wait: 아직 대답 안 함(받을지 묻는 중)
 };
 type Worker = { shift: Shift; freeAt: number };
 
@@ -231,8 +231,10 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   const soldOutAt: Partial<Record<ItemId, number>> = {};
   let revenue = 0;
   let arrived = 0;
-  const group = news.group && plan.group ? { ...news.group, made: 0 } : undefined;
+  const group = news.group ? { ...news.group, made: 0 } : undefined; // 영업 중 갑자기 들어오는 이벤트
   let groupDone = false;
+  let gState: 'wait' | 'accepted' | 'declined' = 'wait';
+  let gStock = 0; // 받으면 주문 재료가 따로 마련된다
   // 주문 받기: 매장 손님은 바로 빈자리에 가서 앉는다
   const takeOrder = (c: Customer, t: number, byPlayer = false) => {
     c.ordered = true;
@@ -241,7 +243,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     Object.assign(seats[c.seat], { state: 'wait', seatedAt: t, until: 0, byPlayer, menu: c.menu, drink: c.drink, amount: 0 });
   };
   const leave = (c: Customer) => { if (c.seat != null) seats[c.seat].state = 'clean'; }; // 못 먹고 떠난 자리
-  const live: Live = { t: 0, seats, queue, ing, revenue: 0, sales: [], left: 0, restocked: false, albas: albas.map(() => null), group: group && { made: 0, qty: group.qty, done: false },
+  const live: Live = { t: 0, seats, queue, ing, revenue: 0, sales: [], left: 0, restocked: false, albas: albas.map(() => null), group: group && { made: 0, qty: group.qty, done: false, state: 'wait' as const },
     priority: 'clean', carrying: null, counter: [], deliveries: pending, lost };
   // 사이드 수요는 누적 버거 판매량에 비례한다. 품절 중 놓친 수요는 배송 뒤에 소급하지 않는다.
   const extras = sides.filter(x => !isDrink(x)).map(id => ({
@@ -316,6 +318,10 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         const x = live.counter.shift()!;
         checkout(x.menu, x.drink, x.amount, -1, t, true);
       }
+      else if (a.type === 'group' && group && gState === 'wait' && hour >= group.at && hour < group.due) {
+        gState = a.accept ? 'accepted' : 'declined';
+        if (a.accept) { gStock = group.qty; restockCost += group.qty * unitCost(group.menu, day, plan); }
+      }
       else if (a.type === 'restock' && a.qty && t + RESTOCK.delayMin < HOURS * 60) {
         const qty: Partial<Record<ItemId, number>> = {};
         for (const it of [...menus, ...sides]) {
@@ -374,7 +380,11 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
 
     // 조리 능력 (분당). 단체 주문 시간에는 직원이 단체 주문만 만든다
     const staffOn = staff.filter((s) => on(s, hour)).length;
-    const grouping = !!group && !groupDone && hour >= group.at && hour < group.due;
+    if (group && gState === 'wait') {
+      if (skill && hour >= group.at) { gState = 'accepted'; gStock = group.qty; restockCost += group.qty * unitCost(group.menu, day, plan); } // 자동 사장은 바로 받는다
+      else if (hour >= group.due) gState = 'declined';
+    }
+    const grouping = !!group && gState === 'accepted' && !groupDone && hour >= group.at && hour < group.due;
     let rate = COOK.baseRate + (grouping ? 0 : staffOn * COOK.staffRate);
     budget = Math.min(budget + rate / 60, 1 + rate / 60);
     fry = Math.min(fry + COOK.fryRate / 60, 1 + COOK.fryRate / 60);
@@ -407,13 +417,13 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
     // 단체 주문 우선 조리
     if (group && grouping) {
       gBudget += (staffOn * COOK.staffRate) / 60;
-      while (gBudget >= 1 && (ing[group.menu] ?? 0) > 0 && group.made < group.qty) { gBudget--; ing[group.menu]!--; group.made++; }
-      live.group = { made: group.made, qty: group.qty, done: group.made >= group.qty };
+      while (gBudget >= 1 && gStock > 0 && group.made < group.qty) { gBudget--; gStock--; group.made++; }
       if (group.made >= group.qty) {
         groupDone = true;
         revenue += group.qty * (plan.prices[group.menu] ?? MENUS[group.menu].base) * group.discount;
       }
     }
+    if (group) live.group = { made: group.made, qty: group.qty, done: groupDone, state: gState };
 
     // 줄 처리
     for (let i = 0; i < queue.length; i++) {
@@ -473,5 +483,5 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
   revenue = Math.round(revenue);
   const profit = revenue - Object.values(cost).reduce((a, b) => a + b, 0);
 
-  return { sold, burgersSold, sets, arrived, lost, waste: { ...ing }, groupDone, revenue, cost, profit, hourlyArrivals, hourlySold, soldOutAt, owned, tables };
+  return { sold, burgersSold, sets, arrived, lost, waste: { ...ing }, groupDone, groupAccepted: gState === 'accepted', revenue, cost, profit, hourlyArrivals, hourlySold, soldOutAt, owned, tables };
 }

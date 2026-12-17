@@ -416,3 +416,6 @@ input.val::-webkit-inner-spin-button { display: none; }
 .handBtn { margin-top: 6px; padding: 6px 12px; border: 2px solid var(--brown); border-radius: 10px; background: #fff7e8; color: var(--brown); font: inherit; cursor: pointer; }
 .handBtn:disabled { opacity: .45; cursor: default; }
 .handBtn:not(:disabled) { background: var(--coral); color: #fff; }
+.groupOffer { margin-top: 8px; padding: 10px 12px; border: 3px solid var(--coral); border-radius: 12px; background: #fff3e0; display: grid; gap: 6px; }
+.groupOffer button { margin-right: 8px; padding: 6px 16px; border: 2px solid var(--brown); border-radius: 10px; background: #fff; color: var(--brown); font: inherit; cursor: pointer; }
+.groupOffer button:first-child { background: var(--coral); color: #fff; }

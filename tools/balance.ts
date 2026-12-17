@@ -32,14 +32,12 @@ function rulePlan(s: ShopState, o: Rule, prev?: DayResult): Plan {
     prices[sd] = round500(SIDES[sd].base * o.mult);
     qty[sd] = Math.ceil(guess(sd, burgers * SIDES[sd].rate) * o.qtyF);
   }
-  if (news.group) qty.basic = (qty.basic ?? 0) + news.group.qty;
   const ads = o.ad && unlockedAds(s.day).length ? [{ type: unlockedAds(s.day).at(-1)!, at: 10 }] : [];
   const buy = o.buy === 'all' ? unlockedUpgrades(s) : o.buy === 'none' ? [] : o.buy.filter((u) => unlockedUpgrades(s).includes(u));
   return {
     prices, qty, ads, buy,
     albas: Array(o.albas).fill(FULL), staff: Array(o.staff).fill(FULL),
     tables: o.tables === 'max' ? maxTables(s) : o.tables,
-    group: !!news.group,
   };
 }
 
@@ -50,8 +48,6 @@ function evalPlan(s: ShopState, plan: Plan, skill: Skill): Eval {
   const big: Plan = { ...plan, qty: Object.fromEntries(items(s.day).map((i) => [i, 999])) };
   const r1 = simulateDay(s, big, skill);
   const qty: Plan['qty'] = { ...r1.sold };
-  const g = NEWS[s.day].group;
-  if (g && plan.group && r1.groupDone) qty[g.menu] = (qty[g.menu] ?? 0) + g.qty;
   const fitted: Plan = { ...plan, qty };
   const r = simulateDay(s, fitted, skill);
   return { plan: fitted, r, score: r.profit };
@@ -70,14 +66,13 @@ function variants(s: ShopState, p: Plan): Plan[] {
   if (s.day >= TABLES.unlock) for (let t = s.tables ?? TABLES.start; t <= maxTables(s); t++) out.push({ ...p, tables: t });
   out.push({ ...p, ads: [] });
   for (const a of unlockedAds(s.day)) for (const at of [10, 12, 14, 16, 17]) out.push({ ...p, ads: [{ type: a, at }] });
-  if (NEWS[s.day].group) { out.push({ ...p, group: true }); out.push({ ...p, group: false }); }
   return out;
 }
 
 function optimize(s: ShopState, skill: Skill, buy: UpgradeId[]): Eval {
   const start: Plan = {
     prices: Object.fromEntries(items(s.day).map((i) => [i, round500(basePrice(i, [...s.owned, ...buy]))])),
-    qty: {}, albas: s.day >= ALBA.unlock ? [FULL] : [], staff: [], ads: [], buy, tables: 8, group: true,
+    qty: {}, albas: s.day >= ALBA.unlock ? [FULL] : [], staff: [], ads: [], buy, tables: 8,
   };
   const st = { ...s, owned: s.owned };
   let best = evalPlan(st, start, skill);
@@ -117,7 +112,7 @@ function weakPlan(s: ShopState, _k: Skill, prev?: DayResult): Plan {
   }
   const ads = unlockedAds(s.day).length ? [{ type: unlockedAds(s.day)[0], at: 12 }] : []; // 가장 싼 광고를 점심에
   const buy = unlockedUpgrades(s).filter((u) => s.cash >= UPGRADES[u].cost); // 돈 있으면 바로 삼
-  return { prices, qty, ads, buy, albas: [], staff: [], tables: 8, group: !!NEWS[s.day].group };
+  return { prices, qty, ads, buy, albas: [], staff: [], tables: 8 };
 }
 
 // ---------- 실행 ----------

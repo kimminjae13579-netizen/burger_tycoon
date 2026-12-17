@@ -32,7 +32,6 @@ export function middlePlan(s: ShopState, _k: Skill, prev?: DayResult, pp?: Plan)
     qty[it] = Math.ceil(y == null ? expect : Math.max(1, y) * ((prev!.waste[it] ?? 0) === 0 ? 1.2 : 1.1));
     if (it in MENUS) burgers += qty[it]!;
   }
-  if (news.group) qty.basic = (qty.basic ?? 0) + news.group.qty;
   let staffN = pp?.staff.length ?? 0;
   if (s.day >= COOK.staffUnlock && prev) staffN = prev.lost.capacity > 10 ? Math.min(2, staffN + 1) : prev.lost.capacity === 0 ? Math.max(0, staffN - 1) : staffN;
   let tables = pp?.tables ?? 8;
@@ -42,7 +41,7 @@ export function middlePlan(s: ShopState, _k: Skill, prev?: DayResult, pp?: Plan)
   return {
     prices, qty, ads, buy,
     albas: s.day >= ALBA.unlock ? [FULL] : [], staff: Array(staffN).fill(FULL),
-    tables: Math.min(maxTables(s), tables), group: !!news.group,
+    tables: Math.min(maxTables(s), tables),
   };
 }
 

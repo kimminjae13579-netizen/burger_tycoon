@@ -78,9 +78,11 @@ export function Report({ row, qs, cashBefore, mathBonus = 0 }: Props) {
           <h4>🧾 {row.day}일차 장사</h4>
           {(Object.entries(r.sold) as [ItemId, number][]).map(([it, n]) => <div className="rrow" key={it}><span>{itemName(it)} {n}개</span><span>+{won(n * (row.plan.prices[it] ?? 0))}</span></div>)}
           {r.sets > 0 && <div className="rrow minus"><span>세트 할인 {r.sets}개</span><span>−{won(r.sets * ORDER_MIX.setDiscount)}</span></div>}
-          {g && row.plan.group && (r.groupDone
-            ? <div className="rrow"><span>단체 주문 {g.qty}개</span><span>+{won(g.qty * (row.plan.prices[g.menu] ?? MENUS[g.menu].base) * g.discount)}</span></div>
-            : <div className="rrow minus"><span>단체 주문 {g.due}시까지 못 만듦</span><span>+0원</span></div>)}
+          {g && (r.groupAccepted
+            ? (r.groupDone
+              ? <div className="rrow"><span>{g.from} 단체 주문 {g.qty}개</span><span>+{won(g.qty * (row.plan.prices[g.menu] ?? MENUS[g.menu].base) * g.discount)}</span></div>
+              : <div className="rrow minus"><span>{g.from} 단체 주문 {g.due}시까지 못 만듦</span><span>+0원</span></div>)
+            : <div className="rrow"><span className="muted">{g.from} 단체 주문 {g.qty}개 (거절하거나 대답 안 함)</span><span>+0원</span></div>)}
           {costRows.filter(([, v]) => v > 0).map(([l, v]) => <div className="rrow minus" key={l}><span>{l}</span><span>−{won(v)}</span></div>)}
           {row.plan.adRoll && row.plan.ads.length > 0 && <div className="muted small">오늘 광고 손님: {row.plan.ads.map((a) => `${ADS[a.type].name} 1시간에 ${row.plan.adRoll?.[a.type] ?? '?'}명`).join(' · ')}</div>}
           <div className="rrow total"><span>순이익</span><span className={r.profit < 0 ? 'down' : ''}>{won(r.profit)}</span></div>

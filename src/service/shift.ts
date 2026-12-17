@@ -221,6 +221,12 @@ export class ShiftGame {
       this.say('알바 · ' + roles[priority] + ' 우선');
     }
   }
+  // 영업 중 들어온 단체 주문에 대답한다
+  answerGroup(accept: boolean) {
+    if (this.live.group?.state !== 'wait') return;
+    this.log.push({ t: this.t + 1, type: 'group', accept });
+    this.say(accept ? '단체 주문을 받았어요' : '단체 주문을 거절했어요');
+  }
   // 포장: 계산대에 놓인 음식을 한 개 건네준다
   hand() {
     if (!this.live.counter.length) return;
@@ -375,7 +381,7 @@ export class ShiftGame {
         if (shifts.some((s) => s.to === this.hour)) notices.push(label + ' 퇴근');
       }
       if (this.plan.ads.some((a) => a.at === this.hour)) notices.push('광고 시작');
-      if (this.hour === NEWS[this.state.day]?.group?.at && l.group) notices.push('단체 주문 시작');
+      if (this.hour === NEWS[this.state.day]?.group?.at && l.group) notices.push('📞 단체 주문이 들어왔어요!');
     }
     for (const x of this.stock) {
       if (!l.ing[x]) {

@@ -261,7 +261,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   if (day === 7) {
     const g = NEWS[day].group!, rate = COOK.staffRate, wage = COOK.staffWage * (NEWS[day].wage ?? 1);
     const k = g.qty / rate, hours = g.due - g.at, need = Math.ceil(k / hours);
-    const head = `학교에서 버거 ${g.qty}개 단체 주문이 왔어요. 직원 1명은 1시간에 버거 ${rate}개를 만들어요.\n직원 수에 따라 ${g.qty}개를 만드는 데 걸리는 시간이에요.\n1명 → ${k}시간, 2명 → ${k / 2}시간`;
+    const head = `학교에서 버거 ${g.qty}개 단체 주문을 한다면, 직원 1명은 1시간에 버거 ${rate}개를 만들어요.\n직원 수에 따라 ${g.qty}개를 만드는 데 걸리는 시간이에요.\n1명 → ${k}시간, 2명 → ${k / 2}시간`;
     return [
       {
         title: '3명이면', kind: 'number', unit: '시간', answer: [k / 3],
@@ -281,7 +281,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
       {
         title: '직원 몇 명', kind: 'number', unit: '명', answer: [need],
         text: `${head}\n${g.at}시부터 ${g.due}시까지 ${hours}시간 안에 만들려면 직원이 몇 명 있어야 할까요? (최대 ${COOK.staffMax}명)`,
-        decides: `답한 수만큼 오늘 ${g.at}~${g.due}시에 직원이 일해요. 단체 주문을 받을지는 영업 준비에서 정해요.`,
+        decides: `답한 수만큼 오늘 ${g.at}~${g.due}시에 직원이 일해요. 단체 주문이 들어오면 받을지는 영업 중에 정해요.`,
         apply: ([v], p) => { p.staff = Array.from({ length: pick(v, 0, COOK.staffMax, 0) }, () => ({ from: g.at, to: g.due })); return ['staff']; },
         hint: () => `2번 식에서 y가 ${hours} 이하가 되는 가장 작은 x를 찾아보세요.`,
       },

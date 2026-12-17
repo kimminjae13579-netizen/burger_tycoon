@@ -254,7 +254,7 @@ export function Toolbar({ game: g, target, dispatch, refresh, stock }: ToolbarPr
               {!g.plan.albas.length
                 ? '알바 미고용'
                 : g.activeAlbas
-                  ? '알바 ' + g.activeAlbas + '명 우선'
+                  ? '알바 ' + g.activeAlbas + '명 근무 중'
                   : shift
                     ? '알바 ' + shift.from + '시 출근'
                     : '알바 퇴근'}

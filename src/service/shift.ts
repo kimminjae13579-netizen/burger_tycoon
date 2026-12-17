@@ -51,6 +51,7 @@ export type Actor = Point & {
   id: number;
   path: Point[];
   seat?: number;
+  job?: string; // 알바가 하는 일 (자리 번호·order·hand·counter)
   out?: boolean;
   seatedAt?: number;
   el?: HTMLDivElement | null;
@@ -429,10 +430,11 @@ export class ShiftGame {
       }
       const a = (this.crew[i] ??= actor(i, atDesk(i)));
       const seat = typeof job === 'number' ? job : undefined;
-      if (seat === a.seat) return;
-      const dest = seat == null ? atDesk(i) : this.map.goal({ kind: 'clean', seat });
+      if (String(job) === a.job) return;
+      const dest = seat != null ? this.map.goal({ kind: 'clean', seat }) : job === 'order' ? this.map.goal({ kind: 'order' }) : job === 'hand' ? this.map.goal({ kind: 'pick', seat: 0 }) : atDesk(i);
       a.path = this.map.path(a, dest);
       a.seat = seat;
+      a.job = String(job);
     });
   }
 }

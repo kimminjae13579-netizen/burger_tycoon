@@ -144,7 +144,7 @@ export type Live = {
   lost: DayResult['lost'];
   left: number; // 이번 분에 떠난 손님
   restocked: boolean; // 이번 분에 추가 재료가 도착함
-  albas: (number | 'counter' | null)[]; // 알바가 돕는 자리 번호, 대기, 또는 근무 아님
+  albas: (number | 'counter' | 'order' | 'hand' | null)[]; // 알바가 돕는 자리 번호 / 주문 받는 중 / 포장 건네는 중 / 대기 / 근무 아님
   group?: { made: number; qty: number; done: boolean; state: 'wait' | 'accepted' | 'declined' }; // wait: 아직 대답 안 함(받을지 묻는 중)
 };
 type Worker = { shift: Shift; freeAt: number };
@@ -348,7 +348,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         live.counter.shift();
         checkout(x.menu, x.drink, x.amount, -1, t);
         a.freeAt = t + ALBA.serveMin;
-        live.albas[i] = 'counter';
+        live.albas[i] = 'hand';
         return;
       }
       const ready = seats.findIndex((s, j) => s.state === 'ready' && live.carrying !== j
@@ -364,7 +364,7 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
         live.albas[i] = dirty;
       } else {
         const c = orderable(queue, seats, t);
-        if (c) { takeOrder(c, t); a.freeAt = t + PLAYER_ORDER_MIN; live.albas[i] = 'counter'; }
+        if (c) { takeOrder(c, t); a.freeAt = t + PLAYER_ORDER_MIN; live.albas[i] = 'order'; }
         else live.albas[i] = 'counter';
       }
     });

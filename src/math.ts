@@ -350,7 +350,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 11) {
-    const data = [5000, 5500, 6000, 6000, 6000, 6500, 6500, 7000, 7000, 7500];
+    const data = [5000, 5500, 6000, 6000, 6000, 7000, 7500, 8000, 9000, 10000]; // 평균 7,000 · 중앙값 6,500 · 최빈값 6,000 (모두 500원으로 나누어떨어짐)
     const s = [...data].sort((x, y) => x - y), mean = data.reduce((x, y) => x + y, 0) / data.length;
     const median = (s[4] + s[5]) / 2;
     const head = `손님 10명에게 새우 버거의 알맞은 가격을 물었어요.\n${data.map((x) => x.toLocaleString('ko-KR')).join(', ')} (원)`;

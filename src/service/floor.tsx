@@ -93,6 +93,7 @@ export function Floor({ game: g, dispatch, stock }: Props) {
   return (
     <main className={'svcRoom' + (g.state.day === 2 ? ' rain' : '')}>
       <Room />
+      <div className="monitorQ">대기 {g.waiting.length}팀</div>
       <div className="menuBoard">
         {food.map((x) => (
           <div key={x} className={l.ing[x] ? '' : 'empty'}>

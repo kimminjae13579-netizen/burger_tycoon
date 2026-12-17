@@ -164,3 +164,4 @@
 .svcFoot .groupOffer { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); width: 460px; margin: 0; z-index: 30; text-align: center; }
 .svcRoles { gap: 2px; font-size: 15px; }
 .svcRoles button { min-width: 58px; padding: 3px 8px; }
+.monitorQ { position:absolute; left:34px; top:226px; width:92px; height:20px; text-align:center; font-size:15px; font-weight:700; line-height:20px; color:#cef4d6; pointer-events:none; }

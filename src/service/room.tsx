@@ -141,11 +141,11 @@ export const Counter = memo(function Counter() {
           <rect x="10" y="224" width="490" height="55" rx="12" fill="#ffe0a5" />
           <path d="M18 268h474" stroke="#d7955c" />
           <path d="M23 234h211" stroke="#fff2ce" strokeLinecap="round" strokeWidth="6" />
-          <rect x="41" y="202" width="78" height="49" rx="6" fill="#f6d9ac" />
-          <rect x="48" y="209" width="64" height="31" rx="4" fill="#244e47" />
-          <path d="M64 251v8h37v-8" fill="#cdad81" />
+          <rect x="26" y="186" width="108" height="70" rx="8" fill="#f6d9ac" />
+          <rect x="34" y="194" width="92" height="54" rx="5" fill="#244e47" />
+          <path d="M64 256v8h37v-8" fill="#cdad81" />
         </g>
-        <text x="80" y="230" fontSize="16" fill="#cef4d6" textAnchor="middle">
+        <text x="80" y="212" fontSize="15" fill="#cef4d6" textAnchor="middle">
           OPEN
         </text>
         <g textAnchor="middle" fontSize="22" fill="#fffbe2">

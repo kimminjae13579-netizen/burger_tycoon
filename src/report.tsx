@@ -85,7 +85,7 @@ export function Report({ row, qs, cashBefore, mathBonus = 0 }: Props) {
             : <div className="rrow"><span className="muted">{g.from} 단체 주문 {g.qty}개 (거절하거나 대답 안 함)</span><span>+0원</span></div>)}
           {costRows.filter(([, v]) => v > 0).map(([l, v]) => <div className="rrow minus" key={l}><span>{l}</span><span>−{won(v)}</span></div>)}
           {row.plan.adRoll && row.plan.ads.length > 0 && <div className="muted small">오늘 광고 손님: {row.plan.ads.map((a) => `${ADS[a.type].name} 1시간에 ${row.plan.adRoll?.[a.type] ?? '?'}명`).join(' · ')}</div>}
-          <div className="rrow total"><span>순이익</span><span className={r.profit < 0 ? 'down' : ''}>{won(r.profit)}</span></div>
+          <div className="rrow total"><span>순이익</span><span className={r.profit < 0 ? 'down' : 'up'}>{won(r.profit)}</span></div>
           {mathBonus > 0 && <div className="rrow"><span>수학 지원금</span><span>+{won(mathBonus)}</span></div>}
           <div className="rrow total"><span>자산</span><span>{won(cashBefore + r.profit + mathBonus)}</span></div>
         </div>

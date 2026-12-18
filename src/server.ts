@@ -4,7 +4,7 @@ export const SUPABASE_URL = 'https://xgcxtijegpaclqdipqao.supabase.co';
 export const PUBLISHABLE_KEY = 'sb_publishable_UjFiziYzJA_45d5bazwVRw_AnU29VtJ';
 
 const SESSION_KEY = 'burger_tycoon_session';
-export type Session = { access_token: string; refresh_token: string; expires_at: number; email: string; classId: number; number: number };
+export type Session = { access_token: string; refresh_token: string; expires_at: number; email: string; classId: number; number: number; guest?: boolean };
 
 export const loadSession = (): Session | null => {
   try { return JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null'); } catch { return null; }
@@ -36,3 +36,6 @@ export async function signIn(email: string, password: string): Promise<Session> 
     classId: m ? Number(m[1]) : 0, number: m ? Number(m[2]) : 0,
   };
 }
+
+// 게스트: 서버 없이 이 브라우저 안에서만 연습한다 (순위·교사 현황에 나오지 않음). 저장하지 않으므로 새로고침하면 로그인 화면으로 돌아온다.
+export const GUEST: Session = { access_token: '', refresh_token: '', expires_at: 0, email: 'guest', classId: 0, number: 0, guest: true };

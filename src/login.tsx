@@ -4,10 +4,12 @@ import { Boss } from './art.tsx';
 import { callJoin, signIn } from './server.ts';
 import type { Session } from './server.ts';
 
-type Step = 'code' | 'new' | 'login' | 'reset';
+type Step = 'code' | 'new' | 'login' | 'reset' | 'teacher';
 
 
 export function Login({ onDone, onGuest }: { onDone: (s: Session) => void; onGuest: () => void }) {
+  const [tEmail, setTEmail] = useState('');
+  const [tPw, setTPw] = useState('');
   const [step, setStep] = useState<Step>('code');
   const [joinCode, setJoinCode] = useState('');
   const [number, setNumber] = useState('');
@@ -59,6 +61,7 @@ export function Login({ onDone, onGuest }: { onDone: (s: Session) => void; onGue
         {step === 'new' && '처음 오셨네요! 비밀번호를 정해 주세요. (숫자 6자리 이상)'}
         {step === 'reset' && '선생님이 비밀번호를 초기화했어요. 새 비밀번호를 정해 주세요.'}
         {step === 'login' && '비밀번호를 넣어 들어오세요.'}
+        {step === 'teacher' && '선생님 로그인이에요. 이메일과 비밀번호를 넣으세요.'}
       </div>
 
       {step === 'code' && <>
@@ -85,6 +88,15 @@ export function Login({ onDone, onGuest }: { onDone: (s: Session) => void; onGue
         <button className="btn" disabled={busy} onClick={logIn}>들어가기</button>
         <button className="btn sub" disabled={busy} onClick={back}>뒤로</button>
       </>}
+
+      {step === 'teacher' && <>
+        <input className="field" type="email" placeholder="선생님 이메일" value={tEmail} onChange={(e) => setTEmail(e.target.value.trim())} />
+        <input className="field" type="password" placeholder="비밀번호" value={tPw} onChange={(e) => setTPw(e.target.value)} />
+        <button className="btn" disabled={busy || !tEmail || !tPw} onClick={() => run(async () => { onDone(await signIn(tEmail, tPw, true)); })}>로그인</button>
+        <button className="btn sub" disabled={busy} onClick={back}>뒤로</button>
+      </>}
+
+      {step === 'code' && <button className="btn sub" disabled={busy} onClick={() => { setStep('teacher'); setMsg(''); }}>선생님 로그인</button>}
 
       {msg && <div className="feedback bad">{msg}</div>}
     </div>

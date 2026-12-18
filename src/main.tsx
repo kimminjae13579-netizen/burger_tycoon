@@ -17,6 +17,7 @@ import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
 import { Intro } from './intro.tsx';
 import { Login } from './login.tsx';
+import { Teacher } from './teacher.tsx';
 import { GUEST, loadSession, saveSession } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
@@ -239,7 +240,8 @@ function App() {
   };
 
   let body;
-  if (!session) body = <Login onDone={(s) => { saveSession(s); setSession(s); }} onGuest={() => setSession(GUEST)} />;
+  if (session?.teacher) body = <Teacher session={session} onLogout={() => { saveSession(null); setSession(null); }} />;
+  else if (!session) body = <Login onDone={(s) => { saveSession(s); setSession(s); }} onGuest={() => setSession(GUEST)} />;
   else if (!save) body = <Setup onDone={(name, color) => update(newSave(name, color))} />;
   else {
     const st = save.student;

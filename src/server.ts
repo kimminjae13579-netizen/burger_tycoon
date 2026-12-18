@@ -3,6 +3,9 @@
 export const SUPABASE_URL = 'https://xgcxtijegpaclqdipqao.supabase.co';
 export const PUBLISHABLE_KEY = 'sb_publishable_UjFiziYzJA_45d5bazwVRw_AnU29VtJ';
 
+// 선생님 계정의 가짜 이메일 (진짜 이메일이 아니다). 선생님은 코드(=비밀번호)만 넣는다. Supabase 에 이 이메일로 교사 계정을 만들어 둔다.
+export const TEACHER_EMAIL = 'teacher@example.com';
+
 const SESSION_KEY = 'burger_tycoon_session';
 export type Session = { access_token: string; refresh_token: string; expires_at: number; email: string; classId: number; number: number; guest?: boolean; teacher?: boolean; userId?: string };
 

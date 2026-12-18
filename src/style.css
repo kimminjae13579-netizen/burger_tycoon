@@ -217,7 +217,7 @@ input.val::-webkit-inner-spin-button { display: none; }
 .plot.fig .pv { font-size: 13px; font-weight: 700; fill: #000; } /* 꺾은선 점마다 값 (4일 누적 손님) */
 .qcard .qline { color: #000; } /* 묻는 문장만 검정 (자료 줄은 갈색 그대로) */
 .mine { border-bottom: 3px solid var(--mustard); font-weight: bold; padding: 0 2px; }
-.answer { padding: 22px 26px; display: flex; flex-direction: column; gap: 20px; }
+.answer { padding: 22px 26px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; min-height: 0; }
 .dots { display: flex; gap: 10px; }
 .dot { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--line); background: #fff; font-weight: 700; font-size: 17px; }
 .dot.done { background: var(--teal); border-color: var(--teal); color: #fff; }

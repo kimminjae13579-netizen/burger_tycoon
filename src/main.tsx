@@ -18,7 +18,7 @@ import { Sheet } from './sheet.tsx';
 import { Intro } from './intro.tsx';
 import { Login } from './login.tsx';
 import { Teacher } from './teacher.tsx';
-import { GUEST, loadSession, saveSession } from './server.ts';
+import { callManage, GUEST, loadSession, saveSession } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
@@ -63,13 +63,17 @@ function TopBar({ save, title, cash, onPast }: { save: Save; title?: string; cas
   );
 }
 
-function Setup({ onDone }: { onDone: (name: string, color: string) => void }) {
+function Setup({ onDone, askName }: { onDone: (name: string, color: string, nick: string) => Promise<void> | void; askName: boolean }) {
+  const [nick, setNick] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ok = !askName || nick.trim().length >= 1;
   return (
     <div className="center col">
       <Boss size={140} />
       <div className="bubble big">{SHOP_NAME} 사장님, 오늘부터 가게를 열어요!</div>
       <ShopSign name={SHOP_NAME} />
-      <button className="btn" onClick={() => onDone(SHOP_NAME, SIGN_COLOR)}>가게 열기!</button>
+      {askName && <input className="field" placeholder="내 이름 (순위표에 보여요, 12글자까지)" maxLength={12} value={nick} onChange={(e) => setNick(e.target.value)} />}
+      <button className="btn" disabled={!ok || busy} onClick={async () => { setBusy(true); try { await onDone(SHOP_NAME, SIGN_COLOR, nick.trim()); } finally { setBusy(false); } }}>가게 열기!</button>
     </div>
   );
 }
@@ -242,7 +246,12 @@ function App() {
   let body;
   if (session?.teacher) body = <Teacher session={session} onLogout={() => { saveSession(null); setSession(null); }} />;
   else if (!session) body = <Login onDone={(s) => { saveSession(s); setSession(s); }} onGuest={() => setSession(GUEST)} />;
-  else if (!save) body = <Setup onDone={(name, color) => update(newSave(name, color))} />;
+  else if (!save) body = <Setup askName={!session.guest} onDone={async (name, color, nick) => {
+    if (!session.guest) { // 서버에 내 이름 저장 (순위표에 보임)
+      try { await callManage(session.access_token, { action: 'set_nickname', nickname: nick }); } catch (e) { alert((e as Error).message); return; }
+    }
+    update(newSave(name, color));
+  }} />;
   else {
     const st = save.student;
     const row = todayRow(save);

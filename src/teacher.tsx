@@ -4,7 +4,7 @@ import { callManage, rest } from './server.ts';
 import type { Session } from './server.ts';
 
 type ClassRow = { id: number; name: string; size: number; join_code: string };
-type StudentRow = { id: string; number: number; shop_name: string | null; name_hidden: boolean; day: number; stage: string; cash: number; live_profit: number; last_seen_at: string | null; need_password: boolean };
+type StudentRow = { id: string; number: number; nickname: string | null; shop_name: string | null; name_hidden: boolean; day: number; stage: string; cash: number; live_profit: number; last_seen_at: string | null; need_password: boolean };
 
 const STAGE: Record<string, string> = { math: '수학', plan: '계획서', play: '영업', report: '보고서' };
 
@@ -25,7 +25,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
   };
   const loadStudents = async () => {
     if (cid === null) return setStudents([]);
-    setStudents(await rest(`students?select=id,number,shop_name,name_hidden,day,stage,cash,live_profit,last_seen_at,need_password&class_id=eq.${cid}&order=number`, token));
+    setStudents(await rest(`students?select=id,number,nickname,shop_name,name_hidden,day,stage,cash,live_profit,last_seen_at,need_password&class_id=eq.${cid}&order=number`, token));
   };
 
   const fail = (e: unknown) => setMsg((e as Error).message);
@@ -70,6 +70,18 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
     } catch (e) { fail(e); }
   };
 
+  const renameStudent = async (s: StudentRow) => {
+    const v = prompt(`학번 ${s.number} 학생의 이름을 바꿔요 (1~12글자)`, s.nickname ?? '');
+    if (v === null) return;
+    const name = v.trim();
+    if (name.length < 1 || name.length > 12) return setMsg('이름은 1~12글자예요.');
+    try {
+      await rest(`students?id=eq.${s.id}`, token, { method: 'PATCH', body: { nickname: name } });
+      setMsg(`학번 ${s.number}: 이름을 "${name}"(으)로 바꿨어요.`);
+      loadStudents();
+    } catch (e) { fail(e); }
+  };
+
   const cur = classes.find((c) => c.id === cid);
 
   return (
@@ -104,7 +116,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
         <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff' }}>
           <thead>
             <tr style={{ background: '#f4efe6' }}>
-              {['학번', '가게', '날', '단계', '자산(추정 포함)', '접속', ''].map((h) => <th key={h} style={{ padding: 8, textAlign: 'left' }}>{h}</th>)}
+              {['학번', '이름', '날', '단계', '자산(추정 포함)', '접속', ''].map((h) => <th key={h} style={{ padding: 8, textAlign: 'left' }}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -113,14 +125,14 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
               return (
                 <tr key={s.id} style={{ borderTop: '1px solid #e5dccd' }}>
                   <td style={{ padding: 8 }}>{s.number}</td>
-                  <td style={{ padding: 8 }}>{s.name_hidden ? `${s.number}번 가게` : s.shop_name ?? '-'}</td>
+                  <td style={{ padding: 8 }}>{s.nickname ?? '-'}{s.name_hidden ? ' (가림)' : ''}</td>
                   <td style={{ padding: 8 }}>{s.day > 15 ? '끝' : `${s.day}일`}</td>
                   <td style={{ padding: 8 }}>{STAGE[s.stage] ?? s.stage}</td>
                   <td style={{ padding: 8 }}>{(s.cash + s.live_profit).toLocaleString('ko-KR')}원</td>
                   <td style={{ padding: 8 }}><span style={{ color: online ? '#2e9e5b' : '#aaa' }}>●</span> {online ? '접속 중' : '나감'}</td>
                   <td style={{ padding: 8 }}>
                     {s.need_password ? <span>초기화 대기</span> : <button className="btn sub" onClick={() => resetPassword(s)}>비밀번호 초기화</button>}
-                    {' '}<button className="btn sub" onClick={() => deleteStudent(s)}>삭제</button>
+                    {' '}<button className="btn sub" onClick={() => renameStudent(s)}>이름 바꾸기</button>{' '}<button className="btn sub" onClick={() => deleteStudent(s)}>삭제</button>
                   </td>
                 </tr>
               );

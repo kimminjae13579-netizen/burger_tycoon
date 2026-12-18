@@ -18,6 +18,7 @@ create table if not exists public.students (
   number        int    not null check (number between 1 and 999999),
   need_password boolean not null default false,
   shop_name     text,
+  nickname      text check (char_length(nickname) between 1 and 12), -- 순위표·교사 화면에 보이는 이름(별명)
   sign_color    text,
   hair          text,
   name_hidden   boolean not null default false,
@@ -108,7 +109,7 @@ revoke all on public.classes, public.students, public.days, public.banned_words 
 grant select on public.classes, public.students, public.days to authenticated;
 grant insert (name, size, teacher_id) on public.classes to authenticated;
 grant update (name, size) on public.classes to authenticated;
-grant update (need_password, name_hidden) on public.students to authenticated;
+grant update (need_password, name_hidden, nickname) on public.students to authenticated;
 
 -- ───────── 읽기 전용 함수 ─────────
 -- 순위표: 같은 반의 (확정 자산 + 영업 중 손익) 상위 10명. 학생은 자기 반, 교사는 학급 번호를 넘기면 그 반.
@@ -121,7 +122,7 @@ $$
                     case when p_class is not null and public.teaches(p_class) then p_class end) as cid
   )
   select row_number() over (order by (s.cash + s.live_profit) desc, s.day desc, s.number) as rank,
-         case when s.name_hidden or s.shop_name is null then s.number || '번 가게' else s.shop_name end as shop,
+         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname end as shop,
          s.day, s.stage, (s.cash + s.live_profit) as total
   from public.students s, target t
   where s.class_id = t.cid
@@ -150,3 +151,23 @@ alter table public.classes drop constraint if exists classes_size_check;
 alter table public.classes add constraint classes_size_check check (size between 1 and 90);
 alter table public.students drop constraint if exists students_number_check;
 alter table public.students add constraint students_number_check check (number between 1 and 999999);
+
+-- ───────── 이름(별명) 추가 (이미 만든 표에 적용하는 줄) ─────────
+alter table public.students add column if not exists nickname text check (char_length(nickname) between 1 and 12);
+grant update (need_password, name_hidden, nickname) on public.students to authenticated;
+create or replace function public.leaderboard(p_class bigint default null)
+returns table (rank bigint, shop text, day int, stage text, total bigint)
+language sql stable security definer set search_path = public as
+$$
+  with target as (
+    select coalesce(public.my_class_id(),
+                    case when p_class is not null and public.teaches(p_class) then p_class end) as cid
+  )
+  select row_number() over (order by (s.cash + s.live_profit) desc, s.day desc, s.number) as rank,
+         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname end as shop,
+         s.day, s.stage, (s.cash + s.live_profit) as total
+  from public.students s, target t
+  where s.class_id = t.cid
+  order by total desc, s.day desc, s.number
+  limit 10
+$$;

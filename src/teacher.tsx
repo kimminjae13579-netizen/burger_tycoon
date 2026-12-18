@@ -1,6 +1,6 @@
 // 교사 화면: 학급 만들기, 학생 현황표(10초마다 갱신), 비밀번호 초기화. 데이터는 서버 규칙이 내 학급만 보여 준다.
 import { useEffect, useState } from 'react';
-import { rest } from './server.ts';
+import { callManage, rest } from './server.ts';
 import type { Session } from './server.ts';
 
 type ClassRow = { id: number; name: string; size: number; join_code: string };
@@ -61,6 +61,15 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
     } catch (e) { fail(e); }
   };
 
+  const deleteStudent = async (s: StudentRow) => {
+    if (!confirm(`학번 ${s.number} 학생을 삭제할까요?\n계정과 게임 기록이 모두 지워지고 되돌릴 수 없어요.`)) return;
+    try {
+      await callManage(token, { action: 'delete_student', studentId: s.id });
+      setMsg(`학번 ${s.number} 학생을 삭제했어요.`);
+      loadStudents();
+    } catch (e) { fail(e); }
+  };
+
   const cur = classes.find((c) => c.id === cid);
 
   return (
@@ -111,6 +120,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
                   <td style={{ padding: 8 }}><span style={{ color: online ? '#2e9e5b' : '#aaa' }}>●</span> {online ? '접속 중' : '나감'}</td>
                   <td style={{ padding: 8 }}>
                     {s.need_password ? <span>초기화 대기</span> : <button className="btn sub" onClick={() => resetPassword(s)}>비밀번호 초기화</button>}
+                    {' '}<button className="btn sub" onClick={() => deleteStudent(s)}>삭제</button>
                   </td>
                 </tr>
               );

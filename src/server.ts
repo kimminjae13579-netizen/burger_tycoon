@@ -52,3 +52,11 @@ export async function rest(path: string, token: string, init: { method?: string;
   if (!res.ok) throw new Error(data?.message ?? '서버 요청이 실패했어요.');
   return data;
 }
+
+// 교사 관리 함수(manage) 호출: 학생 삭제
+export async function callManage(token: string, body: { action: 'delete_student'; studentId: string }) {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/manage`, { method: 'POST', headers: { apikey: PUBLISHABLE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? '서버에 연결하지 못했어요.');
+  return data as { status: string };
+}

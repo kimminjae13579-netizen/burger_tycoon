@@ -154,7 +154,7 @@ function DayPick({ save, onToday, onClose }: { save: Save; onToday: () => void; 
   );
 }
 
-function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPast: () => void }) {
+function Main({ save, onStart, onPast, onRestart }: { save: Save; onStart: () => void; onPast: () => void; onRestart: () => void }) {
   const st = save.student;
   const done = st.day > DAYS;
   const rows = save.days.filter((d) => d.active && d.result);
@@ -162,6 +162,7 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
   const marks = rows.flatMap((d) => (d.math_result ?? []).flatMap((ok, i) => (ok === null ? [] : [ok && !d.math_tries?.[i]]))); // 처음에 맞힌 문항 (채점 안 하는 문항 빼고)
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(false);
+  const [askRestart, setAskRestart] = useState(false);
   const enter = () => { if (open) return; setOpen(true); setTimeout(() => setPick(true), 350); }; // 문이 열리는 동안 일지가 문에서 날아 나온다
   return (
     <>
@@ -178,11 +179,13 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
             <div className="rrow total"><span>최종 자산</span><span>{won(st.cash)}</span></div>
             {best && <div className="rrow"><span>가장 많이 번 날</span><span>{best.day}일차 {won(best.result!.profit)}</span></div>}
             <div className="rrow"><span>영업 계획서</span><span>{marks.length}문제 중 {marks.filter(Boolean).length}문제 맞힘</span></div>
+            <button className="btn sub" onClick={() => setAskRestart(true)}>처음부터 다시하기</button>
           </div>}
         </div>
       </div>
       <TopBar save={save} onPast={save.days.some((d) => d.active && d.result) ? onPast : undefined} />
       {pick && <DayPick save={save} onToday={onStart} onClose={() => { setPick(false); setOpen(false); }} />}
+      {askRestart && <Confirm text="15일치 기록을 모두 지우고 1일차부터 새로 시작해요. 되돌릴 수 없어요." ok="처음부터 시작" onCancel={() => setAskRestart(false)} onOk={() => { setAskRestart(false); onRestart(); }} />}
     </>
   );
 }
@@ -344,7 +347,7 @@ function App() {
 
     const firstDay = st.day === 1 && st.stage === 'math' && st.retries === 0 && !introSeen; // 1일차를 처음 시작할 때만 영상
     const start = () => go(firstDay ? 'intro' : st.stage === 'math' ? 'morning' : st.stage === 'plan' ? 'plan' : st.stage);
-    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} />;
+    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRestart={() => { if (update(newSave())) setIntroSeen(false); }} />;
     else if (screen === 'intro') body = <Intro name={st.shop_name} color={st.sign_color} onDone={() => { setIntroSeen(true); go('morning'); }} />;
     else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day)} opened={unlocksOn(st.day)}
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;

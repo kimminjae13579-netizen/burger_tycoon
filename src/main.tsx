@@ -18,6 +18,7 @@ import { Sheet } from './sheet.tsx';
 import { Intro } from './intro.tsx';
 import { Login } from './login.tsx';
 import { Teacher } from './teacher.tsx';
+import { Board } from './board.tsx';
 import { callManage, GUEST, loadSession, saveSession } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
@@ -115,7 +116,7 @@ function DayPick({ save, onToday, onClose }: { save: Save; onToday: () => void; 
   );
 }
 
-function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPast: () => void }) {
+function Main({ save, onStart, onPast, token }: { save: Save; onStart: () => void; onPast: () => void; token?: string }) {
   const st = save.student;
   const done = st.day > DAYS;
   const rows = save.days.filter((d) => d.active && d.result);
@@ -134,6 +135,7 @@ function Main({ save, onStart, onPast }: { save: Save; onStart: () => void; onPa
         <div className="hello mainBoss" style={{ backgroundImage: `url(${ART}hello/boss.svg)` }} />
         <div className="hello mainMe" style={{ backgroundImage: `url(${ART}hello/me.svg)` }} />
         <div className="mainSide">
+          {token && <Board token={token} />}
           {done && <div className="card final">
             <div className="jua big">🎉 15일 영업 끝!</div>
             <div className="rrow total"><span>최종 자산</span><span>{won(st.cash)}</span></div>
@@ -305,7 +307,7 @@ function App() {
 
     const firstDay = st.day === 1 && st.stage === 'math' && st.retries === 0 && !introSeen; // 1일차를 처음 시작할 때만 영상
     const start = () => go(firstDay ? 'intro' : st.stage === 'math' ? 'morning' : st.stage === 'plan' ? 'plan' : st.stage);
-    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} />;
+    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} token={session.guest ? undefined : session.access_token} />;
     else if (screen === 'intro') body = <Intro name={st.shop_name} color={st.sign_color} onDone={() => { setIntroSeen(true); go('morning'); }} />;
     else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day)} opened={unlocksOn(st.day)}
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;

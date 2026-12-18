@@ -8,14 +8,14 @@ create table if not exists public.classes (
   teacher_id  uuid not null references auth.users(id) on delete cascade,
   name        text not null check (char_length(name) between 1 and 40),
   join_code   text not null unique default lpad((floor(random() * 1000000))::int::text, 6, '0'),
-  size        int  not null default 30 check (size between 1 and 60),
+  size        int  not null default 30 check (size between 1 and 90),
   created_at  timestamptz not null default now()
 );
 
 create table if not exists public.students (
   id            uuid primary key references auth.users(id) on delete cascade,
   class_id      bigint not null references public.classes(id) on delete cascade,
-  number        int    not null check (number between 1 and 60),
+  number        int    not null check (number between 1 and 90),
   need_password boolean not null default false,
   shop_name     text,
   sign_color    text,
@@ -144,3 +144,9 @@ grant execute on function public.leaderboard(bigint), public.touch_seen(),
 -- 학생·교사 화면(anon, authenticated)에는 위에서 준 권한만 남는다.
 grant select, insert, update, delete on public.classes, public.students, public.days, public.banned_words to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- ───────── 최대 인원 90명으로 (이미 만든 표에 적용하는 줄) ─────────
+alter table public.classes drop constraint if exists classes_size_check;
+alter table public.classes add constraint classes_size_check check (size between 1 and 90);
+alter table public.students drop constraint if exists students_number_check;
+alter table public.students add constraint students_number_check check (number between 1 and 90);

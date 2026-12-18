@@ -40,7 +40,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
     setMsg('');
     const size = Number(newSize);
     if (!newName.trim()) return setMsg('학급 이름을 넣어 주세요.');
-    if (!Number.isInteger(size) || size < 1 || size > 60) return setMsg('인원은 1~60명이에요.');
+    if (!Number.isInteger(size) || size < 1 || size > 90) return setMsg('인원은 1~90명이에요.');
     try {
       const [row] = await rest('classes?select=id,name,size,join_code', token, {
         method: 'POST', body: { name: newName.trim(), size, teacher_id: session.userId }, prefer: 'return=representation',

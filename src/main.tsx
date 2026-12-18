@@ -16,6 +16,9 @@ import type { Ans, DayRow, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
 import { Intro } from './intro.tsx';
+import { Login } from './login.tsx';
+import { loadSession, saveSession } from './server.ts';
+import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
 import './style.css';
@@ -227,6 +230,7 @@ function App() {
   const [screen, setScreen] = useState<Screen>(introNow ? 'intro' : 'main');
   const [introSeen, setIntroSeen] = useState(false); // 같은 접속에서는 한 번만
   const [askRetry, setAskRetry] = useState(false);
+  const [session, setSession] = useState<Session | null>(loadSession); // 학생 로그인 (서버 계정)
   const scale = useScale();
   const update = (s: Save) => {
     try { store(s); } catch { alert('저장하지 못했어요. 다시 시도해 주세요.'); return false; }
@@ -235,7 +239,8 @@ function App() {
   };
 
   let body;
-  if (!save) body = <Setup onDone={(name, color) => update(newSave(name, color))} />;
+  if (!session) body = <Login onDone={(s) => { saveSession(s); setSession(s); }} />;
+  else if (!save) body = <Setup onDone={(name, color) => update(newSave(name, color))} />;
   else {
     const st = save.student;
     const row = todayRow(save);

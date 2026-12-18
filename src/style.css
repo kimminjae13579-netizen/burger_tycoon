@@ -436,3 +436,6 @@ input.val::-webkit-inner-spin-button { display: none; }
 .leafRow { display: flex; gap: 6px; flex-wrap: wrap; }
 input.ans.leaf { width: 44px; min-width: 0; padding: 6px 0; text-align: center; }
 .top .topRight { display: flex; align-items: center; gap: 16px; }
+
+/* 학생 로그인 입력칸 */
+.field { width: 320px; font: inherit; font-size: 22px; padding: 10px 14px; border: 3px solid var(--brown); border-radius: 14px; background: #fff; text-align: center; }

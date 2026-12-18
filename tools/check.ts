@@ -97,14 +97,14 @@ for (const frame of runDay(firstDay, openPlan, [])) {
 }
 assert.equal(visitors.size, 62); // 음료만 사는 손님 12명 포함
 
-// 직접 주문하거나 손에 든 채로 두어도 손님이 무한 대기하지 않는다.
+// 직접 주문하거나 손에 든 채로 두어도 손님이 무한 대기하지 않는다. 사장이 못 가져다주면 음식을 못 받고 떠난다 (주방은 대신 전달하지 않음).
 for (const hold of [false,true]) {
   const deadline = hold ? pick + SERVICE.carryMin : ready + SERVICE.directMin;
   for (const v of runDay(firstDay, plan, service.slice(0,hold?2:1))) {
     if (v.t === deadline) {
-      assert.equal(v.seats[0].state,'eating');
+      assert.equal(v.seats[0].state,'clean');
       assert.equal(v.carrying,null);
-      assert.equal(v.sales.filter(s=>s.seat===0).length,1);
+      assert.equal(v.sales.filter(s=>s.seat===0).length,0);
       break;
     }
   }

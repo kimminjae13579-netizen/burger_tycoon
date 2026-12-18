@@ -144,6 +144,7 @@ export type Live = {
   lost: DayResult['lost'];
   left: number; // 이번 분에 떠난 손님
   restocked: boolean; // 이번 분에 추가 재료가 도착함
+  skipping?: boolean; // 영업 건너뛰기 중: 사장 없이 끝내므로 주방이 서빙을 대신한다
   holdOrders?: boolean; // 사장이 [주문]을 골랐으면 알바는 주문을 받지 않는다
   albas: (number | 'counter' | 'order' | 'hand' | null)[]; // 알바가 돕는 자리 번호 / 주문 받는 중 / 포장 건네는 중 / 대기 / 근무 아님
   group?: { made: number; qty: number; done: boolean; state: 'wait' | 'accepted' | 'declined' }; // wait: 아직 대답 안 함(받을지 묻는 중)
@@ -336,7 +337,13 @@ export function* runDay(state: ShopState, plan: Plan, player: Skill | Action[]):
       }
     }
     // 같은 분에 직접 들었다면 새 기한을 적용한다.
-    seats.forEach((s, i) => { if (s.state === 'ready' && s.until <= t) deliver(i, t); });
+    // 음식이 나온 뒤 기다릴 수 있는 시간이 지나면: 모의 영업·건너뛰기는 주방이 대신 전달, 실제 플레이는 손님이 음식을 못 받고 떠난다 (사장이 직접 가져다줘야 한다)
+    seats.forEach((s, i) => {
+      if (s.state !== 'ready' || s.until > t) return;
+      if (skill || live.skipping) return deliver(i, t);
+      s.state = 'clean'; lost.capacity++; live.left++;
+      if (live.carrying === i) live.carrying = null;
+    });
     // 포장 음식이 너무 오래 계산대에 있으면 손님이 떠난다 (재료는 이미 씀)
     while (live.counter.length && t - live.counter[0].at > TAKEOUT_WAIT_MIN) { live.counter.shift(); lost.capacity++; live.left++; }
     // 접수는 사장만 한다. 알바는 이미 접수한 음식이나 더러운 자리만 맡는다.

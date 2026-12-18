@@ -121,7 +121,7 @@ export function ServiceGuide({
           </div>
         </div>
         <p>
-          포장과 음료는 자동 전달돼요. 밀린 서빙은 주방이 도와줘요. 재고 확인과 발주는 <kbd>R</kbd>을 누르세요.
+          포장과 음료는 자동 전달돼요. 음식은 직접 가져다줘야 해요. 오래 두면 손님이 떠나요. 재고 확인과 발주는 <kbd>R</kbd>을 누르세요.
         </p>
         {g.state.day >= ALBA.unlock && (
           <p>

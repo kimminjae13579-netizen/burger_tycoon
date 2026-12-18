@@ -322,14 +322,16 @@ export class ShiftGame {
     if (this.result) return;
     const before = this.live.revenue,
       carried = this.carried;
+    const waiting = this.live.seats.map((s) => s.state === 'ready');
     const r = this.engine.next();
     if (r.done) {
       this.result = r.value;
       return;
     }
     const l = (this.live = r.value);
+    if (waiting.some((w, i) => w && l.seats[i].state === 'clean')) this.say('음식을 못 받은 손님이 떠났어요 · 직접 서빙해야 해요');
     if (this.cleaning != null && l.seats[this.cleaning].state !== 'cleaning') this.cleaning = undefined;
-    if (carried != null && this.carried == null && !l.sales.some((s) => s.manual)) this.say('주방에서 대신 전달했어요');
+    if (carried != null && this.carried == null && l.sales.some((x) => x.seat === carried && !x.manual)) this.say('주방에서 대신 전달했어요');
     if (l.revenue > before) {
       this.pop = { t: this.t, amount: l.revenue - before };
       this.sound('coin');
@@ -343,6 +345,7 @@ export class ShiftGame {
   // 영업 건너뛰기: 남은 시간은 사장 손 없이(요리사·알바만) 끝까지 계산한다
   skip() {
     if (this.result) return;
+    this.live.skipping = true;
     for (let r = this.engine.next(); ; r = this.engine.next())
       if (r.done) {
         this.result = r.value;

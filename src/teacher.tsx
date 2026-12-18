@@ -53,10 +53,10 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
   };
 
   const resetPassword = async (s: StudentRow) => {
-    if (!confirm(`${s.number}번 학생의 비밀번호를 초기화할까요? 게임 기록은 그대로예요.`)) return;
+    if (!confirm(`학번 ${s.number} 학생의 비밀번호를 초기화할까요? 게임 기록은 그대로예요.`)) return;
     try {
       await rest(`students?id=eq.${s.id}`, token, { method: 'PATCH', body: { need_password: true } });
-      setMsg(`${s.number}번: 다음 로그인 때 새 비밀번호를 정해요.`);
+      setMsg(`학번 ${s.number}: 다음 로그인 때 새 비밀번호를 정해요.`);
       loadStudents();
     } catch (e) { fail(e); }
   };
@@ -95,7 +95,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
         <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff' }}>
           <thead>
             <tr style={{ background: '#f4efe6' }}>
-              {['번호', '가게', '날', '단계', '자산(추정 포함)', '접속', ''].map((h) => <th key={h} style={{ padding: 8, textAlign: 'left' }}>{h}</th>)}
+              {['학번', '가게', '날', '단계', '자산(추정 포함)', '접속', ''].map((h) => <th key={h} style={{ padding: 8, textAlign: 'left' }}>{h}</th>)}
             </tr>
           </thead>
           <tbody>

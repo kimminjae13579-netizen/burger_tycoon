@@ -27,7 +27,7 @@ export function Login({ onDone, onGuest }: { onDone: (s: Session) => void; onGue
   const check = () => run(async () => {
     if (!/^\d{6}$/.test(joinCode)) throw new Error('학급 코드는 숫자 6자리예요.');
     const n = Number(number);
-    if (!Number.isInteger(n) || n < 1) throw new Error('학번을 다시 넣어 주세요.');
+    if (!Number.isInteger(n) || n < 1) throw new Error('학번은 숫자로 넣어 주세요.');
     const r = await callJoin({ action: 'check', joinCode, number: n });
     setEmail(r.email);
     setStep(r.status === 'login' ? 'login' : r.status === 'reset' ? 'reset' : 'new');
@@ -67,7 +67,7 @@ export function Login({ onDone, onGuest }: { onDone: (s: Session) => void; onGue
       {step === 'code' && <>
         <input className="field" inputMode="numeric" placeholder="학급 코드 (6자리)" maxLength={6}
           value={joinCode} onChange={(e) => setJoinCode(e.target.value.replace(/\D/g, ''))} />
-        <input className="field" inputMode="numeric" placeholder="학번 (예: 1)" maxLength={2}
+        <input className="field" inputMode="numeric" placeholder="학번 (숫자)" maxLength={6}
           value={number} onChange={(e) => setNumber(e.target.value.replace(/\D/g, ''))} />
         <button className="btn" disabled={busy || !joinCode || !number} onClick={check}>다음</button>
         <button className="btn sub" disabled={busy} onClick={onGuest}>게스트로 하기 (서버 없이 혼자 연습)</button>

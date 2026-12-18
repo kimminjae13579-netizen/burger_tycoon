@@ -15,7 +15,7 @@ create table if not exists public.classes (
 create table if not exists public.students (
   id            uuid primary key references auth.users(id) on delete cascade,
   class_id      bigint not null references public.classes(id) on delete cascade,
-  number        int    not null check (number between 1 and 90),
+  number        int    not null check (number between 1 and 999999),
   need_password boolean not null default false,
   shop_name     text,
   sign_color    text,
@@ -145,8 +145,8 @@ grant execute on function public.leaderboard(bigint), public.touch_seen(),
 grant select, insert, update, delete on public.classes, public.students, public.days, public.banned_words to service_role;
 grant usage, select on all sequences in schema public to service_role;
 
--- ───────── 최대 인원 90명으로 (이미 만든 표에 적용하는 줄) ─────────
+-- ───────── 학급 최대 인원 90명, 학번은 1~999999 아무 숫자 (이미 만든 표에 적용하는 줄) ─────────
 alter table public.classes drop constraint if exists classes_size_check;
 alter table public.classes add constraint classes_size_check check (size between 1 and 90);
 alter table public.students drop constraint if exists students_number_check;
-alter table public.students add constraint students_number_check check (number between 1 and 90);
+alter table public.students add constraint students_number_check check (number between 1 and 999999);

@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
   const password = String(body.password ?? '');
 
   if (!/^\d{6}$/.test(joinCode)) return json({ error: '학급 코드는 숫자 6자리예요.' }, 400);
-  if (!Number.isInteger(number) || number < 1) return json({ error: '번호를 다시 확인하세요.' }, 400);
+  if (!Number.isInteger(number) || number < 1 || number > 999999) return json({ error: '학번을 다시 확인하세요. (숫자 1~999999)' }, 400);
 
   // 새 키 체계(SUPABASE_SECRET_KEY)와 예전 이름(SUPABASE_SERVICE_ROLE_KEY) 둘 다 확인한다
   const secretKey = Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -38,7 +38,6 @@ Deno.serve(async (req) => {
   const { data: cls, error: clsErr } = await admin.from('classes').select('id, size').eq('join_code', joinCode).maybeSingle();
   if (clsErr) return json({ error: '서버 연결 오류', detail: clsErr.message, keySet: secretKey.length > 0 }, 500);
   if (!cls) return json({ error: '학급 코드가 맞지 않아요.' }, 404);
-  if (number > cls.size) return json({ error: `이 학급 번호는 1~${cls.size}번이에요.` }, 400);
 
   const email = fakeEmail(cls.id, number);
   const { data: st } = await admin.from('students').select('id, need_password').eq('class_id', cls.id).eq('number', number).maybeSingle();

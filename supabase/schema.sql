@@ -139,3 +139,8 @@ revoke all on function public.leaderboard(bigint), public.touch_seen(),
   public.my_class_id(), public.teaches(bigint), public.teaches_student(uuid) from public, anon;
 grant execute on function public.leaderboard(bigint), public.touch_seen(),
   public.my_class_id(), public.teaches(bigint), public.teaches_student(uuid) to authenticated;
+
+-- ───────── 서버 함수(join 등)가 표를 쓸 수 있게 서버용 권한을 준다 ─────────
+-- 학생·교사 화면(anon, authenticated)에는 위에서 준 권한만 남는다.
+grant select, insert, update, delete on public.classes, public.students, public.days, public.banned_words to service_role;
+grant usage, select on all sequences in schema public to service_role;

@@ -100,7 +100,7 @@ export const UPGRADES: Record<UpgradeId, { name: string; unlock: number; cost: n
 export const BOX_BASE_PLUS = 1000; // 새 포장 상자를 사면 버거 1개마다 손님이 더 내는 돈
 
 // 영업 계획서 지원금 (문항마다): 처음에 맞히면 [0], 한 번 틀리고 맞히면 [1], 그 뒤로는 0원. 오늘 영업에 쓰이는 문항(decides)은 채점을 숨기고 보고서에서 준다
-export const MATH_BONUS = [5_000, 2_500];
+export const MATH_BONUS = [20_000, 10_000];
 export const MATH_SHOW_AFTER = 5; // 정답 문항을 이만큼 틀리면 정답을 보여 준다 (그 답을 넣고 확인해야 넘어간다)
 
 export type News = {

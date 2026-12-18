@@ -21,11 +21,13 @@ function paint(a: Actor, dx: number, dy: number, now: number, pose?: number) {
 }
 
 // React 매분 갱신과 별개로 걷는 그림만 매 프레임 움직인다.
-export function animate(g: ShiftGame, dt: number, minuteMs: number, now: number, mx: number, my: number) {
+// 손님·알바 걸음 속도 (px/ms). 플레이어(0.38~0.395)보다 느려야 한다. 영업 시간이 바뀌어도 걸음은 그대로.
+const VISITOR_PX_MS = 0.24, CREW_PX_MS = 0.3;
+export function animate(g: ShiftGame, dt: number, now: number, mx: number, my: number) {
   paint(g.me, mx, my, now);
   if (g.me.el) g.me.el.style.zIndex = g.me.x < 260 && g.me.y < 350 ? '2' : ''; // 계산대 안쪽에서는 모니터 뒤로 서서 모니터를 가리지 않게
   for (const a of g.visitors.values()) {
-    const { dx, dy } = advance(a, a.path, (dt * 225) / minuteMs);
+    const { dx, dy } = advance(a, a.path, dt * VISITOR_PX_MS);
     const seat = a.seat != null && !a.path.length && !a.out ? g.live.seats[a.seat] : undefined;
     paint(
       a,
@@ -37,7 +39,7 @@ export function animate(g: ShiftGame, dt: number, minuteMs: number, now: number,
   }
   for (const a of g.crew) {
     if (!a) continue;
-    const { dx, dy } = advance(a, a.path, (dt * 262) / minuteMs);
+    const { dx, dy } = advance(a, a.path, dt * CREW_PX_MS);
     paint(a, dx, dy, now, a.seat != null && !a.path.length ? FRAME.side : undefined);
     if (a.el) a.el.style.zIndex = a.x < 485 && a.y < 310 ? '2' : '7';
   }

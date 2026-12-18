@@ -169,7 +169,7 @@ function Day({ state, plan, tutorial, name, color, restart, onFinish }: Props & 
         const dx = Number(k.has('KeyD') || k.has('ArrowRight')) - Number(k.has('KeyA') || k.has('ArrowLeft'));
         const dy = Number(k.has('KeyS') || k.has('ArrowDown')) - Number(k.has('KeyW') || k.has('ArrowUp'));
         if (g.walk(dt * speed, dx, dy)) stock();
-        animate(g, dt, minuteMs, now, g.me.x - x, g.me.y - y);
+        animate(g, dt, now, g.me.x - x, g.me.y - y);
         const task = g.nearby();
         const next = [task?.kind, task && 'seat' in task ? task.seat : '', g.ticket?.task.kind, g.busy, g.duty].join(
           '/'

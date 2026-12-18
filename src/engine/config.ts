@@ -69,7 +69,7 @@ export const ORDER = {
 export const PLAYER_ORDER_MIN = 1; // 밸런스 시뮬레이션의 사장이 주문 1명에 쓰는 시간
 export const PLAYER_ACTION_MIN = 8; // 사장이 걸어가 청소·서빙하는 데 드는 게임 속 시간
 export const PLAYER_CLEAN_MIN = 3; // 영업 화면에서 학생이 자리에 도착한 뒤 치우는 데 드는 게임 속 시간
-export const PLAY_SECONDS = 180; // 영업 직접 운영 시간 (실제 3분 = 게임 속 10시간)
+export const PLAY_SECONDS = 240; // 영업 직접 운영 시간 (실제 4분 = 게임 속 10시간)
 export const RENT = 50_000;
 // 영업 계획서 결정의 효과 (docs/공식.md). 상자: 9일부터 포장 손님 1명마다 겉넓이 × 1원 (가·나·다),
 // 아이스크림: 10일부터 재료비 = 부피(π 앞 수) × 10원 (3단·2단·1단), 시식: 8일 버거 1개 = 8조각, 맛본 손님(최대 40명)의 절반이 불고기 손님으로,

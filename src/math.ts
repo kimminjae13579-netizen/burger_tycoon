@@ -64,10 +64,10 @@ const table = (m: MenuId, ps: number[]) => ps.map((p) => `${w(p)} → 손님 ${g
 export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash = Infinity): Q[] {
   if (day === 1) {
     const c = MENUS.basic.cost, F = COOK.baseWage + RENT;
-    const ps = [3500, 4000, 4500, 5000];
+    const ps = [7000, 8000, 9000, 10000];
     const profit = (p: number) => (p - c) * guests('basic', p) - F;
     const best = ps.reduce((a, b) => (profit(b) > profit(a) ? b : a));
-    const p2 = 4500, n2 = guests('basic', p2);
+    const p2 = 9000, n2 = guests('basic', p2);
     const cards = ['버거 재료비', '버거 매출', '임대료', '콜라 매출', '콜라 재료비', '요리사 인건비'];
     const sign = [-1, 1, -1, 1, -1, -1];
     return [
@@ -77,7 +77,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         hint: (a) => `"${cards[sign.findIndex((v, j) => a[j] !== v)]}" 카드를 다시 보세요. 가게에 돈이 들어오면 +, 나가면 −예요.`,
       },
       {
-        title: '4,500원일 때 순이익', kind: 'number', unit: '원', answer: [profit(p2)],
+        title: '9,000원일 때 순이익', kind: 'number', unit: '원', answer: [profit(p2)],
         text: `콜라는 빼고 기본 버거만 생각해 봐요.\n버거를 ${w(p2)}에 팔면 손님이 ${n2}명 와요.\n매출 ${w(p2 * n2)}\n지출: 재료비 ${w(c * n2)}, 요리사 인건비 ${w(COOK.baseWage)}, 임대료 ${w(RENT)}\n순이익은 얼마일까요?`,
         hint: ([v]) => {
           if (near(v, p2 * n2 + c * n2 + F)) return '지출은 나가는 돈이에요. 지출에 −를 붙여 계산해 보세요.';
@@ -99,21 +99,21 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 2) {
-    const c = MENUS.cheese.cost, ps = [4000, 4500, 5000, 5500];
-    const n0 = guests('cheese', 4500), n1 = guests('cheese', 5000);
+    const c = MENUS.cheese.cost, ps = [8000, 9000, 10000, 11000];
+    const n0 = guests('cheese', 9000), n1 = guests('cheese', 10000);
     const gain = (p: number) => (p - c) * guests('cheese', p);
     const best = ps.reduce((a, b) => (gain(b) > gain(a) ? b : a));
     const head = `새로 나온 치즈 버거예요.\n본점에서 가격마다 손님이 이만큼 왔어요.\n${table('cheese', ps)}`;
     return [
       {
         title: '손님 수의 변화', kind: 'number', unit: '명', answer: [n1 - n0],
-        text: `${head}\n가격을 4,500원에서 5,000원으로 올리면\n손님 수는 얼마나 변할까요? (줄면 −)`,
-        hint: ([v]) => (near(v, n0 - n1) ? '손님이 줄었죠? 줄어든 것은 −로 나타내세요.' : '(5,000원일 때 손님) − (4,500원일 때 손님)을 계산해 보세요.'),
+        text: `${head}\n가격을 9,000원에서 10,000원으로 올리면\n손님 수는 얼마나 변할까요? (줄면 −)`,
+        hint: ([v]) => (near(v, n0 - n1) ? '손님이 줄었죠? 줄어든 것은 −로 나타내세요.' : '(10,000원일 때 손님) − (9,000원일 때 손님)을 계산해 보세요.'),
       },
       {
-        title: '매출의 변화', kind: 'number', unit: '원', answer: [5000 * n1 - 4500 * n0],
-        text: `${head}\n가격을 4,500원에서 5,000원으로 올리면\n매출은 얼마나 변할까요? (줄면 −)`,
-        hint: ([v]) => (near(v, 4500 * n0 - 5000 * n1) ? '값을 올렸는데 매출은 줄었죠? 줄어든 것은 −로 나타내세요.' : `(5,000원 × ${n1}명) − (4,500원 × ${n0}명)을 계산해 보세요.`),
+        title: '매출의 변화', kind: 'number', unit: '원', answer: [10000 * n1 - 9000 * n0],
+        text: `${head}\n가격을 9,000원에서 10,000원으로 올리면\n매출은 얼마나 변할까요? (줄면 −)`,
+        hint: ([v]) => (near(v, 9000 * n0 - 10000 * n1) ? '값을 올렸는데 매출은 줄었죠? 줄어든 것은 −로 나타내세요.' : `(10,000원 × ${n1}명) − (9,000원 × ${n0}명)을 계산해 보세요.`),
       },
       {
         title: '가장 좋은 가격', kind: 'number', unit: '원', answer: [best],
@@ -125,14 +125,14 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 3) {
-    const per = 5 * MENUS.basic.base, xs = [1, 2, 3, 4, 5], goal = 140_000;
+    const per = 5 * MENUS.basic.base, xs = [1, 2, 3, 4, 5], goal = 280_000;
     const head = `본점에서 테이블을 1개 더 놓으면\n점심에 손님이 5명 더 앉을 수 있었어요.\n버거는 1개 ${w(MENUS.basic.base)}이에요.`;
     // 가진 돈으로 살 수 있는 테이블 수
     const afford = Math.max(0, Math.min(TABLES.max - TABLES.start, Math.floor(cash / TABLES.price)));
     return [
       {
         title: '정비례 그래프', kind: 'plot', unit: '원', answer: xs.map((x) => per * x),
-        plot: { xs, yMax: 120_000, yStep: 20_000, snap: 10_000, x: '더 놓은 테이블(개)', y: '늘어난 점심 매출(원)' },
+        plot: { xs, yMax: 240_000, yStep: 40_000, snap: 20_000, x: '더 놓은 테이블(개)', y: '늘어난 점심 매출(원)' },
         text: `${head}\n테이블을 x개 더 놓을 때 늘어나는\n점심 매출을 y원이라고 해요.\nx가 1, 2, 3, 4, 5일 때 점을 찍어 보세요.`,
         hint: (a) => (a.some((v) => v == null) ? '점 5개를 모두 찍었나요?' : `테이블 1개에 ${w(per)}씩 늘어요. x가 2배, 3배가 되면 y도 2배, 3배가 돼요.`),
       },
@@ -188,7 +188,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 5) {
-    const m = MENUS.basic.base - MENUS.basic.cost, goal = 5000;
+    const m = MENUS.basic.base - MENUS.basic.cost, goal = 13_000;
     const fc = NEWS[day].flyerCost ?? ADS.flyer.cost, f = ADS.flyer, o = ADS.online;
     const fx = (goal + fc) / m, ox = (goal + o.cost) / m;
     const ok = [f.hours * f.perHour >= fx, o.hours * o.perHour >= ox];
@@ -205,7 +205,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
       {
         title: '전단지 방정식', kind: 'number', unit: '명', answer: [fx],
         text: `${headFull}\n광고비를 빼고 ${w(goal)}을 더 벌려면 전단지로 손님이 몇 명 더 와야 할까요?\n더 오는 손님을 x명이라 하고 방정식을 세워 보세요.`,
-        hint: ([v]) => (near(v, goal / m) ? '광고비도 벌어야 해요. 2,500x − 광고비 = 5,000이에요.' : `${m}x − ${fc} = ${goal}을 풀어 보세요.`),
+        hint: ([v]) => (near(v, goal / m) ? `광고비도 벌어야 해요. ${w(m).replace('원', '')}x − 광고비 = ${goal.toLocaleString('ko-KR')}이에요.` : `${m}x − ${fc} = ${goal}을 풀어 보세요.`),
       },
       {
         title: '온라인 방정식', kind: 'number', unit: '명', answer: [ox],
@@ -227,8 +227,8 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 6) {
-    const fee = NEWS[day].fee!.cost, p = MENUS.chicken.base, c = MENUS.chicken.cost, p2 = 6000;
-    const PRICES4 = [4000, 5000, 6000, 7000];
+    const fee = NEWS[day].fee!.cost, p = MENUS.chicken.base, c = MENUS.chicken.cost, p2 = 12000;
+    const PRICES4 = [8000, 10000, 12000, 14000];
     const profitAt = (v: number) => (v - c) * guests('chicken', v) - fee;
     const bestIdx = PRICES4.reduce((b, v, i) => (profitAt(v) > profitAt(PRICES4[b]) ? i : b), 0);
     const head = `치킨 버거를 팔려면 오늘 튀김기 대여비 ${w(fee)}이 들어요.\n치킨 버거 1개 재료비는 ${w(c)}이에요.`;
@@ -350,7 +350,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 11) {
-    const data = [5000, 5500, 6000, 6000, 6000, 7000, 7500, 8000, 9000, 10000]; // 평균 7,000 · 중앙값 6,500 · 최빈값 6,000 (모두 500원으로 나누어떨어짐)
+    const data = [10000, 11000, 12000, 12000, 12000, 14000, 15000, 16000, 18000, 20000]; // 평균 14,000 · 중앙값 13,000 · 최빈값 12,000 (모두 1,000원으로 나누어떨어짐)
     const s = [...data].sort((x, y) => x - y), mean = data.reduce((x, y) => x + y, 0) / data.length;
     const median = (s[4] + s[5]) / 2;
     const head = `손님 10명에게 새우 버거의 알맞은 가격을 물었어요.\n${data.map((x) => x.toLocaleString('ko-KR')).join(', ')} (원)`;
@@ -358,10 +358,10 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
       { title: '평균', kind: 'number', unit: '원', answer: [mean], text: `${head}\n평균은 얼마일까요?`, hint: () => '모두 더해서 10으로 나눠 보세요.' },
       { title: '중앙값', kind: 'number', unit: '원', answer: [median], text: `${head}\n중앙값은 얼마일까요?`,
         hint: () => '작은 것부터 늘어놓으면 가운데 값이 2개예요. 두 값의 평균을 구해 보세요.' },
-      { title: '최빈값', kind: 'number', unit: '원', answer: [6000], text: `${head}\n최빈값은 얼마일까요?`, hint: () => '가장 많이 나온 값을 찾아보세요.' },
+      { title: '최빈값', kind: 'number', unit: '원', answer: [12000], text: `${head}\n최빈값은 얼마일까요?`, hint: () => '가장 많이 나온 값을 찾아보세요.' },
       { title: '어떤 대푯값', kind: 'choice', options: ['평균', '중앙값', '최빈값'], answer: [2],
         decides: '고른 대푯값이 오늘 새우 버거 가격이 돼요.',
-        apply: ([i], p) => { p.prices.shrimp = [mean, median, 6000][i ?? 2] ?? 6000; p.qty.shrimp ??= 0; return ['price:shrimp']; },
+        apply: ([i], p) => { p.prices.shrimp = [mean, median, 12000][i ?? 2] ?? 12000; p.qty.shrimp ??= 0; return ['price:shrimp']; },
         text: `${head}\n가장 많은 손님이 좋다고 한 가격으로 정하려면 어떤 대푯값을 쓸까요?`, hint: () => '"가장 많이" 나온 값을 뭐라고 했는지 떠올려 보세요.' },
     ];
   }
@@ -402,17 +402,17 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 14) {
-    const labels = ['0~4천', '4천~8천', '8천~1만2천', '1만2천~1만6천', '1만6천~2만'], values = [10, 15, 10, 10, 5];
+    const labels = ['0~8천', '8천~1만6천', '1만6천~2만4천', '2만4천~3만2천', '3만2천~4만'], values = [10, 15, 10, 10, 5];
     const total = values.reduce((a, b) => a + b, 0), over = values.slice(2).reduce((a, b) => a + b, 0), day100 = 100;
     const fig: Fig = { type: 'bars', labels, values, x: '한 번에 쓴 돈(원)', y: '손님(명)' };
     const head = `본점 손님 ${total}명이 한 번에 쓴 돈을 히스토그램으로 나타냈어요.`;
     return [
-      { title: '8,000원 이상', kind: 'number', unit: '명', answer: [over], fig, text: `${head}\n8,000원 이상 쓴 손님은 몇 명일까요?`, hint: () => '8천 원부터 오른쪽 막대의 높이를 모두 더해 보세요.' },
-      { title: '몇 %', kind: 'number', unit: '%', answer: [(over / total) * 100], fig, text: `${head}\n8,000원 이상 쓴 손님은 전체의 몇 %일까요?`, hint: () => `${over} ÷ ${total} × 100을 계산해 보세요.` },
+      { title: '16,000원 이상', kind: 'number', unit: '명', answer: [over], fig, text: `${head}\n16,000원 이상 쓴 손님은 몇 명일까요?`, hint: () => '1만 6천 원부터 오른쪽 막대의 높이를 모두 더해 보세요.' },
+      { title: '몇 %', kind: 'number', unit: '%', answer: [(over / total) * 100], fig, text: `${head}\n16,000원 이상 쓴 손님은 전체의 몇 %일까요?`, hint: () => `${over} ÷ ${total} × 100을 계산해 보세요.` },
       { title: '프리미엄 버거 손님', kind: 'number', unit: '명', answer: [(over / total) * day100], fig,
         decides: '답한 수만큼 오늘 프리미엄 버거 재료를 사요.',
         apply: ([v], p) => { p.prices.premium ??= MENUS.premium.base; p.qty.premium = pick(v, 0, 999, 0); return ['qty:premium']; },
-        text: `${head}\n하루 손님 ${day100}명도 같은 비율이라면, 8,000원짜리 프리미엄 버거를 살 만한 손님은 몇 명일까요?`, hint: () => '2번에서 구한 비율을 100명에 곱해 보세요.' },
+        text: `${head}\n하루 손님 ${day100}명도 같은 비율이라면, 16,000원짜리 프리미엄 버거를 살 만한 손님은 몇 명일까요?`, hint: () => '2번에서 구한 비율을 100명에 곱해 보세요.' },
     ];
   }
 

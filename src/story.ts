@@ -129,7 +129,7 @@ export const THINK_MATH: Record<number, MathTip[]> = {
 export const COACH: Record<number, CoachStep[]> = {
   1: [
     { tab: 'menu', text: '여기서 오늘 팔 메뉴와 가격을 정해요. 기본 버거 가격은 영업 계획서에서 답한 값이라 🔒 잠겨 있어요.', focus: 'row-basic' },
-    { tab: 'menu', text: '세트(버거 + 콜라)는 두 가격을 더한 것보다 500원 싸게 팔려요.', focus: 'form' },
+    { tab: 'menu', text: '세트(버거 + 콜라)는 두 가격을 더한 것보다 1,000원 싸게 팔려요.', focus: 'form' },
     { tab: 'menu', text: '버거 1개에 재료 1세트, 콜라 1잔에 콜라 1개가 들어요. 적게 사면 떨어지고, 많이 사면 남은 건 버려야 해요.', focus: 'ing-basic' },
     { tab: 'menu', text: '많이 살수록 할인도 돼요. 50개, 100개를 넘으면 1개 값이 싸져요. 모자라면 영업 중에 더 주문할 수도 있어요.', focus: 'bulk' },
     { tab: 'menu', text: '오른쪽은 오늘 시간표예요. 손님은 점심(12~13시)과 저녁(18~19시)에 많이 와요.', focus: 'timeline' },

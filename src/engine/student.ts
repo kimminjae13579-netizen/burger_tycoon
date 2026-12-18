@@ -23,10 +23,10 @@ export function middlePlan(s: ShopState, _k: Skill, prev?: DayResult, pp?: Plan)
     let p = last ?? round500(base);
     if (prev && last != null) {
       const waste = prev.waste[it] ?? 0;
-      if (waste === 0) p += 500; // 다 팔렸으면 값 올려 보기
-      else if (waste > (pp!.qty[it] ?? 0) * 0.25) p -= 500; // 많이 남았으면 내리기
+      if (waste === 0) p += 1000; // 다 팔렸으면 값 올려 보기
+      else if (waste > (pp!.qty[it] ?? 0) * 0.25) p -= 1000; // 많이 남았으면 내리기
     }
-    prices[it] = Math.min(base + 1500, Math.max(base - 1000, p));
+    prices[it] = Math.min(base + 3000, Math.max(base - 2000, p));
     const y = prev?.sold[it];
     const expect = it in MENUS ? VISITOR_SCALE * MENUS[it as MenuId].crowd * (news.crowd ?? 1) : burgers * SIDES[it as keyof typeof SIDES].rate;
     qty[it] = Math.ceil(y == null ? expect : Math.max(1, y) * ((prev!.waste[it] ?? 0) === 0 ? 1.2 : 1.1));

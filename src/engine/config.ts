@@ -16,31 +16,31 @@ export const DRINKS: SideId[] = ['soda', 'cider']; // 음료: 세트·음료만 
 export type ItemId = MenuId | SideId;
 
 export const MENUS: Record<MenuId, { name: string; unlock: number; base: number; cost: number; crowd: number; beef: boolean }> = {
-  basic: { name: '기본 버거', unlock: 1, base: 4000, cost: 1500, crowd: 100, beef: true },
-  cheese: { name: '치즈 버거', unlock: 2, base: 4500, cost: 1800, crowd: 40, beef: true },
-  chicken: { name: '치킨 버거', unlock: 6, base: 5000, cost: 2000, crowd: 40, beef: false },
-  bulgogi: { name: '불고기 버거', unlock: 8, base: 5500, cost: 2200, crowd: 40, beef: true },
-  shrimp: { name: '새우 버거', unlock: 11, base: 6000, cost: 2500, crowd: 35, beef: false },
-  premium: { name: '프리미엄 버거', unlock: 14, base: 8000, cost: 3500, crowd: 35, beef: true },
+  basic: { name: '기본 버거', unlock: 1, base: 8000, cost: 1500, crowd: 100, beef: true },
+  cheese: { name: '치즈 버거', unlock: 2, base: 9000, cost: 1800, crowd: 40, beef: true },
+  chicken: { name: '치킨 버거', unlock: 6, base: 10000, cost: 2000, crowd: 40, beef: false },
+  bulgogi: { name: '불고기 버거', unlock: 8, base: 11000, cost: 2200, crowd: 40, beef: true },
+  shrimp: { name: '새우 버거', unlock: 11, base: 12000, cost: 2500, crowd: 35, beef: false },
+  premium: { name: '프리미엄 버거', unlock: 14, base: 16000, cost: 3500, crowd: 35, beef: true },
 };
 
 export const SIDES: Record<SideId, { name: string; unlock: number; base: number; cost: number; rate: number }> = {
-  soda: { name: '콜라', unlock: 1, base: 1500, cost: 400, rate: 0.6 }, // 음료의 rate는 밸런스 도구의 재료 어림용
-  cider: { name: '사이다', unlock: 6, base: 1500, cost: 400, rate: 0.3 },
-  fries: { name: '감자튀김', unlock: 10, base: 2000, cost: 600, rate: 0.35 },
-  icecream: { name: '아이스크림', unlock: 10, base: 2000, cost: 700, rate: 0.25 },
+  soda: { name: '콜라', unlock: 1, base: 3000, cost: 400, rate: 0.6 }, // 음료의 rate는 밸런스 도구의 재료 어림용
+  cider: { name: '사이다', unlock: 6, base: 3000, cost: 400, rate: 0.3 },
+  fries: { name: '감자튀김', unlock: 10, base: 4000, cost: 600, rate: 0.35 },
+  icecream: { name: '아이스크림', unlock: 10, base: 4000, cost: 700, rate: 0.25 },
 };
 
 export const PRICE_K = 1.5; // 가격 반응: 1 − K × (가격 − 기준가) ÷ 기준가
 export const PRICE_FACTOR_MAX = 1.6;
-export const PRICE_STEP = 500;
+export const PRICE_STEP = 1000;
 
 export const EAT_IN = 0.4; // 매장에서 먹는 비율
 // 테이블: 처음 8개, unlock일부터 1개씩 사서 늘린다 (한 번 사면 계속, 날마다 드는 돈 없음)
 export const TABLES = { start: 8, max: 12, price: 50_000, unlock: 3 };
 // 손님이 고르는 것: 버거만 50 · 세트 30 · 음료만 20 (버거 손님 80 중 30이 세트, 버거 손님 100명당 음료만 25명)
 // 세트 값 = 버거 값 + 음료 값 − setDiscount. 음료 값이 비싸면 세트·음료 손님이 준다. 음료가 둘이면 반씩 고른다.
-export const ORDER_MIX = { setShare: 0.375, drinkCrowd: 25, setDiscount: 500 };
+export const ORDER_MIX = { setShare: 0.375, drinkCrowd: 25, setDiscount: 1000 };
 export const EAT_MIN = 10; // 버거를 받고 먹는 시간
 export const DELIVER_MIN = 15; // 선반에서 기다릴 수 있는 시간. 지나면 주방 지원
 export const SERVICE = {
@@ -87,17 +87,17 @@ export type AdId = 'flyer' | 'online' | 'big';
 // perHour: 5일(처음 광고하는 날) 1시간에 늘어나는 손님. range: AD_RANGE_DAY부터는 날마다 이 사이에서 정해지고 학생은 미리 모른다.
 // 버거 1개 2,500원 남는다고 보면 전단지는 가장 적게 와도 이득, 온라인·대형은 손해~이득 (선생님 결정, 2026-12-17)
 export const ADS: Record<AdId, { name: string; unlock: number; cost: number; hours: number; perHour: number; range: [number, number] }> = {
-  flyer: { name: '전단지', unlock: 5, cost: 40_000, hours: 4, perHour: 5, range: [5, 7] },
-  online: { name: '온라인', unlock: 5, cost: 120_000, hours: 6, perHour: 8, range: [6, 10] },
-  big: { name: '대형', unlock: 12, cost: 300_000, hours: 10, perHour: 12, range: [10, 14] },
+  flyer: { name: '전단지', unlock: 5, cost: 104_000, hours: 4, perHour: 5, range: [5, 7] },
+  online: { name: '온라인', unlock: 5, cost: 312_000, hours: 6, perHour: 8, range: [6, 10] },
+  big: { name: '대형', unlock: 12, cost: 780_000, hours: 10, perHour: 12, range: [10, 14] },
 };
 export const AD_RANGE_DAY = 6;
 
 export type UpgradeId = 'box'; // 조리 기구 개선(70만 원)은 선생님 결정으로 뺐다 (2026-12-17)
 export const UPGRADES: Record<UpgradeId, { name: string; unlock: number; cost: number; effect: string }> = {
-  box: { name: '새 포장 상자', unlock: 9, cost: 400_000, effect: '버거를 팔 때마다 손님이 500원씩 더 내요. 손님 수는 그대로예요. 한 번 사면 되돌릴 수 없어요.' },
+  box: { name: '새 포장 상자', unlock: 9, cost: 400_000, effect: '버거를 팔 때마다 손님이 1,000원씩 더 내요. 손님 수는 그대로예요. 한 번 사면 되돌릴 수 없어요.' },
 };
-export const BOX_BASE_PLUS = 500; // 새 포장 상자를 사면 버거 1개마다 손님이 더 내는 돈
+export const BOX_BASE_PLUS = 1000; // 새 포장 상자를 사면 버거 1개마다 손님이 더 내는 돈
 
 // 영업 계획서 지원금 (문항마다): 처음에 맞히면 [0], 한 번 틀리고 맞히면 [1], 그 뒤로는 0원. 오늘 영업에 쓰이는 문항(decides)은 채점을 숨기고 보고서에서 준다
 export const MATH_BONUS = [5_000, 2_500];
@@ -127,7 +127,7 @@ export const NEWS: Record<number, News> = {
   3: { title: '소고기 가격 상승', talk: '소고기 값이 올랐대요. 소고기 버거 재료비가 비싸질 거예요.', beefCost: 1.2 },
   4: { title: '맛집 블로거 저녁 방문 예고', talk: '저녁에 맛집 블로거가 온대요. 저녁 손님이 늘겠죠?', evening: 1.5 },
   5: { title: '오늘부터 광고를 할 수 있어요', talk: '오늘부터 광고를 할 수 있어요. 전단지와 온라인 광고 중 골라 보세요.' },
-  6: { title: '치킨 버거 출시, 튀김기 대여', talk: '치킨 버거를 팔려면 오늘 튀김기를 빌려야 해요. 대여비가 드니 잘 따져 보세요.', fee: { menu: 'chicken', name: '튀김기 대여', cost: 60_000 } },
+  6: { title: '치킨 버거 출시, 튀김기 대여', talk: '치킨 버거를 팔려면 오늘 튀김기를 빌려야 해요. 대여비가 드니 잘 따져 보세요.', fee: { menu: 'chicken', name: '튀김기 대여', cost: 120_000 } },
   7: { title: '직원을 둘 수 있어요', talk: '오늘부터 직원을 둘 수 있어요. 영업 중에 무슨 일이 생길지도 몰라요.', group: { from: '학교', menu: 'basic', qty: 30, at: 15, due: 17, discount: 0.9 } },
   8: { title: '불고기 버거 시식 행사', talk: '불고기 버거가 나왔어요. 시식 행사로 손님들께 맛을 보여 드려요.' },
   9: { title: '포장 손님 증가', talk: '요즘 포장해 가는 손님이 많대요. 포장 상자가 중요해졌어요.', eatIn: 0.25, group: { from: '동네 회사', menu: 'cheese', qty: 40, at: 13, due: 15, discount: 0.9 } },

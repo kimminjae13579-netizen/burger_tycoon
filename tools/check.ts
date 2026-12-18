@@ -7,7 +7,7 @@ import { applyMath, makeQuestions, grade } from '../src/math.ts';
 import { layout } from '../src/service/layout.ts';
 import { ShiftGame } from '../src/service/shift.ts';
 
-const plan: Plan = { prices: { basic: 4000, cheese: 4500 }, qty: { basic: 80, cheese: 40 }, albas: [], staff: [], ads: [{ type: 'flyer', at: 11 }], buy: [], tables: 6 };
+const plan: Plan = { prices: { basic: 8000, cheese: 9000 }, qty: { basic: 80, cheese: 40 }, albas: [], staff: [], ads: [{ type: 'flyer', at: 11 }], buy: [], tables: 6 };
 const state = { day: 3, cash: 1_500_000, owned: [] };
 
 // 1) 행동이 없는 날 = '아무것도 안 하는' 습관
@@ -67,7 +67,7 @@ for (const day of [1,4,15]) {
   assert.equal(r.revenue,0);
   assert.equal(r.burgersSold,0);
 }
-const openPlan:Plan={...plan,prices:{basic:4000,soda:1500},qty:{basic:50,soda:30}};
+const openPlan:Plan={...plan,prices:{basic:8000,soda:3000},qty:{basic:50,soda:30}};
 const opening = new ShiftGame(firstDay,openPlan);
 for (let t=0;t<5;t++) opening.tick();
 assert.ok(opening.customer);
@@ -123,7 +123,7 @@ for (let count=8;count<=12;count++) {
 // 영업 지원·근무 변경·재고 배송을 실제 화면과 같은 순서로 기록하고 재생한다.
 const shop={ ...state, day:15, tables:12 };
 const full:Plan={ ...plan, tables:12, albas:[{from:10,to:19}], staff:[{from:11,to:20}],
-  prices:{basic:4000,cheese:4500,fries:2000,soda:1500},qty:{basic:130,cheese:60,fries:120,soda:90} };
+  prices:{basic:8000,cheese:9000,fries:4000,soda:3000},qty:{basic:130,cheese:60,fries:120,soda:90} };
 const game=new ShiftGame(shop,full);
 game.restock({basic:10});
 Object.assign(game.me,game.map.goal({kind:'order'}));
@@ -158,8 +158,8 @@ assert.equal(single.duty,'serve'); // 사장(auto)은 끌 때까지 계속 한�
 
 // 3) 영업 계획서: 1~15일, 지난 기록이 있을 때와 없을 때, 여러 계획으로 만들어도 정답이 숫자이고 정답을 넣으면 맞음
 for (let day = 1; day <= 15; day++) {
-  for (const price of [3000, 4000, 4500, 6500]) for (const qty of [0, 30, 50, 80, 120]) {
-    const p: Plan = { ...plan, prices: { basic: price, ...(day >= 3 ? { cheese: 4500 } : {}) }, qty: { basic: qty, cheese: 40 }, tables: day === 1 ? 8 : 6 };
+  for (const price of [6000, 8000, 9000, 13000]) for (const qty of [0, 30, 50, 80, 120]) {
+    const p: Plan = { ...plan, prices: { basic: price, ...(day >= 3 ? { cheese: 9000 } : {}) }, qty: { basic: qty, cheese: 40 }, tables: day === 1 ? 8 : 6 };
     const prev = simulateDay({ day: 1, cash: 1_500_000, owned: [] }, p, 'normal');
     for (const q of [...makeQuestions(day, p, [prev]), ...makeQuestions(day, p, [])]) {
       assert.ok(q.answer.every(Number.isFinite), `${day}일 ${q.title}`);

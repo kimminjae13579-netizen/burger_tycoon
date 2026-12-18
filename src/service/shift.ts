@@ -57,6 +57,7 @@ export type Actor = Point & {
   el?: HTMLDivElement | null;
   sp?: HTMLDivElement | null;
   flip?: boolean;
+  face?: 'side' | 'front' | 'back'; // 보고 있는 방향 (대각선에서 바로 바뀌지 않도록 기억)
 };
 type Ticket = { task: Task; route: Point[]; stamp?: number };
 const actor = (id: number, p: Point): Actor => ({ id, ...p, path: [] });
@@ -161,10 +162,10 @@ export class ShiftGame {
   get customer() {
     return orderable(this.live.queue, this.live.seats, this.t);
   }
-  // 알바가 서는 자리: 사장 자리보다 20 더 왼쪽, 몸(폭 66)이 테이블 옆 의자와 겹치지 않게
+  // 알바가 서는 자리: 사장 자리보다 40 왼쪽. 몸(폭 66)과 스프라이트 여백이 테이블·의자와 겹치지 않게
   private beside(seat: number) {
     const g = this.map.goal({ kind: 'clean', seat });
-    return { x: g.x - 20, y: g.y };
+    return { x: g.x - 40, y: g.y };
   }
   private snapshot(j: Task) {
     return 'seat' in j ? this.live.seats[j.seat].seatedAt : undefined;

@@ -13,11 +13,17 @@ function paint(a: Actor, dx: number, dy: number, now: number, pose?: number) {
   if (!a.el) return;
   a.el.style.transform = 'translate(' + a.x + 'px,' + a.y + 'px)';
   const moving = !!(dx || dy);
-  const side = Math.abs(dx) >= Math.abs(dy);
-  if (moving) a.flip = side && dx < 0;
-  const start = side ? FRAME.side : dy > 0 ? FRAME.front : FRAME.back;
+  // 대각선(가로와 세로가 비슷)에서는 방향을 바꾸지 않는다. 한쪽이 1.5배 이상 클 때만 바뀌어 그림이 깜빡이지 않는다
+  if (moving) {
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ax > 1.5 * ay) a.face = 'side';
+    else if (ay > 1.5 * ax) a.face = dy > 0 ? 'front' : 'back';
+    if (a.face === 'side' && dx) a.flip = dx < 0;
+  }
+  const face = a.face ?? 'front';
+  const start = face === 'side' ? FRAME.side : face === 'front' ? FRAME.front : FRAME.back;
   setFrame(a.sp, pose ?? (moving ? start + stepOf(now) : FRAME.front));
-  if (a.sp) a.sp.style.transform = pose == null && moving && a.flip ? 'scaleX(-1)' : '';
+  if (a.sp) a.sp.style.transform = pose == null && moving && a.face === 'side' && a.flip ? 'scaleX(-1)' : '';
 }
 
 // React 매분 갱신과 별개로 걷는 그림만 매 프레임 움직인다.

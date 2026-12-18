@@ -273,7 +273,7 @@ export function MathSheet({ qs, onSubmit, tips = [], top, carry, calc }: { qs: Q
           <div className="dots">{qs.map((_, j) => (
             <button key={j} className={'dot' + (j === i ? ' now' : '') + dot(j)} disabled={left >= 0 && j > left} onClick={() => setI(j)}>{j + 1}</button>
           ))}</div>
-          <div className={'ansWrap' + (done[i] ? ' locked' : '')}>
+          <div className={'ansWrap' + (done[i] ? ' locked' : '')} inert={done[i]}>
             <AnswerInput key={i} q={q} raw={raw[i]} set={(r) => setRaw(put(raw, r))} />
           </div>
           {q.decides && <div className="decides" data-coach="pin">{q.decides}</div>}

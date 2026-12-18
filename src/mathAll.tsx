@@ -28,7 +28,7 @@ export function MathAll() {
               <Mine text={q.text} />
               {q.fig && <FigView fig={q.fig} />}
               {q.options && <div className="muted">보기: {q.options.join(' / ')}</div>}
-              <div className="goodText">정답: {answer(q)}</div>
+              <div className="goodText">{q.free ? `정답 없음 (결정 문항, 예시 답: ${answer(q)})` : `정답: ${answer(q)}`}</div>
               <div className="muted">힌트: {q.hint(q.answer.map(() => 0))}</div>
             </div>
           ))}

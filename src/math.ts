@@ -44,10 +44,10 @@ const setPrice = (p: Plan, m: MenuId, v: number | null | undefined) => {
 };
 
 export type Fig = { type: 'line' | 'bars'; labels: string[]; values: number[]; x: string; y: string; values2?: number[]; name?: string; name2?: string }; // values2: 같이 그리는 둘째 꺾은선
-// 잎 칸 글자(예: '4 2 4')를 순서와 상관없는 수 하나로: 1 + 작은 수부터의 숫자 (빈 칸 = 1). shortcut: 답 칸이 수만 저장하기 때문, 글자 답이 더 생기면 저장 형식을 바꾼다
-export const encodeLeaves = (t: string) => Number('1' + [...t.replace(/\D/g, '')].sort().join(''));
+// 잎 칸 글자(예: '2 4 4')를 쓴 순서 그대로 수 하나로: 1 + 숫자들 (빈 칸 = 1). 문제가 '작은 수부터'를 요구하므로 순서도 채점한다. shortcut: 답 칸이 수만 저장하기 때문, 글자 답이 더 생기면 저장 형식을 바꾼다
+export const encodeLeaves = (t: string) => Number('1' + t.replace(/\D/g, ''));
 const r2 = (x: number) => Math.round(x * 100) / 100;
-const near = (a: number | null | undefined, b: number) => a != null && Math.abs(a - b) < 0.011;
+const near = (a: number | null | undefined, b: number) => a != null && Math.abs(a - b) < (Math.abs(r2(b) - b) < 1e-9 ? 1e-6 : 0.011);
 const w = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
 export function grade(q: Q, ans: (number | null)[]): boolean {
@@ -147,7 +147,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         hint: ([v]) => (near(v, goal * per) ? 'y에 넣고 x를 구해야 해요. 곱하지 말고 나눠 보세요.' : `2번 식의 y에 ${goal.toLocaleString('ko-KR')}을 넣어 보세요.`),
       },
       {
-        title: '테이블 사기', kind: 'number', unit: '개', answer: [afford],
+        title: '테이블 사기', kind: 'number', unit: '개', answer: [afford], free: true,
         text: `우리 가게도 테이블을 1개 더 놓으면 점심 매출이 하루 ${w(per)} 늘어요.\n테이블은 1개 ${w(TABLES.price)}이고, 한 번 사면 15일까지 계속 써요.${Number.isFinite(cash) ? `\n지금 가진 돈은 {${w(cash)}}이에요. 가진 돈 안에서만 살 수 있어요.` : ''}\n오늘 테이블을 몇 개 더 살까요? (0~${TABLES.max - TABLES.start}개)`,
         decides: '답한 개수만큼 오늘 테이블을 사요. 가진 돈보다 많이 살 수는 없어요.',
         apply: ([v], p) => { p.tables = TABLES.start + pick(v, 0, afford, 0); return ['tables']; },
@@ -194,12 +194,12 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
     const ok = [f.hours * f.perHour >= fx, o.hours * o.perHour >= ox];
     const opts = ['전단지', '온라인', '둘 다', '둘 다 안 함'];
     const head = `광고는 이래요.\n전단지: ${w(fc)}\n온라인: ${w(o.cost)}\n버거 1개를 팔면 ${w(m)}이 남아요.`;
-    // 2·3번은 광고 시간과 1시간에 늘어나는 손님 수까지 보여 준다 (1·4번은 뺌, 선생님 결정)
+    // 1·2·3번은 광고 시간과 1시간에 늘어나는 손님 수까지 보여 준다 (1번은 이 정보가 없으면 풀 수 없음, 4번은 뺌)
     const headFull = `광고는 이래요.\n전단지: ${w(fc)}, ${f.hours}시간 동안 1시간에 손님 ${f.perHour}명 더\n온라인: ${w(o.cost)}, ${o.hours}시간 동안 1시간에 손님 ${o.perHour}명 더\n버거 1개를 팔면 ${w(m)}이 남아요.`;
     return [
       {
         title: '전단지 손님', kind: 'number', unit: '명', answer: [f.hours * f.perHour],
-        text: `${head}\n전단지로 늘어나는 손님은 모두 몇 명일까요?`,
+        text: `${headFull}\n전단지로 늘어나는 손님은 모두 몇 명일까요?`,
         hint: () => '1시간에 늘어나는 손님 × 광고 시간을 계산해 보세요.',
       },
       {
@@ -320,7 +320,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   if (day === 9) {
     const box = (a: number, b: number, c: number) => 2 * (a * b + b * c + c * a);
     const A = box(10, 10, 8), B = box(12, 12, 6), cr = 5, ch = 8, C = 2 * cr * cr + 2 * cr * ch;
-    const head = '값이 같은 포장 상자 3개예요. 겉넓이가 클수록 상자 재료비가 많이 들어요.\n가: 가로 10cm, 세로 10cm, 높이 8cm 사각기둥\n나: 가로 12cm, 세로 12cm, 높이 6cm 사각기둥\n다: 밑면 반지름 5cm, 높이 8cm 원기둥';
+    const head = '버거를 담을 수 있는 포장 상자 3개예요. 상자값은 겉넓이 1cm²에 1원이라 겉넓이가 클수록 비싸요.\n가: 가로 10cm, 세로 10cm, 높이 8cm 사각기둥\n나: 가로 12cm, 세로 12cm, 높이 6cm 사각기둥\n다: 밑면 반지름 5cm, 높이 8cm 원기둥';
     return [
       { title: '가 상자', kind: 'number', unit: 'cm²', answer: [A], text: `${head}\n가 상자의 겉넓이는 몇 cm²일까요?`,
         hint: ([v]) => (near(v, 10 * 10 * 8) ? '그건 부피예요. 여섯 면의 넓이를 더해 보세요.' : '(밑넓이 × 2) + (옆넓이)를 구해 보세요.') },
@@ -330,7 +330,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
         hint: ([v]) => (near(v, cr * cr + 2 * cr * ch) ? '밑면이 위아래 2개예요.' : `밑면 2개(π × ${cr} × ${cr} × 2) + 옆면(2 × π × ${cr} × ${ch})을 더해 보세요.`) },
       { title: '어떤 상자', kind: 'choice', options: ['가', '나', '다'],
         decides: '고른 상자를 오늘부터 포장 손님에게 써요. 상자값은 겉넓이 1cm²에 1원이에요.', apply: ([i], p) => { p.box = pick(i, 0, 2, 0); return []; }, answer: [[A, B, C * Math.PI].indexOf(Math.min(A, B, C * Math.PI))],
-        text: `${head}\n세 포장 상자가 모두 가격이 같을 때 어떤 포장 상자를 고를 것인가요? (π는 약 3.14)`, hint: () => '다 상자의 겉넓이에 3.14를 곱해 가, 나와 비교해 보세요.' },
+        text: `${head}\n상자값을 가장 아끼려면 어떤 포장 상자를 골라야 할까요? (π는 약 3.14)`, hint: () => '다 상자의 겉넓이에 3.14를 곱해 가, 나와 비교해 보세요.' },
     ];
   }
 
@@ -371,12 +371,13 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
     const stems = [1, 2, 3, 4, 5];
     const leaves = stems.map((st) => ages.filter((a) => Math.floor(a / 10) === st).map((a) => a % 10));
     const top = leaves.map((l) => l.length).indexOf(Math.max(...leaves.map((l) => l.length)));
+    const leavesKey = (i: number) => encodeLeaves(leaves[i].join(' '));
     const shown = [38, 15, 24, 52, 31, 17, 45, 24, 13, 36, 58, 22, 39, 28, 41, 35]; // 크기순이 아니게 섞어서 보여 줌 (같은 날이면 늘 같은 순서)
     const head = `본점에 온 손님 ${ages.length}명의 나이예요.\n${shown.join(', ')} (살)`;
     return [
       { title: '줄기와 잎 그림', kind: 'stem', stems, answer: leaves.map((l) => encodeLeaves(l.join(' '))),
         text: `${head}\n십의 자리를 줄기, 일의 자리를 잎으로 줄기와 잎 그림을 그려 보세요.\n잎은 작은 수부터 띄어 써요.`,
-        hint: () => '나이마다 일의 자리 숫자를 그 줄기 줄에 하나씩 적었는지, 같은 숫자도 여러 번 적었는지 보세요.' },
+        hint: (a) => (a.some((v, i) => v != null && v !== leavesKey(i) && [...String(v).slice(1)].sort().join('') === String(leavesKey(i)).slice(1)) ? '잎은 맞게 모았어요. 작은 수부터 차례로 다시 써 보세요.' : '나이마다 일의 자리 숫자를 그 줄기 줄에 하나씩 적었는지, 같은 숫자도 여러 번 적었는지 보세요.') },
       { title: '광고 대상', kind: 'choice', options: stems.map((st) => `${st}0대`), answer: [top],
         decides: `고른 나이대에 광고해요. 손님이 가장 많은 나이대면 오늘 광고 효과가 ${MATH_FX.adHit}배, 아니면 ${MATH_FX.adMiss}배예요.`,
         apply: ([i], p) => { p.adHit = i === top; return []; },
@@ -426,7 +427,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
     const head = `${prev.length ? '내 가게' : '본점'}의 ${sold.length}일 동안 버거 판매량이에요.\n${sold.map((n, i) => `${i + 1}일 ${n}${ads[i] ? '(광고)' : ''}`).join(', ')}`;
     return [
       { title: '평균 판매량', kind: 'number', unit: '개', answer: [mean], text: `${head}\n하루 평균 판매량은? (소수 둘째 자리까지 반올림)`, hint: () => '모두 더해 날 수로 나눠 보세요.' },
-      { title: '가장 많이 판 날', kind: 'number', unit: '일', answer: [best], text: `${head}\n버거를 가장 많이 판 날은 며칠째일까요?`, hint: () => '가장 큰 수를 찾아 그날이 며칠째인지 보세요.' },
+      { title: '가장 많이 판 날', kind: 'number', unit: '일', answer: [best], text: `${head}\n버거를 가장 많이 판 날은 며칠째일까요?${sold.filter((x) => x === sold[best - 1]).length > 1 ? ' (가장 많이 판 날이 여러 날이면 가장 앞선 날)' : ''}`, hint: () => '가장 큰 수를 찾아 그날이 며칠째인지 보세요.' },
       { title: '광고의 효과', kind: 'choice', options: ['많았다', '적거나 같았다', '비교할 수 없다'],
         decides: '"많았다"를 고르면 오늘 광고를 할 수 있고, 아니면 오늘은 광고를 하지 않아요.',
         apply: ([i], p) => { if (i === 0) return []; p.ads = []; return ['ads']; },

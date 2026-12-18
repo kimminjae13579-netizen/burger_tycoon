@@ -6,6 +6,10 @@ import type { Session } from './server.ts';
 
 type Step = 'code' | 'new' | 'login' | 'reset';
 
+// 시험용 안내: 시험반(학급 번호 1)의 계정이다. 실제 학생이 쓰기 전에 SHOW_TEST_HINT 를 false 로 바꾼다.
+const SHOW_TEST_HINT = true;
+const TEST = { code: '331835', number: '1', password: '123456' };
+
 export function Login({ onDone }: { onDone: (s: Session) => void }) {
   const [step, setStep] = useState<Step>('code');
   const [joinCode, setJoinCode] = useState('');
@@ -85,6 +89,13 @@ export function Login({ onDone }: { onDone: (s: Session) => void }) {
       </>}
 
       {msg && <div className="feedback bad">{msg}</div>}
+
+      {SHOW_TEST_HINT && (
+        <div className="feedback" style={{ fontSize: 18 }}>
+          <b>시험용 계정</b> · 학급 코드 {TEST.code} · 번호 {TEST.number} · 비밀번호 {TEST.password}
+          {step === 'code' && <> <button className="btn sub" onClick={() => { setJoinCode(TEST.code); setNumber(TEST.number); }}>채우기</button></>}
+        </div>
+      )}
     </div>
   );
 }

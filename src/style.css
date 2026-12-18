@@ -200,7 +200,7 @@ input.val::-webkit-inner-spin-button { display: none; }
 .bar { height: 26px; border-radius: 8px; color: #fff; font-size: 13px; display: flex; align-items: center; padding-left: 6px; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .grid-bg { background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 10 - 1px), var(--line) 0 calc(100% / 10)); }
 
-.modal { position: absolute; inset: 0; background: #5b463666; display: grid; place-items: center; }
+.modal { position: absolute; inset: 0; z-index: 5; background: #5b463666; display: grid; place-items: center; }
 .dialog { padding: 26px 30px; display: flex; flex-direction: column; gap: 10px; }
 .dialog p { margin: 0 0 10px; }
 

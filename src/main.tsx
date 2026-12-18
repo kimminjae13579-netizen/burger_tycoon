@@ -18,6 +18,7 @@ import { Sheet } from './sheet.tsx';
 import { Intro } from './intro.tsx';
 import { Login } from './login.tsx';
 import { Teacher } from './teacher.tsx';
+import { Board } from './board.tsx';
 import { callManage, GUEST, loadSession, saveSession, signIn, TEACHER_EMAIL } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';

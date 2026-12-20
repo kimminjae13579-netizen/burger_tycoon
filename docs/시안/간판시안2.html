@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>간판 시안 2 (가게와 함께)</title>
+<style>
+body{margin:0;padding:24px;font-family:"Malgun Gothic",sans-serif;background:#f5ecd9;color:#5b4636}
+h1{font-size:22px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,640px);gap:22px}
+.card{background:#fff7e8;border:2px solid #e6d2b0;border-radius:16px;padding:12px}
+.card h2{font-size:17px;margin:4px 0 8px}
+.card p{font-size:13px;margin:8px 0 0;line-height:1.5}
+.scene{position:relative;width:616px;height:346px;overflow:hidden;border-radius:10px;border:3px solid #5b4636}
+.inner{position:absolute;left:0;top:0;width:1280px;height:720px;transform:scale(.4813);transform-origin:0 0;background:url(shop_간판없음.svg) 0 0/100% 100% no-repeat}
+.dl,.dr{position:absolute;top:283px;width:89px;height:186px;background:0 0/100% 100% no-repeat}
+.dl{left:553px;background-image:url(../../public/art/door_l.svg)}.dr{left:638px;background-image:url(../../public/art/door_r.svg)}
+.sign{position:absolute;left:400px;top:70px;width:480px;height:84px;display:grid;place-items:center;box-sizing:border-box;font-weight:800;font-size:46px;white-space:nowrap}
+.rope{position:absolute;top:150px;width:6px;height:0}
+
+/* 1 레트로 다이너: 노란 판 + 빨강·흰 체크 띠 */
+.s1{background:#f2c14e;color:#e04b3f;border:5px solid #5b4636;border-radius:14px;text-shadow:3px 3px 0 #fff3d0,-1px -1px 0 #fff3d0;letter-spacing:2px;overflow:hidden}
+.s1::before,.s1::after{content:"";position:absolute;left:0;right:0;height:13px;background:repeating-linear-gradient(90deg,#e04b3f 0 16px,#fff 16px 32px)}
+.s1::before{top:0}.s1::after{bottom:0}
+.s1 span{position:relative;top:0}
+
+/* 2 리본 배너 */
+.s2{background:#e04b3f;color:#fff;letter-spacing:3px;height:76px;top:76px;left:430px;width:420px;box-shadow:0 5px 0 #9c3228}
+.s2::before,.s2::after{content:"";position:absolute;top:14px;width:70px;height:70px;background:#b83a30;z-index:-1}
+.s2::before{left:-48px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,28% 50%)}
+.s2::after{right:-48px;clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%)}
+.s2 b{font-size:20px;position:absolute;top:6px;left:50%;transform:translateX(-50%);color:#ffe7ad;letter-spacing:10px}
+
+/* 3 칠판 */
+.s3{background:#2f3d3a;color:#f6f1e4;border:10px solid #a96f51;border-radius:10px;box-shadow:0 0 0 4px #5b4636;font-family:"Malgun Gothic",cursive;letter-spacing:3px;width:440px;left:420px}
+.s3::after{content:"";position:absolute;left:34px;right:34px;bottom:10px;border-bottom:4px dashed #e04b3f}
+.s3 em{font-style:normal;position:absolute;font-size:34px}.s3 em:first-child{left:14px}.s3 em:last-child{right:14px}
+
+/* 4 둥근 로고 + 긴 판 */
+.s4{background:#fffdf6;color:#e04b3f;border:6px solid #e04b3f;border-radius:42px;width:440px;left:420px;box-shadow:0 5px 0 #9c3228;padding-left:56px}
+.s4 i{position:absolute;left:-26px;top:50%;margin-top:-48px;width:96px;height:96px;border-radius:50%;background:#e04b3f;border:6px solid #fffdf6;outline:5px solid #e04b3f;display:grid;place-items:center;font-style:normal;font-size:52px}
+</style></head><body>
+<h1>간판 시안 2 — 가게 그림과 함께 (문은 빨간색)</h1>
+<div class="grid">
+ <div class="card"><h2>1. 레트로 다이너</h2><div class="scene"><div class="inner"><div class="dl"></div><div class="dr"></div>
+  <div class="sign s1"><span>버거 한입</span></div></div></div>
+  <p>노란 판에 빨간 글씨, 위아래 빨강·흰 체크 띠. 옛날 햄버거 가게 느낌이에요.</p></div>
+ <div class="card"><h2>2. 리본 배너</h2><div class="scene"><div class="inner"><div class="dl"></div><div class="dr"></div>
+  <div class="sign s2"><b>★ ★ ★</b><span style="margin-top:16px">버거 한입</span></div></div></div>
+  <p>끝이 접힌 빨간 리본에 흰 글씨. 천막 색과 잘 어울리고 가장 가벼워 보여요.</p></div>
+ <div class="card"><h2>3. 칠판 간판</h2><div class="scene"><div class="inner"><div class="dl"></div><div class="dr"></div>
+  <div class="sign s3"><em>🍔</em><span>버거 한입</span><em>🍟</em></div></div></div>
+  <p>짙은 칠판에 분필 글씨, 나무 틀. 손으로 쓴 따뜻한 동네 가게 느낌이에요.</p></div>
+ <div class="card"><h2>4. 둥근 로고 + 긴 판</h2><div class="scene"><div class="inner"><div class="dl"></div><div class="dr"></div>
+  <div class="sign s4"><i>🍔</i><span>버거 한입</span></div></div></div>
+  <p>왼쪽에 햄버거 로고 동그라미, 오른쪽에 흰 판에 빨간 글씨. 브랜드 간판 느낌이에요.</p></div>
+</div></body></html>

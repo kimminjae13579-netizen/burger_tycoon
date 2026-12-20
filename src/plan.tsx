@@ -189,10 +189,9 @@ export function PlanSheet({ day, cash, prev, owned, tables, initial, onSubmit, c
           ))}
           {/* 4일 누적 그래프 문제 다음 날부터: 어제 온 손님을 모두 더해 간 그래프 */}
           {prev && day >= CUM_GRAPH_DAY && <>
-            <h4 className="cumTitle">어제 온 손님과 판 음식 (누적)</h4>
-            <FigView fig={{ type: 'line', labels: Array.from({ length: HOURS + 1 }, (_, i) => `${OPEN_HOUR + i}`), x: '시각', y: '누적(명·개)', name: '온 손님', name2: '판 음식(세트는 1개)',
-              values: prev.hourlyArrivals.reduce((a, n) => [...a, a.at(-1)! + n], [0]).map(Math.round),
-              values2: prev.hourlySold.reduce((a, n) => [...a, a.at(-1)! + n], [0]).map(Math.round) }} />
+            <h4 className="cumTitle">어제 온 손님 (누적)</h4>
+            <FigView fig={{ type: 'line', labels: Array.from({ length: HOURS + 1 }, (_, i) => `${OPEN_HOUR + i}`), x: '시각', y: '누적(명)',
+              values: prev.hourlyArrivals.reduce((a, n) => [...a, a.at(-1)! + n], [0]).map(Math.round), }} />
           </>}
         </div>
       </div>

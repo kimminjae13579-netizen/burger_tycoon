@@ -290,7 +290,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 8) {
-    const r = 6, deg = 45, people = 40;
+    const r = 6, deg = 60, people = 36;
     const head = `불고기 버거 시식 행사예요.\n반지름 ${r}cm인 둥근 버거를 중심각 ${deg}°인 부채꼴 조각으로 잘라요.`;
     return [
       {

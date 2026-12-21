@@ -72,11 +72,11 @@ export const PLAYER_CLEAN_MIN = 2; // 영업 화면에서 학생이 자리에 �
 export const PLAY_SECONDS = 300; // 영업 직접 운영 시간 (실제 5분 = 게임 속 10시간)
 export const RENT = 60_000; // 비용은 2026-12-21 선생님 결정으로 약 1.2배 (수학 답이 정수가 되게 맞춤)
 // 영업 계획서 결정의 효과 (docs/공식.md). 상자: 9일부터 포장 손님 1명마다 겉넓이 × 1원 (가·나·다),
-// 아이스크림: 10일부터 재료비 = 부피(π 앞 수) × 10원 (3단·2단·1단), 시식: 8일 버거 1개 = 8조각, 맛본 손님(최대 40명)의 절반이 불고기 손님으로,
+// 아이스크림: 10일부터 재료비 = 부피(π 앞 수) × 10원 (3단·2단·1단), 시식: 8일 버거 1개 = 6조각, 맛본 손님(최대 40명)의 절반이 불고기 손님으로,
 // 광고 대상: 12일 맞으면 광고 효과 adHit배, 틀리면 adMiss배. 수치는 추정 (측정 아님)
 export const MATH_FX = {
   boxFrom: 9, boxCost: [520, 576, 408], coneFrom: 10, coneCost: [320, 360],
-  sampleDay: 8, samplePieces: 8, sampleMax: 40, sampleBack: 0.5, adDay: 12, adHit: 1.3, adMiss: 0.7,
+  sampleDay: 8, samplePieces: 6, sampleMax: 40, sampleBack: 0.5, adDay: 12, adHit: 1.3, adMiss: 0.7,
 };
 
 export const BULK = [{ min: 100, off: 0.2 }, { min: 50, off: 0.1 }];

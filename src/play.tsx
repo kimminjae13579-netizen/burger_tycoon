@@ -25,7 +25,11 @@ type Panel = 'guide' | 'pause' | 'stock' | null;
 
 export function Play(props: Props) {
   const [run, setRun] = useState(0);
-  return <Day key={run} {...props} tutorial={props.tutorial && !run} restart={() => setRun((n) => n + 1)} />;
+  // 일시정지의 [영업 계획서부터 다시]: 오늘 영업 계획서(📌 영업에 쓰이는 문항)부터 다시 한다. onRetry가 없으면 10시부터 다시
+  const restart = props.onRetry
+    ? () => { if (window.confirm('지금 영업을 그만두고 영업 계획서부터 다시 해요.\n맞힌 문항은 그대로 두고, 오늘 영업에 쓰이는 문항(📌)부터 다시 풀어요.')) props.onRetry!(); }
+    : () => setRun((n) => n + 1);
+  return <Day key={run} {...props} tutorial={props.tutorial && !run} restart={restart} />;
 }
 
 function Day({ state, plan, tutorial, name, color, restart, onFinish, onRetry }: Props & { restart: () => void }) {

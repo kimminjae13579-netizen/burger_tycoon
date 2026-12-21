@@ -366,12 +366,12 @@ function App() {
       if (update({ ...save, student: { ...st, day: st.day + 1, stage: 'math', cash: row!.cash_after!, owned: row!.result!.owned, tables: row!.result!.tables } })) go('main');
     };
     // 오늘만 다시 할 수 있다. 지난 날로는 돌아가지 않는다 (선생님 결정, 2026-12-17)
-    const retryFrom = (day: number) => {
+    const retryFrom = (day: number, to: Screen = 'morning') => {
       if (day > st.day) return;
       const b = before(day);
       const days = save.days.map((d) => (d.active && d.day >= day ? { ...d, active: false } : d));
       const student = { ...st, day, stage: 'math' as const, cash: b?.cash_after ?? START_CASH, owned: b?.result?.owned ?? [], tables: b?.result?.tables ?? TABLES.start, retries: st.retries + 1 };
-      if (update({ student, days })) go('morning');
+      if (update({ student, days })) go(to);
     };
 
     const firstDay = st.day === 1 && st.stage === 'math' && st.retries === 0 && !introSeen; // 1일차를 처음 시작할 때만 영상
@@ -382,7 +382,7 @@ function App() {
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
     else if (screen === 'math') body = <MathSheet key={`${st.day}-${st.retries}`} calc={st.day === 15} qs={qs} carry={carryOf()} onSubmit={submitMath} tips={THINK_MATH[st.day]} top={(earned) => <TopBar save={save} title="영업 계획서" cash={st.cash + earned} />} />;
     else if (screen === 'plan') body = <><TopBar save={save} title="영업 준비" cash={st.cash + bonusOf(row, st.day, true)} /><PlanSheet cash={st.cash + bonusOf(row, st.day, true)} prev={before(st.day)?.result} key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={[...(THINK_PLAN[st.day] ?? []), ...(tried ? [] : COACH[st.day] ?? [])]} /></>;
-    else if (screen === 'play') body = <Play key={st.day} name={st.shop_name} color={st.sign_color} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} onRetry={() => retryFrom(st.day)} />;
+    else if (screen === 'play') body = <Play key={st.day} name={st.shop_name} color={st.sign_color} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} onRetry={() => retryFrom(st.day, 'math')} />;
     else if (screen === 'report') body = <>
       <TopBar save={save} title="매니저의 보고서" cash={row!.cash_after} />
       <Report row={row!} qs={qs} cashBefore={st.cash} mathBonus={bonusOf(row, st.day)} />

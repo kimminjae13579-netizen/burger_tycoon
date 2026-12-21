@@ -135,7 +135,7 @@ export function ServiceGuide({
           </p>
         )}
         <div className="svcActions">
-          {!first && <button onClick={restart}>영업 처음부터</button>}
+          {!first && <button onClick={restart}>영업 계획서부터 다시</button>}
           <button className="go" onClick={start}>
             {first ? '영업 시작' : '계속하기'}　Space
           </button>

@@ -85,7 +85,8 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
   const cur = classes.find((c) => c.id === cid);
 
   return (
-    <div style={{ padding: 24, maxWidth: 1000, margin: '0 auto', fontSize: 18 }}>
+    <div style={{ height: '100%', overflowY: 'auto', boxSizing: 'border-box', padding: '24px 24px 60px' }}>
+    <div style={{ maxWidth: 1000, margin: '0 auto', fontSize: 18 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div className="jua big">선생님 화면</div>
         <button className="btn sub" onClick={onLogout}>로그아웃</button>
@@ -141,6 +142,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
           </tbody>
         </table>
       </>}
+    </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ import { Intro } from './intro.tsx';
 import { Login } from './login.tsx';
 import { Teacher } from './teacher.tsx';
 import { Board } from './board.tsx';
-import { callManage, loadSession, refreshSession, saveSession, signIn, TEACHER_EMAIL } from './server.ts';
+import { callManage, loadSession, refreshSession, saveSession } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
 import { sendReport } from './report.ts';
@@ -52,34 +52,12 @@ function useScale() {
 
 
 // 맨 위 줄의 🏆(순위표 크게 보기)와 ⚙(선생님 코드)가 쓰는 값: 로그인 토큰, 선생님 로그인이 되면 부르는 함수
-const TopCtx = createContext<{ token?: string; onTeacher: (s: Session) => void }>({ onTeacher: () => {} });
-
-function TeacherCode({ onClose }: { onClose: () => void }) {
-  const { onTeacher } = useContext(TopCtx);
-  const [code, setCode] = useState('');
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const go = async () => {
-    setBusy(true); setMsg('');
-    try { onTeacher(await signIn(TEACHER_EMAIL, code, true)); } catch { setMsg('코드가 맞지 않아요.'); setBusy(false); }
-  };
-  return (
-    <div className="modal" onClick={onClose}>
-      <div className="card dialog" onClick={(e) => e.stopPropagation()}>
-        <p className="jua big">선생님 코드</p>
-        <input className="field" type="password" autoFocus placeholder="선생님 코드" value={code}
-          onChange={(e) => setCode(e.target.value.trim())} onKeyDown={(e) => { if (e.key === 'Enter' && code && !busy) go(); }} />
-        {msg && <div>{msg}</div>}
-        <div className="row end"><button className="btn sub" onClick={onClose}>닫기</button><button className="btn" disabled={busy || !code} onClick={go}>들어가기</button></div>
-      </div>
-    </div>
-  );
-}
+const TopCtx = createContext<{ token?: string }>({});
 
 function TopBar({ save, title, cash, onPast }: { save: Save; title?: string; cash?: number; onPast?: () => void }) {
   const st = save.student;
   const { token } = useContext(TopCtx);
-  const [pop, setPop] = useState<'' | 'board' | 'gear'>('');
+  const [pop, setPop] = useState<'' | 'board'>('');
   return (
     <>
     <div className="top">
@@ -87,7 +65,6 @@ function TopBar({ save, title, cash, onPast }: { save: Save; title?: string; cas
         {st.day <= DAYS && <span className="day">{st.day}일차</span>}{title && <span className="jua title">{title}</span>}</div>
       <div className="topRight">
         {onPast && <button className="btn sub small" onClick={onPast}>지난 보고서</button>}
-        <button className="sq" onClick={() => setPop('gear')} aria-label="선생님 코드">⚙️</button>
         {token && <button className="sq" onClick={() => setPop('board')} aria-label="순위표 크게 보기">🏆</button>}
         <div className="cash"><span className="coin" />{won(cash ?? st.cash)}</div>
       </div>
@@ -98,7 +75,6 @@ function TopBar({ save, title, cash, onPast }: { save: Save; title?: string; cas
           <button className="sq diaryX" onClick={() => setPop('')} aria-label="닫기">✕</button>
         </div>
       </div>}
-      {pop === 'gear' && <TeacherCode onClose={() => setPop('')} />}
     </>
   );
 }
@@ -419,7 +395,7 @@ function App() {
 
   return (
     <div className="stage">
-      <TopCtx.Provider value={{ token: session && !session.guest && !session.teacher ? session.access_token : undefined, onTeacher: (s) => { saveSession(s); setSession(s); } }}>
+      <TopCtx.Provider value={{ token: session && !session.guest && !session.teacher ? session.access_token : undefined }}>
         <div className="frame" style={{ transform: `scale(${scale})` }}>{body}</div>
       </TopCtx.Provider>
       <div className="portrait">가로로 돌려 주세요</div>

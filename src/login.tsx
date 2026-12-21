@@ -7,9 +7,12 @@ import type { Session } from './server.ts';
 type Step = 'code' | 'new' | 'login' | 'reset' | 'teacher';
 
 
+// 선생님용 주소: 주소 끝에 ?teacher 를 붙이면 선생님 코드 입력 화면만 열린다 (학생 화면에는 선생님 입구가 없다)
+const TEACHER_URL = /[?&]teacher(&|=|$)/.test(location.search);
+
 export function Login({ onDone }: { onDone: (s: Session) => void }) {
   const [tCode, setTCode] = useState('');
-  const [step, setStep] = useState<Step>('code');
+  const [step, setStep] = useState<Step>(TEACHER_URL ? 'teacher' : 'code');
   const [joinCode, setJoinCode] = useState('');
   const [number, setNumber] = useState('');
   const [pw, setPw] = useState('');
@@ -90,10 +93,8 @@ export function Login({ onDone }: { onDone: (s: Session) => void }) {
       {step === 'teacher' && <>
         <input className="field" type="password" placeholder="선생님 코드" value={tCode} onChange={(e) => setTCode(e.target.value.trim())} />
         <button className="btn" disabled={busy || !tCode} onClick={() => run(async () => { try { onDone(await signIn(TEACHER_EMAIL, tCode, true)); } catch { throw new Error('코드가 맞지 않아요.'); } })}>로그인</button>
-        <button className="btn sub" disabled={busy} onClick={back}>뒤로</button>
+        {!TEACHER_URL && <button className="btn sub" disabled={busy} onClick={back}>뒤로</button>}
       </>}
-
-      {step === 'code' && <button className="btn sub" disabled={busy} onClick={() => { setStep('teacher'); setMsg(''); }}>선생님 로그인</button>}
 
       {msg && <div className="feedback bad">{msg}</div>}
     </div>

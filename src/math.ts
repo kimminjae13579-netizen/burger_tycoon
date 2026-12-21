@@ -189,7 +189,7 @@ export function makeQuestions(day: number, _plan: Plan, prev: DayResult[], cash 
   }
 
   if (day === 5) {
-    const m = MENUS.basic.base - MENUS.basic.cost, goal = 13_000;
+    const m = MENUS.basic.base - MENUS.basic.cost, goal = 6_000;
     const fc = NEWS[day].flyerCost ?? ADS.flyer.cost, f = ADS.flyer, o = ADS.online;
     const fx = (goal + fc) / m, ox = (goal + o.cost) / m;
     const ok = [f.hours * f.perHour >= fx, o.hours * o.perHour >= ox];

@@ -1,0 +1,42 @@
+// 학생 진행 보고 함수: 학생이 10초마다 "지금 접속 중"을 알리고, 날·단계·자산이 바뀌면 함께 보낸다.
+// 부른 사람이 학생 계정인지 서버가 확인하고, 그 학생 줄만 고친다. 자산은 학생 기기가 보낸 값이라 추정용이다.
+// 배포: Supabase 대시보드 → Edge Functions → 새 함수 이름 report → 이 코드 붙여 넣기 → "Verify JWT" 끄기.
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+const STAGES = ['math', 'plan', 'play', 'report'];
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return json({ error: '잘못된 요청이에요.' }, 405);
+
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token) return json({ error: '로그인이 필요해요.' }, 401);
+
+  let body: { day?: number; stage?: string; cash?: number };
+  try { body = await req.json(); } catch { return json({ error: '잘못된 요청이에요.' }, 400); }
+
+  const secretKey = Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const admin = createClient(Deno.env.get('SUPABASE_URL') ?? '', secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: u, error: uErr } = await admin.auth.getUser(token);
+  if (uErr || !u.user) return json({ error: '로그인이 만료됐어요. 다시 로그인하세요.' }, 401);
+
+  const patch: Record<string, unknown> = { last_seen_at: new Date().toISOString() };
+  if (Number.isInteger(body.day) && body.day! >= 1 && body.day! <= 16) patch.day = body.day;
+  if (body.stage && STAGES.includes(body.stage)) patch.stage = body.stage;
+  if (Number.isInteger(body.cash) && Math.abs(body.cash!) < 1e12) patch.cash = body.cash;
+
+  const { data: row, error: uptErr } = await admin.from('students').update(patch).eq('id', u.user.id).select('id').maybeSingle();
+  if (uptErr) return json({ error: '저장하지 못했어요.' }, 500);
+  if (!row) return json({ error: '학생 계정으로 로그인해야 해요.' }, 403);
+  return json({ status: 'ok' });
+});

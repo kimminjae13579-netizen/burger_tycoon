@@ -22,6 +22,7 @@ import { Board } from './board.tsx';
 import { callManage, GUEST, loadSession, saveSession, signIn, TEACHER_EMAIL } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
+import { sendReport } from './report.ts';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
 import './style.css';
 
@@ -284,6 +285,19 @@ function App() {
     setSave(s);
     return true;
   };
+
+  // 학생 접속 표시·진행 보고: 10초마다 알리고, 날·단계·자산이 바뀌면 바로 알린다
+  const reportRef = useRef<Save | null>(save);
+  reportRef.current = save;
+  const reportTok = session && !session.guest && !session.teacher ? session.access_token : '';
+  const reportKey = save ? `${save.student.day}|${save.student.stage}|${save.student.cash}` : '';
+  useEffect(() => {
+    if (!reportTok) return;
+    const send = () => { const st = reportRef.current?.student; if (st) sendReport(reportTok, { day: st.day, stage: st.stage, cash: st.cash }); };
+    send();
+    const t = setInterval(send, 10000);
+    return () => clearInterval(t);
+  }, [reportTok, reportKey]);
 
   let body;
   if (session?.teacher) body = <Teacher session={session} onLogout={() => { saveSession(null); setSession(null); }} />;

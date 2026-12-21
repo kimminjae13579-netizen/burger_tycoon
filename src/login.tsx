@@ -7,7 +7,7 @@ import type { Session } from './server.ts';
 type Step = 'code' | 'new' | 'login' | 'reset' | 'teacher';
 
 
-export function Login({ onDone, onGuest }: { onDone: (s: Session) => void; onGuest: () => void }) {
+export function Login({ onDone }: { onDone: (s: Session) => void }) {
   const [tCode, setTCode] = useState('');
   const [step, setStep] = useState<Step>('code');
   const [joinCode, setJoinCode] = useState('');
@@ -69,7 +69,6 @@ export function Login({ onDone, onGuest }: { onDone: (s: Session) => void; onGue
         <input className="field" inputMode="numeric" placeholder="학번 (숫자)" maxLength={6}
           value={number} onChange={(e) => setNumber(e.target.value.replace(/\D/g, ''))} />
         <button className="btn" disabled={busy || !joinCode || !number} onClick={check}>다음</button>
-        <button className="btn sub" disabled={busy} onClick={onGuest}>게스트로 하기 (서버 없이 혼자 연습)</button>
       </>}
 
       {(step === 'new' || step === 'reset') && <>

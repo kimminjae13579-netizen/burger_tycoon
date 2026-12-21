@@ -152,6 +152,10 @@ alter table public.classes add constraint classes_size_check check (size between
 alter table public.students drop constraint if exists students_number_check;
 alter table public.students add constraint students_number_check check (number between 1 and 999999);
 
+-- ───────── 학급 열기/닫기 (선생님 화면의 시작·종료 버튼) ─────────
+alter table public.classes add column if not exists open boolean not null default true;
+grant update (open) on public.classes to authenticated;
+
 -- ───────── 이름(별명) 추가 (이미 만든 표에 적용하는 줄) ─────────
 alter table public.students add column if not exists nickname text check (char_length(nickname) between 1 and 12);
 grant update (need_password, name_hidden, nickname) on public.students to authenticated;

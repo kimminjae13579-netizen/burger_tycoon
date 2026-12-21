@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { callManage, rest } from './server.ts';
 import type { Session } from './server.ts';
 
-type ClassRow = { id: number; name: string; size: number; join_code: string };
+type ClassRow = { id: number; name: string; size: number; join_code: string; open: boolean };
 type StudentRow = { id: string; number: number; nickname: string | null; shop_name: string | null; name_hidden: boolean; day: number; stage: string; cash: number; live_profit: number; last_seen_at: string | null; need_password: boolean };
 
 const STAGE: Record<string, string> = { math: '수학', plan: '계획서', play: '영업', report: '보고서' };
@@ -19,7 +19,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
   const [now, setNow] = useState(Date.now());
 
   const loadClasses = async () => {
-    const rows = await rest('classes?select=id,name,size,join_code&order=id', token);
+    const rows = await rest('classes?select=id,name,size,join_code,open&order=id', token);
     setClasses(rows);
     if (cid === null && rows.length) setCid(rows[0].id);
   };
@@ -42,7 +42,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
     if (!newName.trim()) return setMsg('학급 이름을 넣어 주세요.');
     if (!Number.isInteger(size) || size < 1 || size > 90) return setMsg('인원은 1~90명이에요.');
     try {
-      const [row] = await rest('classes?select=id,name,size,join_code', token, {
+      const [row] = await rest('classes?select=id,name,size,join_code,open', token, {
         method: 'POST', body: { name: newName.trim(), size, teacher_id: session.userId }, prefer: 'return=representation',
       });
       setNewName('');
@@ -84,6 +84,18 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
 
   const cur = classes.find((c) => c.id === cid);
 
+  // 학급 열기/닫기: 닫으면 학생 화면이 10초 안에 막히고, 열면 다시 풀린다
+  const toggleOpen = async () => {
+    if (!cur) return;
+    const next = !cur.open;
+    if (!next && !confirm('학급을 닫을까요?\n학생들 화면이 10초 안에 막혀요. 하던 영업은 사라지고, 다시 열면 그 영업을 처음부터 해요.')) return;
+    try {
+      await rest(`classes?id=eq.${cur.id}`, token, { method: 'PATCH', body: { open: next } });
+      setMsg(next ? `"${cur.name}" 학급을 열었어요. 학생 화면이 10초 안에 풀려요.` : `"${cur.name}" 학급을 닫았어요. 학생 화면이 10초 안에 막혀요.`);
+      loadClasses();
+    } catch (e) { fail(e); }
+  };
+
   return (
     <div style={{ height: '100%', overflowY: 'auto', boxSizing: 'border-box', padding: '24px 24px 60px' }}>
     <div style={{ maxWidth: 1000, margin: '0 auto', fontSize: 18 }}>
@@ -111,8 +123,10 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
       {msg && <div className="feedback" style={{ margin: '12px 0' }}>{msg}</div>}
 
       {cur && <>
-        <div style={{ margin: '16px 0 8px' }}>
+        <div className="row" style={{ gap: 12, margin: '16px 0 8px', alignItems: 'center' }}>
           <b>{cur.name}</b> · 참여 코드 <b>{cur.join_code}</b> · 10초마다 갱신
+          <button className={cur.open ? 'btn sub' : 'btn'} onClick={toggleOpen}>{cur.open ? '■ 종료 (학생 게임 막기)' : '▶ 시작 (학생 게임 열기)'}</button>
+          <span style={{ color: cur.open ? '#2e9e5b' : '#c0392b' }}>{cur.open ? '● 열림' : '● 닫힘'}</span>
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff' }}>
           <thead>

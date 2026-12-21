@@ -44,8 +44,10 @@ Deno.serve(async (req) => {
   if (body.stage && STAGES.includes(body.stage)) patch.stage = body.stage;
   if (Number.isInteger(body.cash) && Math.abs(body.cash!) < 1e12) patch.cash = body.cash;
 
-  const { data: row, error: uptErr } = await admin.from('students').update(patch).eq('id', u.user.id).select('id').maybeSingle();
+  const { data: row, error: uptErr } = await admin.from('students').update(patch).eq('id', u.user.id).select('class_id').maybeSingle();
   if (uptErr) return json({ error: '저장하지 못했어요.' }, 500);
   if (!row) return json({ error: '선생님이 계정을 지웠어요.', deleted: true }, 410); // 학생 줄이 없음 = 지워진 학생
-  return json({ status: 'ok' });
+  // 학급이 닫혀 있으면 open:false를 알려 준다 (접속 표시는 그대로 갱신)
+  const { data: cls } = await admin.from('classes').select('open').eq('id', row.class_id).maybeSingle();
+  return json({ status: 'ok', open: cls?.open !== false });
 });

@@ -19,7 +19,7 @@ import { Intro } from './intro.tsx';
 import { Login } from './login.tsx';
 import { Teacher } from './teacher.tsx';
 import { Board } from './board.tsx';
-import { callManage, GUEST, loadSession, refreshSession, saveSession, signIn, TEACHER_EMAIL } from './server.ts';
+import { callManage, loadSession, refreshSession, saveSession, signIn, TEACHER_EMAIL } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
 import { sendReport } from './report.ts';
@@ -291,6 +291,7 @@ function App() {
   reportRef.current = save;
   const reportTok = session && !session.guest && !session.teacher ? session.access_token : '';
   const reportKey = save ? `${save.student.day}|${save.student.stage}|${save.student.cash}` : '';
+  const [closed, setClosed] = useState(false); // 선생님이 학급을 닫아 둔 상태 (학생 화면을 막는다)
   const sessionRef = useRef(session);
   sessionRef.current = session;
   useEffect(() => {
@@ -300,7 +301,8 @@ function App() {
       if (!st || !cur) return;
       const fresh = await refreshSession(cur);
       if (fresh && fresh !== cur) { saveSession(fresh); setSession(fresh); return; } // 새 로그인으로 다시 실행된다
-      const status = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash });
+      const { status, open } = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash });
+      if (typeof open === 'boolean') setClosed(!open); // 선생님이 학급을 닫으면 게임을 막는다
       if (status === 410) { // 선생님이 이 학생을 지웠다 → 이 컴퓨터의 기록도 지우고 로그인 화면으로
         clearSave(); forgetOwner(); saveSession(null);
         setSave(null); setSession(null);
@@ -314,7 +316,7 @@ function App() {
 
   let body;
   if (session?.teacher) body = <Teacher session={session} onLogout={() => { saveSession(null); setSession(null); }} />;
-  else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(null); saveSession(s); setSession(s); }} onGuest={() => { if (adoptSave('guest')) setSave(null); setSession(GUEST); }} />;
+  else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(null); saveSession(s); setSession(s); }} />;
   else if (!save) body = <Setup askName={!session.guest} onDone={async (name, color, nick) => {
     if (!session.guest) { // 서버에 내 이름 저장 (순위표에 보임)
       try { await callManage(session.access_token, { action: 'set_nickname', nickname: nick }); } catch (e) { alert((e as Error).message); return; }
@@ -408,6 +410,12 @@ function App() {
       </>;
     }
   }
+
+  // 선생님이 학급을 닫으면 게임 화면(영업 중 포함)을 치운다. 다시 열리면 하던 영업은 처음부터 다시 한다.
+  if (closed && session && !session.teacher) body = <div className="stage"><div className="card" style={{ padding: 40, textAlign: 'center', fontSize: 26, maxWidth: 720 }}>
+    <div className="jua big">선생님이 게임을 잠갔어요</div>
+    <p style={{ marginTop: 16 }}>선생님이 시작하면 다시 할 수 있어요. 이 화면은 자동으로 바뀌어요.</p>
+  </div></div>;
 
   return (
     <div className="stage">

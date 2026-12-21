@@ -41,6 +41,15 @@ export async function signIn(email: string, password: string, teacher = false): 
   };
 }
 
+// 로그인은 1시간이면 만료된다. 만료 1분 전부터 새 로그인으로 바꾼다 (실패하면 null)
+export async function refreshSession(s: Session): Promise<Session | null> {
+  if (!s.refresh_token || s.expires_at - 60 > Date.now() / 1000) return s;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers, body: JSON.stringify({ refresh_token: s.refresh_token }) }).catch(() => null);
+  const data = res && (await res.json().catch(() => ({})));
+  if (!res?.ok || !data?.access_token) return null;
+  return { ...s, access_token: data.access_token, refresh_token: data.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600) };
+}
+
 // 게스트: 서버 없이 이 브라우저 안에서만 연습한다 (순위·교사 현황에 나오지 않음). 저장하지 않으므로 새로고침하면 로그인 화면으로 돌아온다.
 export const GUEST: Session = { access_token: '', refresh_token: '', expires_at: 0, email: 'guest', classId: 0, number: 0, guest: true };
 

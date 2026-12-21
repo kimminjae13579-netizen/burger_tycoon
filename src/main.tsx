@@ -11,7 +11,7 @@ import { firstPlan, ICON, PlanSheet, won } from './plan.tsx';
 import type { ReactNode } from 'react';
 import type { ItemId } from './engine/config.ts';
 import { gradeAll, PastReports, Report } from './report.tsx';
-import { clearSave, lastPlan, load, newSave, pastResults, SHOP_NAME, SIGN_COLOR, store, todayRow } from './save.ts';
+import { adoptSave, clearSave, forgetOwner, lastPlan, load, newSave, pastResults, SHOP_NAME, SIGN_COLOR, store, todayRow } from './save.ts';
 import type { Ans, DayRow, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
@@ -19,7 +19,7 @@ import { Intro } from './intro.tsx';
 import { Login } from './login.tsx';
 import { Teacher } from './teacher.tsx';
 import { Board } from './board.tsx';
-import { callManage, GUEST, loadSession, saveSession, signIn, TEACHER_EMAIL } from './server.ts';
+import { callManage, GUEST, loadSession, refreshSession, saveSession, signIn, TEACHER_EMAIL } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
 import { sendReport } from './report.ts';
@@ -291,9 +291,22 @@ function App() {
   reportRef.current = save;
   const reportTok = session && !session.guest && !session.teacher ? session.access_token : '';
   const reportKey = save ? `${save.student.day}|${save.student.stage}|${save.student.cash}` : '';
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   useEffect(() => {
     if (!reportTok) return;
-    const send = () => { const st = reportRef.current?.student; if (st) sendReport(reportTok, { day: st.day, stage: st.stage, cash: st.cash }); };
+    const send = async () => {
+      const st = reportRef.current?.student, cur = sessionRef.current;
+      if (!st || !cur) return;
+      const fresh = await refreshSession(cur);
+      if (fresh && fresh !== cur) { saveSession(fresh); setSession(fresh); return; } // 새 로그인으로 다시 실행된다
+      const status = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash });
+      if (status === 410) { // 선생님이 이 학생을 지웠다 → 이 컴퓨터의 기록도 지우고 로그인 화면으로
+        clearSave(); forgetOwner(); saveSession(null);
+        setSave(null); setSession(null);
+        alert('선생님이 계정을 지웠어요. 기록을 지우고 처음 화면으로 돌아가요.');
+      }
+    };
     send();
     const t = setInterval(send, 10000);
     return () => clearInterval(t);
@@ -301,7 +314,7 @@ function App() {
 
   let body;
   if (session?.teacher) body = <Teacher session={session} onLogout={() => { saveSession(null); setSession(null); }} />;
-  else if (!session) body = <Login onDone={(s) => { saveSession(s); setSession(s); }} onGuest={() => setSession(GUEST)} />;
+  else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(null); saveSession(s); setSession(s); }} onGuest={() => { if (adoptSave('guest')) setSave(null); setSession(GUEST); }} />;
   else if (!save) body = <Setup askName={!session.guest} onDone={async (name, color, nick) => {
     if (!session.guest) { // 서버에 내 이름 저장 (순위표에 보임)
       try { await callManage(session.access_token, { action: 'set_nickname', nickname: nick }); } catch (e) { alert((e as Error).message); return; }

@@ -28,7 +28,16 @@ Deno.serve(async (req) => {
   });
 
   const { data: u, error: uErr } = await admin.auth.getUser(token);
-  if (uErr || !u.user) return json({ error: '로그인이 만료됐어요. 다시 로그인하세요.' }, 401);
+  if (uErr || !u.user) {
+    // 선생님이 계정을 지웠는지, 로그인이 만료됐을 뿐인지 구분한다 (지웠으면 410 → 학생 기기가 기록을 지운다)
+    let sub = '';
+    try { sub = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub ?? ''; } catch { /* 잘못된 토큰 */ }
+    if (/^[0-9a-f-]{36}$/i.test(sub)) {
+      const { data: byId, error: idErr } = await admin.auth.admin.getUserById(sub);
+      if (!byId?.user && (idErr?.status === 404 || /not.?found/i.test(idErr?.message ?? ''))) return json({ error: '선생님이 계정을 지웠어요.', deleted: true }, 410);
+    }
+    return json({ error: '로그인이 만료됐어요. 다시 로그인하세요.' }, 401);
+  }
 
   const patch: Record<string, unknown> = { last_seen_at: new Date().toISOString() };
   if (Number.isInteger(body.day) && body.day! >= 1 && body.day! <= 16) patch.day = body.day;
@@ -37,6 +46,6 @@ Deno.serve(async (req) => {
 
   const { data: row, error: uptErr } = await admin.from('students').update(patch).eq('id', u.user.id).select('id').maybeSingle();
   if (uptErr) return json({ error: '저장하지 못했어요.' }, 500);
-  if (!row) return json({ error: '학생 계정으로 로그인해야 해요.' }, 403);
+  if (!row) return json({ error: '선생님이 계정을 지웠어요.', deleted: true }, 410); // 학생 줄이 없음 = 지워진 학생
   return json({ status: 'ok' });
 });

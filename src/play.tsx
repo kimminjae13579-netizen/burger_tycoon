@@ -19,6 +19,7 @@ type Props = {
   name?: string;
   color?: string;
   onFinish: (r: DayResult, log: Action[]) => void;
+  onRetry?: () => void; // 영업이 끝난 화면의 [다시하기] (오늘 영업 계획서부터)
 };
 type Panel = 'guide' | 'pause' | 'stock' | null;
 
@@ -27,7 +28,7 @@ export function Play(props: Props) {
   return <Day key={run} {...props} tutorial={props.tutorial && !run} restart={() => setRun((n) => n + 1)} />;
 }
 
-function Day({ state, plan, tutorial, name, color, restart, onFinish }: Props & { restart: () => void }) {
+function Day({ state, plan, tutorial, name, color, restart, onFinish, onRetry }: Props & { restart: () => void }) {
   const [g] = useState(() => new ShiftGame(state, plan));
   const [audio] = useState(() => new ShopSound());
   const [panel, setPanel] = useState<Panel>(tutorial ? 'guide' : null);
@@ -80,12 +81,6 @@ function Day({ state, plan, tutorial, name, color, restart, onFinish }: Props & 
       audio.close();
     };
   }, [g, audio]);
-
-  useEffect(() => {
-    if (!done) return;
-    const id = window.setTimeout(() => onFinish(g.result!, g.log), 1350);
-    return () => clearTimeout(id);
-  }, [done, g, onFinish]);
 
   // 셀프 체크와 같은 600번의 tick. 대화상자에서는 카운트다운과 이동 모두 정지한다.
   useEffect(() => {
@@ -235,6 +230,10 @@ function Day({ state, plan, tutorial, name, color, restart, onFinish }: Props & 
       {done && (
         <div className="modal">
           <div className="endText">오늘 영업 끝!</div>
+          <div className="bottom" style={{ position: 'absolute', left: 0, right: 0, bottom: 24, justifyContent: 'center' }}>
+            {onRetry && <button className="btn sub" onClick={() => { if (window.confirm('오늘 결과를 지우고 영업 계획서부터 다시 해요.')) onRetry(); }}>↺ 다시하기</button>}
+            <button className="btn teal" onClick={() => onFinish(g.result!, g.log)}>보고서 보기 →</button>
+          </div>
         </div>
       )}
     </div>

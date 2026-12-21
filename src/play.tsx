@@ -70,11 +70,6 @@ function Day({ state, plan, tutorial, name, color, restart, onFinish }: Props & 
     g.close();
     finish();
   };
-  const skip = () => {
-    if (done || !window.confirm('남은 영업을 건너뛰고 결과를 볼까요?\n남은 시간은 사장님 없이 직원들끼리 장사해요.')) return;
-    g.skip();
-    finish();
-  };
 
   useEffect(() => {
     g.sound = audio.play;
@@ -217,9 +212,6 @@ function Day({ state, plan, tutorial, name, color, restart, onFinish }: Props & 
                 strokeLinecap="round"
               />
             </svg>
-          </button>
-          <button className="svcSkip" onClick={skip} title="남은 영업 건너뛰기">
-            ⏭ 건너뛰기
           </button>
           <button onClick={() => open('pause')} aria-label="일시정지" title="일시정지 Esc">
             Ⅱ

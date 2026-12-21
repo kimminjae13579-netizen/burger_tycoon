@@ -363,7 +363,7 @@ function App() {
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
     else if (screen === 'math') body = <MathSheet key={`${st.day}-${st.retries}`} calc={st.day === 15} qs={qs} carry={carryOf()} onSubmit={submitMath} tips={THINK_MATH[st.day]} top={(earned) => <TopBar save={save} title="영업 계획서" cash={st.cash + earned} />} />;
     else if (screen === 'plan') body = <><TopBar save={save} title="영업 준비" cash={st.cash + bonusOf(row, st.day, true)} /><PlanSheet cash={st.cash + bonusOf(row, st.day, true)} prev={before(st.day)?.result} key={`${st.day}-${st.retries}`} day={st.day} owned={st.owned} tables={st.tables ?? TABLES.start} initial={row?.plan ?? initial} locked={row?.math_answers ? applyMath(qs, row.math_answers, row.plan).locked : []} onSubmit={submitPlan} coach={[...(THINK_PLAN[st.day] ?? []), ...(tried ? [] : COACH[st.day] ?? [])]} /></>;
-    else if (screen === 'play') body = <Play key={st.day} name={st.shop_name} color={st.sign_color} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} onRetry={() => retryFrom(st.day, 'math')} />;
+    else if (screen === 'play') body = <Play key={st.day} name={st.shop_name} color={st.sign_color} state={{ day: st.day, cash: st.cash, owned: st.owned, tables: st.tables ?? TABLES.start }} plan={row!.plan} tutorial={st.day === 1 && st.retries === 0} onFinish={finishPlay} onRetry={() => retryFrom(st.day)} />;
     else if (screen === 'report') body = <>
       <TopBar save={save} title="매니저의 보고서" cash={row!.cash_after} />
       <Report row={row!} qs={qs} cashBefore={st.cash} mathBonus={bonusOf(row, st.day)} />

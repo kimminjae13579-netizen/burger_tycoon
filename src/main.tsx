@@ -254,7 +254,12 @@ function App() {
   const [screen, setScreen] = useState<Screen>(introNow ? 'intro' : 'main');
   const [introSeen, setIntroSeen] = useState(false); // 같은 접속에서는 한 번만
   const [askRetry, setAskRetry] = useState(false);
-  const [session, setSession] = useState<Session | null>(loadSession); // 학생 로그인 (서버 계정)
+  // 선생님 주소(?teacher)에서는 이 컴퓨터에 남은 학생 로그인을 지운다 (학생 잠김 화면이 선생님을 막지 않게)
+  const [session, setSession] = useState<Session | null>(() => {
+    const s = loadSession();
+    if (/[?&]teacher(&|=|$)/.test(location.search) && s && !s.teacher) { saveSession(null); return null; }
+    return s;
+  }); // 학생 로그인 (서버 계정)
   const scale = useScale();
   const update = (s: Save) => {
     try { store(s); } catch { alert('저장하지 못했어요. 다시 시도해 주세요.'); return false; }
@@ -388,7 +393,7 @@ function App() {
   }
 
   // 선생님이 학급을 닫으면 게임 화면(영업 중 포함)을 치운다. 다시 열리면 하던 영업은 처음부터 다시 한다.
-  if (closed && session && !session.teacher) body = <div className="stage"><div className="card" style={{ padding: 40, textAlign: 'center', fontSize: 26, maxWidth: 720 }}>
+  if (closed && session && !session.teacher && !session.guest) body = <div className="stage"><div className="card" style={{ padding: 40, textAlign: 'center', fontSize: 26, maxWidth: 720 }}>
     <div className="jua big">선생님이 게임을 잠갔어요</div>
     <p style={{ marginTop: 16 }}>선생님이 시작하면 다시 할 수 있어요. 이 화면은 자동으로 바뀌어요.</p>
   </div></div>;

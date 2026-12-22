@@ -10,7 +10,7 @@ type Step = 'code' | 'new' | 'login' | 'reset' | 'teacher';
 // 선생님용 주소: 주소 끝에 ?teacher 를 붙이면 선생님 코드 입력 화면만 열린다 (학생 화면에는 선생님 입구가 없다)
 const TEACHER_URL = /[?&]teacher(&|=|$)/.test(location.search);
 
-export function Login({ onDone }: { onDone: (s: Session) => void }) {
+export function Login({ onDone, onGuest }: { onDone: (s: Session) => void; onGuest: () => void }) {
   const [tCode, setTCode] = useState('');
   const [step, setStep] = useState<Step>(TEACHER_URL ? 'teacher' : 'code');
   const [joinCode, setJoinCode] = useState('');
@@ -72,6 +72,7 @@ export function Login({ onDone }: { onDone: (s: Session) => void }) {
         <input className="field" inputMode="numeric" placeholder="학번 (숫자)" maxLength={6}
           value={number} onChange={(e) => setNumber(e.target.value.replace(/\D/g, ''))} />
         <button className="btn" disabled={busy || !joinCode || !number} onClick={check}>다음</button>
+        <button className="btn sub" disabled={busy} onClick={onGuest}>게스트로 하기 (서버 없이 혼자 연습)</button>
       </>}
 
       {(step === 'new' || step === 'reset') && <>

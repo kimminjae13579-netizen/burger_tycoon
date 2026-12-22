@@ -19,7 +19,7 @@ import { Intro } from './intro.tsx';
 import { Login } from './login.tsx';
 import { Teacher } from './teacher.tsx';
 import { Board } from './board.tsx';
-import { callManage, loadSession, refreshSession, saveSession } from './server.ts';
+import { callManage, GUEST, loadSession, refreshSession, saveSession } from './server.ts';
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
 import { sendReport } from './report.ts';
@@ -297,7 +297,7 @@ function App() {
 
   let body;
   if (session?.teacher) body = <Teacher session={session} onLogout={() => { saveSession(null); setSession(null); }} />;
-  else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(null); saveSession(s); setSession(s); }} />;
+  else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(null); saveSession(s); setSession(s); }} onGuest={() => { if (adoptSave('guest')) setSave(null); setSession(GUEST); }} />;
   else if (!save) body = <Setup askName={!session.guest} onDone={async (name, color, nick) => {
     if (!session.guest) { // 서버에 내 이름 저장 (순위표에 보임)
       try { await callManage(session.access_token, { action: 'set_nickname', nickname: nick }); } catch (e) { alert((e as Error).message); return; }

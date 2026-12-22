@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) return json({ error: '로그인이 필요해요.' }, 401);
 
-  let body: { day?: number; stage?: string; cash?: number };
+  let body: { day?: number; stage?: string; cash?: number; round?: number };
   try { body = await req.json(); } catch { return json({ error: '잘못된 요청이에요.' }, 400); }
 
   const secretKey = Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -43,6 +43,15 @@ Deno.serve(async (req) => {
   if (Number.isInteger(body.day) && body.day! >= 1 && body.day! <= 16) patch.day = body.day;
   if (body.stage && STAGES.includes(body.stage)) patch.stage = body.stage;
   if (Number.isInteger(body.cash) && Math.abs(body.cash!) < 1e12) patch.cash = body.cash;
+
+  // 회차: 15일을 마친(16일) 학생이 다시 앞 날짜를 보내면 다음 회차. 학생 기기가 보낸 회차가 더 크면 그 값을 쓴다.
+  // (round 칸이 아직 없는 데이터베이스면 조회가 실패하고, 회차만 건너뛴다)
+  const { data: old } = await admin.from('students').select('day, round').eq('id', u.user.id).maybeSingle();
+  if (old) {
+    const next = old.day === 16 && typeof patch.day === 'number' && patch.day < 16 ? old.round + 1 : old.round;
+    const sent = Number.isInteger(body.round) && body.round! >= 1 && body.round! <= 999 ? body.round! : 1;
+    patch.round = Math.max(next, sent);
+  }
 
   const { data: row, error: uptErr } = await admin.from('students').update(patch).eq('id', u.user.id).select('class_id').maybeSingle();
   if (uptErr) return json({ error: '저장하지 못했어요.' }, 500);

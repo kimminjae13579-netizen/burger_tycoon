@@ -196,3 +196,6 @@ $$
 $$;
 revoke all on function public.daily_leaderboard(int, bigint) from public, anon;
 grant execute on function public.daily_leaderboard(int, bigint) to authenticated;
+
+-- ───────── 회차 (15일을 마치고 다시 시작하면 2, 3, …). 교사 화면에 보인다 ─────────
+alter table public.students add column if not exists round int not null default 1;

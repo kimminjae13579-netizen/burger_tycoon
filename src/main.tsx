@@ -292,7 +292,7 @@ function App() {
       if (!st || !cur) return;
       const fresh = await refreshSession(cur);
       if (fresh && fresh !== cur) { saveSession(fresh); setSession(fresh); return; } // 새 로그인으로 다시 실행된다
-      const { status, open } = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash });
+      const { status, open } = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash, round: (reportRef.current!.history?.length ?? 0) + 1 });
       if (typeof open === 'boolean') setClosed(!open); // 선생님이 학급을 닫으면 게임을 막는다
       if (status === 410) { // 선생님이 이 학생을 지웠다 → 이 컴퓨터의 기록도 지우고 로그인 화면으로
         clearSave(); forgetOwner(); saveSession(null);

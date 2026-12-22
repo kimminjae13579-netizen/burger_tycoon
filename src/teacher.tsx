@@ -4,7 +4,7 @@ import { callManage, rest } from './server.ts';
 import type { Session } from './server.ts';
 
 type ClassRow = { id: number; name: string; size: number; join_code: string; open: boolean };
-type StudentRow = { id: string; number: number; nickname: string | null; shop_name: string | null; name_hidden: boolean; day: number; stage: string; cash: number; live_profit: number; last_seen_at: string | null; need_password: boolean };
+type StudentRow = { id: string; number: number; nickname: string | null; shop_name: string | null; name_hidden: boolean; day: number; round?: number; stage: string; cash: number; live_profit: number; last_seen_at: string | null; need_password: boolean };
 
 const STAGE: Record<string, string> = { math: '수학', plan: '계획서', play: '영업', report: '보고서' };
 
@@ -25,7 +25,9 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
   };
   const loadStudents = async () => {
     if (cid === null) return setStudents([]);
-    setStudents(await rest(`students?select=id,number,nickname,shop_name,name_hidden,day,stage,cash,live_profit,last_seen_at,need_password&class_id=eq.${cid}&order=number`, token));
+    const list = (extra: string) => rest(`students?select=id,number,nickname,shop_name,name_hidden,day,stage,cash,live_profit,last_seen_at,need_password${extra}&class_id=eq.${cid}&order=number`, token);
+    // round 칸이 아직 없는 데이터베이스(schema.sql 미적용)에서도 현황표는 보이게 한다
+    setStudents(await list(',round').catch(() => list('')));
   };
 
   const fail = (e: unknown) => setMsg((e as Error).message);
@@ -131,7 +133,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
         <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff' }}>
           <thead>
             <tr style={{ background: '#f4efe6' }}>
-              {['학번', '이름', '날', '단계', '자산(추정 포함)', '접속', ''].map((h) => <th key={h} style={{ padding: 8, textAlign: 'left' }}>{h}</th>)}
+              {['학번', '이름', '회차', '날', '단계', '자산(추정 포함)', '접속', ''].map((h) => <th key={h} style={{ padding: 8, textAlign: 'left' }}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -141,6 +143,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
                 <tr key={s.id} style={{ borderTop: '1px solid #e5dccd' }}>
                   <td style={{ padding: 8 }}>{s.number}</td>
                   <td style={{ padding: 8 }}>{s.nickname ?? '-'}{s.name_hidden ? ' (가림)' : ''}</td>
+                  <td style={{ padding: 8, fontWeight: (s.round ?? 1) > 1 ? 700 : 400 }}>{s.round ?? '-'}</td>
                   <td style={{ padding: 8 }}>{s.day > 15 ? '끝' : `${s.day}일`}</td>
                   <td style={{ padding: 8 }}>{STAGE[s.stage] ?? s.stage}</td>
                   <td style={{ padding: 8 }}>{(s.cash + s.live_profit).toLocaleString('ko-KR')}원</td>
@@ -152,7 +155,7 @@ export function Teacher({ session, onLogout }: { session: Session; onLogout: () 
                 </tr>
               );
             })}
-            {!students.length && <tr><td colSpan={7} style={{ padding: 16 }}>아직 로그인한 학생이 없어요.</td></tr>}
+            {!students.length && <tr><td colSpan={8} style={{ padding: 16 }}>아직 로그인한 학생이 없어요.</td></tr>}
           </tbody>
         </table>
       </>}

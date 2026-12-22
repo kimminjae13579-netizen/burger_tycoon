@@ -11,8 +11,8 @@ import { firstPlan, ICON, PlanSheet, won } from './plan.tsx';
 import type { ReactNode } from 'react';
 import type { ItemId } from './engine/config.ts';
 import { gradeAll, PastReports, Report } from './report.tsx';
-import { adoptSave, clearSave, forgetOwner, lastPlan, load, newSave, pastResults, SHOP_NAME, SIGN_COLOR, store, todayRow } from './save.ts';
-import type { Ans, DayRow, Save } from './save.ts';
+import { adoptSave, clearSave, forgetOwner, lastPlan, load, newSave, pastResults, restart, SHOP_NAME, SIGN_COLOR, store, todayRow } from './save.ts';
+import type { Ans, DayRow, Run, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
 import { Intro } from './intro.tsx';
@@ -131,12 +131,23 @@ function DayPick({ save, onToday, onClose }: { save: Save; onToday: () => void; 
   );
 }
 
-function Main({ save, onStart, onPast, onRestart }: { save: Save; onStart: () => void; onPast: () => void; onRestart: () => void }) {
-  const st = save.student;
-  const done = st.day > DAYS;
-  const rows = save.days.filter((d) => d.active && d.result);
+// 15일 끝 화면과 지난 회차 목록에 쓰는 요약
+function RunSummary({ cash, days }: Run) {
+  const rows = days.filter((d) => d.active && d.result);
   const best = rows.reduce<DayRow | undefined>((b, d) => (!b || d.result!.profit > b.result!.profit ? d : b), undefined);
   const marks = rows.flatMap((d) => (d.math_result ?? []).flatMap((ok, i) => (ok === null ? [] : [ok && !d.math_tries?.[i]]))); // 처음에 맞힌 문항 (채점 안 하는 문항 빼고)
+  return (
+    <>
+      <div className="rrow total"><span>최종 자산</span><span>{won(cash)}</span></div>
+      {best && <div className="rrow"><span>가장 많이 번 날</span><span>{best.day}일차 {won(best.result!.profit)}</span></div>}
+      <div className="rrow"><span>영업 계획서</span><span>{marks.length}문제 중 {marks.filter(Boolean).length}문제 맞힘</span></div>
+    </>
+  );
+}
+
+function Main({ save, onStart, onPast, onRuns, onRestart }: { save: Save; onStart: () => void; onPast: () => void; onRuns: () => void; onRestart: () => void }) {
+  const st = save.student;
+  const done = st.day > DAYS;
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(false);
   const [askRestart, setAskRestart] = useState(false);
@@ -153,16 +164,15 @@ function Main({ save, onStart, onPast, onRestart }: { save: Save; onStart: () =>
         <div className="mainSide">
           {done && <div className="card final">
             <div className="jua big">🎉 15일 영업 끝!</div>
-            <div className="rrow total"><span>최종 자산</span><span>{won(st.cash)}</span></div>
-            {best && <div className="rrow"><span>가장 많이 번 날</span><span>{best.day}일차 {won(best.result!.profit)}</span></div>}
-            <div className="rrow"><span>영업 계획서</span><span>{marks.length}문제 중 {marks.filter(Boolean).length}문제 맞힘</span></div>
+            <RunSummary cash={st.cash} days={save.days} />
             <button className="btn sub" onClick={() => setAskRestart(true)}>처음부터 다시하기</button>
           </div>}
+          {!!save.history?.length && <button className="btn sub" onClick={onRuns}>📒 지난 회차 기록 ({save.history.length})</button>}
         </div>
       </div>
       <TopBar save={save} onPast={save.days.some((d) => d.active && d.result) ? onPast : undefined} />
       {pick && <DayPick save={save} onToday={onStart} onClose={() => { setPick(false); setOpen(false); }} />}
-      {askRestart && <Confirm text="15일치 기록을 모두 지우고 1일차부터 새로 시작해요. 되돌릴 수 없어요." ok="처음부터 시작" onCancel={() => setAskRestart(false)} onOk={() => { setAskRestart(false); onRestart(); }} />}
+      {askRestart && <Confirm text="1일차부터 새로 시작해요. 지금까지의 15일 기록은 [지난 회차 기록]에서 볼 수 있어요." ok="처음부터 시작" onCancel={() => setAskRestart(false)} onOk={() => { setAskRestart(false); onRestart(); }} />}
     </>
   );
 }
@@ -228,7 +238,7 @@ const Confirm = ({ text, ok, onOk, onCancel }: { text: string; ok: string; onOk:
     <div className="row end"><button className="btn sub" onClick={onCancel}>취소</button><button className="btn" onClick={onOk}>{ok}</button></div></div></div>
 );
 
-type Screen = 'main' | 'intro' | 'morning' | 'math' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number };
+type Screen = 'main' | 'intro' | 'morning' | 'math' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number } | 'runs' | { run: number; day?: number };
 
 // 개발용 ?day=N (1~16, 16 = 15일을 마친 끝 화면): 그 날 아침으로 바로 가기. 한 번 적용하고 주소에서 지워 새로고침해도 다시 덮지 않는다
 // 시험용 ?test: 배포 사이트에서도 날짜 고르기 전체 열기 (나중에 지울 것)
@@ -310,12 +320,12 @@ function App() {
     const setRow = (f: (r: DayRow) => DayRow, stage = st.stage) =>
       update({ student: { ...st, stage }, days: save.days.map((d) => (d === row ? f(d) : d)) });
     // 이 날의 시작 자산·개선 = 전날이 끝난 상태
-    const before = (day: number) => save.days.find((d) => d.active && d.day === day - 1);
+    const before = (day: number, days = save.days) => days.find((d) => d.active && d.day === day - 1);
     const go = (s: Screen) => setScreen(s);
 
     // 영업 계획서 숫자: 어제 낸 영업 계획 (1일은 본점 기본 계획). 오늘 계획보다 먼저 푼다.
-    const mathPlan = (day: number) => save.days.find((d) => d.active && d.day === day - 1 && d.planned)?.plan ?? firstPlan();
-    const questions = (day: number) => makeQuestions(day, mathPlan(day), pastResults(save, day), before(day)?.cash_after ?? START_CASH);
+    const mathPlan = (day: number, days = save.days) => days.find((d) => d.active && d.day === day - 1 && d.planned)?.plan ?? firstPlan();
+    const questions = (day: number, days = save.days) => makeQuestions(day, mathPlan(day, days), pastResults({ ...save, days }, day), before(day, days)?.cash_after ?? START_CASH);
     const qs = questions(st.day);
     // 계획서 처음 값: 오늘 해 본 계획(다시하기) → 전날 계획 → 1일 기본
     const tried = save.days.filter((d) => d.day === st.day && d.planned).at(-1)?.plan;
@@ -323,7 +333,7 @@ function App() {
     const initial = tried ?? (prevPlan ? { ...structuredClone(prevPlan), buy: [] } : firstPlan());
     const toPlan = () => go('plan');
     // 영업 계획서 지원금: 계획서에서 바로 받은 몫은 오늘 돈에 보이고, 결정 문항 몫까지 모두 보고서에서 자산에 더한다
-    const bonusOf = (d: DayRow | undefined, day: number, now = false) => (d?.math_tries && d.math_answers ? mathBonus(questions(day), d.math_answers, d.math_tries, now) : 0);
+    const bonusOf = (d: DayRow | undefined, day: number, now = false, days = save.days) => (d?.math_tries && d.math_answers ? mathBonus(questions(day, days), d.math_answers, d.math_tries, now) : 0);
 
     // 오늘 다시하기 전 마지막으로 낸 영업 계획서 (맞힌 정답 문항은 다시 풀지 않는다)
     const carryOf = () => {
@@ -357,7 +367,7 @@ function App() {
 
     const firstDay = st.day === 1 && st.stage === 'math' && st.retries === 0 && !introSeen; // 1일차를 처음 시작할 때만 영상
     const start = () => go(firstDay ? 'intro' : st.stage === 'math' ? 'morning' : st.stage === 'plan' ? 'plan' : st.stage);
-    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRestart={() => { if (update(newSave())) setIntroSeen(false); }} />;
+    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRuns={() => go('runs')} onRestart={() => { if (update(restart(save))) setIntroSeen(false); }} />;
     else if (screen === 'intro') body = <Intro name={st.shop_name} color={st.sign_color} onDone={() => { setIntroSeen(true); go('morning'); }} />;
     else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day)} opened={unlocksOn(st.day)}
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
@@ -378,6 +388,27 @@ function App() {
       <PastReports rows={save.days} onOpen={(d) => go({ pastDay: d })} />
       <div className="bottom"><button className="btn sub" onClick={() => go('main')}>← 가게로</button></div>
     </>;
+    else if (screen === 'runs') body = <>
+      <TopBar save={save} title="지난 회차 기록" />
+      <div className="past"><div className="dayCards">{(save.history ?? []).map((run, i) => (
+        <div key={i} className="card final">
+          <div className="jua big">{i + 1}회차</div>
+          <RunSummary {...run} />
+          <button className="btn sub small" onClick={() => go({ run: i })}>보기</button>
+        </div>
+      ))}</div></div>
+      <div className="bottom"><button className="btn sub" onClick={() => go('main')}>← 가게로</button></div>
+    </>;
+    else if ('run' in screen) {
+      const { run, day } = screen, days = save.history![run].days;
+      const d = days.find((x) => x.day === day && x.result);
+      body = <>
+        <TopBar save={save} title={`${run + 1}회차${d ? ` ${d.day}일차` : ''} 보고서`} />
+        {d ? <Report row={d} qs={questions(d.day, days)} cashBefore={before(d.day, days)?.cash_after ?? START_CASH} mathBonus={bonusOf(d, d.day, false, days)} />
+          : <PastReports rows={days} onOpen={(n) => go({ run, day: n })} />}
+        <div className="bottom"><button className="btn sub" onClick={() => go(d ? { run } : 'runs')}>← 목록</button></div>
+      </>;
+    }
     else {
       const d = save.days.find((x) => x.active && x.day === screen.pastDay)!;
       body = <>

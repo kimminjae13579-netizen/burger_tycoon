@@ -18,7 +18,8 @@ export type DayRow = {
   actions?: Action[];
   result?: DayResult; profit?: number; cash_after?: number;
 };
-export type Save = { student: Student; days: DayRow[] };
+export type Run = { cash: number; days: DayRow[] }; // 15일을 마친 지난 회차 (보기만 한다)
+export type Save = { student: Student; days: DayRow[]; history?: Run[] };
 
 // 키 이름을 바꾸면 저장된 기록을 못 읽는다.
 const KEY = 'burger_tycoon_save_v1';
@@ -52,6 +53,11 @@ export function store(s: Save) {
 }
 export function newSave(_shop_name?: string, _sign_color?: string): Save {
   return { student: { shop_name: SHOP_NAME, sign_color: SIGN_COLOR, day: 1, stage: 'math', cash: START_CASH, owned: [], retries: 0, tables: TABLES.start }, days: [] };
+}
+// 15일을 마치고 처음부터: 끝난 회차를 보관하고 새 기록을 만든다. 행동 기록은 화면에 안 쓰여 빼고 저장한다 (저장 공간).
+export function restart(s: Save): Save {
+  const days = s.days.filter((d) => d.active).map(({ actions: _, ...d }) => d);
+  return { ...newSave(), history: [...(s.history ?? []), { cash: s.student.cash, days }] };
 }
 export const todayRow = (s: Save) => s.days.find((d) => d.active && d.day === s.student.day);
 export const lastPlan = (s: Save) => s.days.filter((d) => d.active && d.day < s.student.day).at(-1)?.plan;

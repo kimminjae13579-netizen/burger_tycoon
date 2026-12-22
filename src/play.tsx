@@ -234,7 +234,7 @@ function Day({ state, plan, tutorial, name, color, restart, onFinish, onRetry }:
       {done && (
         <div className="modal">
           <div className="endText">오늘 영업 끝!</div>
-          <div className="bottom" style={{ position: 'absolute', left: 0, right: 0, bottom: 24, justifyContent: 'center' }}>
+          <div className="endButtons">
             {onRetry && <button className="btn sub" onClick={() => { if (window.confirm('오늘 결과를 지우고 영업 계획서부터 다시 해요.')) onRetry(); }}>↺ 다시하기</button>}
             <button className="btn teal" onClick={() => onFinish(g.result!, g.log)}>보고서 보기 →</button>
           </div>

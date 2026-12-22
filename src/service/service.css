@@ -165,3 +165,7 @@
 .svcRoles { gap: 2px; font-size: 15px; }
 .svcRoles button { min-width: 58px; padding: 3px 8px; }
 .monitorQ { position:absolute; z-index:4; left:34px; top:194px; width:92px; height:54px; display:grid; place-items:center; text-align:center; font-size:19px; font-weight:700; color:#cef4d6; pointer-events:none; }
+/* 영업 끝 화면의 버튼: .service button 초기화를 되돌린다 */
+.service .endButtons { position:absolute; left:0; right:0; bottom:110px; display:flex; justify-content:center; gap:18px; }
+.service .endButtons .btn { padding:15px 28px; font-size:22px; color:#fff; }
+.service .endButtons .btn.sub { color:var(--brown); }

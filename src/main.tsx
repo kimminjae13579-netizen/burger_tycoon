@@ -97,7 +97,7 @@ function Setup({ onDone, askName }: { onDone: (name: string, color: string, nick
 const START_LABEL = { math: '오늘 영업 시작', plan: '이어서: 영업 준비', play: '이어서: 영업', report: '보고서 보기' };
 
 // 날짜 고르기 (영업 일지 영수증): 오늘은 이어서, 끝낸 날은 확인 뒤 그날부터 다시, 아직 안 연 날은 잠김. 위아래로 밀어 고른다
-function DayPick({ save, onToday, onClose }: { save: Save; onToday: () => void; onClose: () => void }) {
+function DayPick({ save, onToday, onPick, onClose }: { save: Save; onToday: () => void; onPick: (day: number) => void; onClose: () => void }) {
   const st = save.student;
   const profit = new Map(save.days.filter((d) => d.active && d.result).map((d) => [d.day, d.result!.profit]));
   const [shake, setShake] = useState<number | null>(null);
@@ -119,7 +119,7 @@ function DayPick({ save, onToday, onClose }: { save: Save; onToday: () => void; 
             return (<div key={day}>
               {i % 3 === 0 && <div className="diaryCh">{i / 3 + 1}차시</div>}
               <button ref={now ? today : undefined} className={'diaryRow' + (now ? ' today' : '') + (locked ? ' locked' : '') + (shake === day ? ' shake' : '')}
-                aria-disabled={!now} onClick={() => (now ? onToday() : testMode ? (location.href = location.pathname + '?test&day=' + day) : (setShake(day), setTimeout(() => setShake(null), 400)))}> {/* 지난 날로는 돌아갈 수 없다 (선생님 결정) */}
+                aria-disabled={!now && p == null} onClick={() => (now ? onToday() : day < st.day && p != null ? onPick(day) : testMode ? (location.href = location.pathname + '?test&day=' + day) : (setShake(day), setTimeout(() => setShake(null), 400)))}> {/* 지난 날을 누르면 확인 뒤 그날부터 다시 한다 (선생님 결정, 2026-12-23) */}
                 <b>DAY {day}</b><span className="dots" />
                 {locked ? <span className="lock" aria-label="잠김" /> : now ? <span>{START_LABEL[st.stage]} ▶</span> : <span className="won">{p != null && (p >= 0 ? '+' : '') + won(p)} ✔</span>}
               </button>
@@ -145,12 +145,13 @@ function RunSummary({ cash, days }: Run) {
   );
 }
 
-function Main({ save, onStart, onPast, onRuns, onRestart }: { save: Save; onStart: () => void; onPast: () => void; onRuns: () => void; onRestart: () => void }) {
+function Main({ save, onStart, onPast, onRuns, onRedo, onRestart }: { save: Save; onStart: () => void; onPast: () => void; onRuns: () => void; onRedo: (day: number) => void; onRestart: () => void }) {
   const st = save.student;
   const done = st.day > DAYS;
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(false);
   const [askRestart, setAskRestart] = useState(false);
+  const [askDay, setAskDay] = useState<number | null>(null);
   const enter = () => { if (open) return; setOpen(true); setTimeout(() => setPick(true), 350); }; // 문이 열리는 동안 일지가 문에서 날아 나온다
   return (
     <>
@@ -171,7 +172,8 @@ function Main({ save, onStart, onPast, onRuns, onRestart }: { save: Save; onStar
         </div>
       </div>
       <TopBar save={save} onPast={save.days.some((d) => d.active && d.result) ? onPast : undefined} />
-      {pick && <DayPick save={save} onToday={onStart} onClose={() => { setPick(false); setOpen(false); }} />}
+      {pick && <DayPick save={save} onToday={onStart} onPick={setAskDay} onClose={() => { setPick(false); setOpen(false); }} />}
+      {askDay != null && <Confirm text={`${askDay}일차부터 다시 할까요? ${askDay}일차와 그 뒤의 기록은 지워지고, ${askDay}일차부터 차례로 다시 해요.`} ok="다시하기" onCancel={() => setAskDay(null)} onOk={() => { setAskDay(null); onRedo(askDay); }} />}
       {askRestart && <Confirm text="1일차부터 새로 시작해요. 지금까지의 15일 기록은 [지난 회차 기록]에서 볼 수 있어요." ok="처음부터 시작" onCancel={() => setAskRestart(false)} onOk={() => { setAskRestart(false); onRestart(); }} />}
     </>
   );
@@ -356,7 +358,7 @@ function App() {
     const nextDay = () => {
       if (update({ ...save, student: { ...st, day: st.day + 1, stage: 'math', cash: row!.cash_after!, owned: row!.result!.owned, tables: row!.result!.tables } })) go('main');
     };
-    // 오늘만 다시 할 수 있다. 지난 날로는 돌아가지 않는다 (선생님 결정, 2026-12-17)
+    // 고른 날부터 다시 한다. 그날과 뒤의 기록은 지난 시도로 남긴다 (선생님 결정, 2026-12-21)
     const retryFrom = (day: number, to: Screen = 'morning') => {
       if (day > st.day) return;
       const b = before(day);
@@ -367,7 +369,7 @@ function App() {
 
     const firstDay = st.day === 1 && st.stage === 'math' && st.retries === 0 && !introSeen; // 1일차를 처음 시작할 때만 영상
     const start = () => go(firstDay ? 'intro' : st.stage === 'math' ? 'morning' : st.stage === 'plan' ? 'plan' : st.stage);
-    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRuns={() => go('runs')} onRestart={() => { if (update(restart(save))) setIntroSeen(false); }} />;
+    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRuns={() => go('runs')} onRedo={(day) => retryFrom(day)} onRestart={() => { if (update(restart(save))) setIntroSeen(false); }} />;
     else if (screen === 'intro') body = <Intro name={st.shop_name} color={st.sign_color} onDone={() => { setIntroSeen(true); go('morning'); }} />;
     else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day)} opened={unlocksOn(st.day)}
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;

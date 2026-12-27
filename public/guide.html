@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>버거 타이쿤 공략집</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root { --coral: #F28C7C; --cream: #FFF4E0; --cream2: #FBE7C6; --red: #C9433A; --green: #3E7A5A;
+          --mustard: #F2C14E; --brown: #5B4636; --line: #E3CFAE; --teal: #4FB3A9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #EDE3D2; color: var(--brown); font-family: 'Jua', sans-serif; font-size: 18px; line-height: 1.65; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+  header { background: var(--coral); color: #fff; border-radius: 20px; padding: 26px 28px; }
+  header h1 { margin: 0; font-size: 40px; line-height: 1.2; }
+  header p { margin: 8px 0 0; font-size: 19px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+  nav a { background: #fff; border: 2px solid var(--line); border-radius: 99px; padding: 4px 14px; color: var(--brown); text-decoration: none; font-size: 16px; }
+  nav a:hover { background: var(--cream2); }
+  section { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 22px 24px; margin-top: 18px; }
+  h2 { margin: 0 0 10px; font-size: 28px; color: var(--red); }
+  h3 { margin: 18px 0 6px; font-size: 20px; }
+  p { margin: 8px 0; }
+  .tip { background: var(--cream); border-left: 6px solid var(--mustard); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+  .tip b { color: var(--red); }
+  .warn { background: #FDECEA; border-left-color: var(--red); }
+  .ok { color: var(--green); }
+  .bad { color: var(--red); }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 17px; }
+  th, td { border-bottom: 2px solid var(--cream2); padding: 7px 8px; text-align: left; }
+  th { background: var(--cream); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { background: #E7F3EC; }
+  .bars { margin: 12px 0; }
+  .bar { display: grid; grid-template-columns: 90px 1fr 110px; gap: 10px; align-items: center; margin: 5px 0; font-size: 16px; }
+  .bar i { display: block; height: 20px; border-radius: 6px; background: var(--coral); }
+  .bar.best i { background: var(--green); }
+  .bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .note { font-size: 15px; color: #8a7562; }
+  footer { text-align: center; margin-top: 24px; font-size: 15px; color: #8a7562; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>🍔 버거 타이쿤 공략집</h1>
+  <p>무엇을 하면 돈을 더 벌고, 무엇을 하면 손해인지 정리했어요.</p>
+</header>
+
+<nav>
+  <a href="#money">돈의 흐름</a><a href="#price">버거 가격</a><a href="#alba">알바</a><a href="#table">테이블</a>
+  <a href="#ad">광고</a><a href="#kitchen">조리 도구·직원</a><a href="#group">단체 주문</a><a href="#stock">재료</a>
+  <a href="#play">영업 요령</a><a href="#math">수학 계획서</a><a href="#days">날짜별 계획</a>
+</nav>
+
+<section>
+  <div class="tip warn">
+    이 공략집의 금액은 <b>컴퓨터가 게임을 대신 해 본 결과</b>예요. 컴퓨터 사장은 쉬지 않고 빠르게 움직이고 실수도 없어요.
+    여러분이 직접 하면 금액은 달라지지만, <b>어느 쪽이 더 이득인지</b>는 거의 같아요.
+    광고로 오는 손님 수도 6일부터는 날마다 조금씩 달라요.
+  </div>
+</section>
+
+<section id="money">
+  <h2>1. 돈의 흐름부터 알기</h2>
+  <p><b>순이익 = 매출 − 쓴 돈</b>이에요. 쓴 돈에는 이런 것들이 있어요.</p>
+  <table>
+    <tr><th>쓴 돈</th><th class="n">금액</th><th>언제</th></tr>
+    <tr><td>주방 기본 인건비 + 가게 월세</td><td class="n">96,000 + 60,000 = 156,000원</td><td>매일 꼭</td></tr>
+    <tr><td>재료비</td><td class="n">기본 버거 1개 1,800원 등</td><td>주문한 만큼 (남아도 돈은 나가요)</td></tr>
+    <tr><td>알바</td><td class="n">1시간 12,000원</td><td>쓴 시간만큼</td></tr>
+    <tr><td>주방 직원</td><td class="n">1시간 18,000원</td><td>7일부터, 쓴 시간만큼</td></tr>
+    <tr><td>광고</td><td class="n">전단지 118,000 · 온라인 366,000 · 대형 936,000원</td><td>5일부터 (대형은 12일)</td></tr>
+  </table>
+  <div class="tip">
+    기본 버거를 8,000원에 팔면 재료비 1,800원을 빼고 <b>6,200원</b>이 남아요.
+    그러니까 <b>손님 1명을 놓치면 약 6,000원을 잃는 것</b>이에요. 이 숫자를 기억하면 아래 판단이 쉬워져요.
+  </div>
+</section>
+
+<section id="price">
+  <h2>2. 버거 가격은 얼마로?</h2>
+  <div class="tip"><b>결론: 기준가 그대로가 가장 안전해요.</b> 1,000원 내려도 거의 같고, 올리면 대부분 손해예요.</div>
+  <p>손님은 가격에 민감해요. 기본 버거를 1,000원 올리면(8,000 → 9,000원) 오는 손님이 약 19% 줄어요.
+  1개에 1,000원 더 받아도 손님이 줄어서 전체로는 손해예요.</p>
+  <h3>예: 8일에 기본 버거 가격만 바꿔 봤을 때 그날 순이익</h3>
+  <div class="bars">
+    <div class="bar"><span>6,000원</span><i style="width:91%"></i><span>560,940원</span></div>
+    <div class="bar best"><span>7,000원</span><i style="width:100%"></i><span>618,080원</span></div>
+    <div class="bar"><span>8,000원 (기준)</span><i style="width:99%"></i><span>612,900원</span></div>
+    <div class="bar"><span>9,000원</span><i style="width:93%"></i><span>576,500원</span></div>
+    <div class="bar"><span>10,000원</span><i style="width:85%"></i><span>528,300원</span></div>
+    <div class="bar"><span>12,000원</span><i style="width:58%"></i><span>357,600원</span></div>
+  </div>
+  <p>7,000원과 8,000원은 차이가 5,000원 정도로 거의 같아요. 4일에 해 봤을 때는 기본 버거 8,000원, 치즈 버거 9,000원(둘 다 기준가)이 가장 좋았어요.</p>
+  <h3>예외인 날</h3>
+  <table>
+    <tr><th>날</th><th>무슨 일</th><th>가격은?</th></tr>
+    <tr><td>11일</td><td>경쟁 가게 등장 (손님이 가격을 더 꼼꼼히 봐요)</td><td><b>1,000원씩 내리기</b>. 치즈 8,000 · 치킨 9,000 · 불고기 10,000 · 새우 11,000원이 기준가보다 좋았어요.</td></tr>
+    <tr><td>14일</td><td>축제 (손님이 넘쳐요)</td><td>손님이 너무 많아 다 못 받을 때는 올려도 돼요. 불고기 15,000원이 기준가보다 약 8% 더 벌었어요.</td></tr>
+  </table>
+  <p class="note">음료·감자튀김·아이스크림은 기준가로만 해 봤어요.</p>
+</section>
+
+<section id="alba">
+  <h2>3. 알바는 몇 명?</h2>
+  <div class="tip"><b>결론: 알바는 1명이면 충분해요.</b> 4일부터 쓸 수 있어요. 알바는 서빙과 테이블 치우기를 대신해 줘요.</div>
+  <h3>알바 수에 따른 그날 순이익 (하루 종일 쓴 경우)</h3>
+  <table>
+    <tr><th>알바</th><th class="n">4일</th><th class="n">8일</th><th class="n">12일</th><th class="n">15일</th></tr>
+    <tr><td>0명</td><td class="n">287,600</td><td class="n">222,100</td><td class="n">1,318,410</td><td class="n">1,724,850</td></tr>
+    <tr class="best"><td><b>1명</b></td><td class="n"><b>324,060</b></td><td class="n"><b>631,100</b></td><td class="n"><b>1,572,790</b></td><td class="n"><b>2,826,490</b></td></tr>
+    <tr><td>2명</td><td class="n">204,060</td><td class="n">511,100</td><td class="n">1,452,790</td><td class="n">2,706,490</td></tr>
+    <tr><td>3명</td><td class="n">84,060</td><td class="n">391,100</td><td class="n">1,332,790</td><td class="n">2,586,490</td></tr>
+  </table>
+  <ul>
+    <li>알바가 없으면 자리를 못 치워 손님을 놓쳐요. 15일에는 알바 없이 하면 100만 원 넘게 덜 벌었어요.</li>
+    <li>2명째부터는 일이 늘지 않고 시급만 나가요. 하루 종일 쓰면 1명당 <b>120,000원</b> 손해예요.</li>
+    <li><b>손님이 적은 4·5일</b>은 바쁜 저녁(17~20시)에만 1명 쓰는 게 더 좋았어요. 4일: 저녁만 374,240원 &gt; 하루 종일 324,060원.</li>
+  </ul>
+  <div class="tip">
+    내가 서빙이 느려서 손님이 자꾸 떠난다면? 2번째 알바는 하루 120,000원이에요.
+    손님 1명이 약 6,000원이니까 <b>하루에 20명 넘게 놓치고 있다면</b> 2번째 알바를 써 볼 만해요.
+  </div>
+</section>
+
+<section id="table">
+  <h2>4. 테이블은 몇 개?</h2>
+  <div class="tip"><b>결론: 처음 있는 8개면 충분해요. 사지 마세요.</b></div>
+  <p>3일부터 1개에 50,000원으로 12개까지 늘릴 수 있어요. 그런데 3일, 8일, 12일, 15일에 8개부터 12개까지 모두 해 봤더니
+  <b>버는 돈이 똑같았어요.</b> 손님이 자리가 없어서 떠난 경우가 없었기 때문이에요. 테이블을 사면 산 값만큼 손해예요.</p>
+  <p>자리가 모자라 보인다면 대부분 <b>테이블이 더러워서</b>예요. 테이블을 사는 것보다 빨리 치우는 게(알바 1명) 먼저예요.</p>
+</section>
+
+<section id="ad">
+  <h2>5. 광고는 언제, 무엇을?</h2>
+  <div class="tip"><b>결론: 평소에는 전단지, 마지막 15일에는 온라인. 대형 광고는 한 번도 가장 좋지 않았어요.</b></div>
+  <h3>광고를 했을 때 안 한 날보다 더 번 돈 (가장 좋은 시작 시각으로)</h3>
+  <table>
+    <tr><th>날</th><th class="n">전단지 (118,000원)</th><th class="n">온라인 (366,000원)</th><th class="n">대형 (936,000원)</th></tr>
+    <tr><td>5일</td><td class="n ok"><b>+24,340</b> (15시)</td><td class="n bad">−247,060</td><td class="n">아직 없음</td></tr>
+    <tr><td>8일</td><td class="n ok"><b>+72,660</b> (14시)</td><td class="n bad">−105,580</td><td class="n">아직 없음</td></tr>
+    <tr><td>12일 (SNS 열풍)</td><td class="n ok"><b>+339,430</b> (10시)</td><td class="n ok">+282,886</td><td class="n bad">−145,126</td></tr>
+    <tr><td>15일 (대규모 행사)</td><td class="n ok">+288,294</td><td class="n ok"><b>+431,002</b> (10시)</td><td class="n ok">+205,380</td></tr>
+  </table>
+  <ul>
+    <li>광고는 손님을 더 데려와요. 하지만 광고비가 비싸면 더 온 손님으로 번 돈보다 광고비가 더 클 수 있어요.</li>
+    <li>손님이 많은 날(12일, 15일)일수록 광고 효과가 커요.</li>
+    <li>광고는 몇 시간 동안만 효과가 있어요 (전단지 4시간, 온라인 6시간, 대형 10시간). <b>손님이 몰리는 시간</b>에 걸치게 시작하세요.</li>
+  </ul>
+  <h3>시간대별 손님 (하루 손님 중 몇 %가 오는지)</h3>
+  <div class="bars">
+    <div class="bar"><span>10시</span><i style="width:28%"></i><span>5%</span></div>
+    <div class="bar"><span>11시</span><i style="width:44%"></i><span>8%</span></div>
+    <div class="bar best"><span>12시</span><i style="width:100%"></i><span>18% 점심</span></div>
+    <div class="bar best"><span>13시</span><i style="width:83%"></i><span>15%</span></div>
+    <div class="bar"><span>14시</span><i style="width:33%"></i><span>6%</span></div>
+    <div class="bar"><span>15시</span><i style="width:33%"></i><span>6%</span></div>
+    <div class="bar"><span>16시</span><i style="width:39%"></i><span>7%</span></div>
+    <div class="bar"><span>17시</span><i style="width:56%"></i><span>10%</span></div>
+    <div class="bar best"><span>18시</span><i style="width:83%"></i><span>15% 저녁</span></div>
+    <div class="bar"><span>19시</span><i style="width:56%"></i><span>10%</span></div>
+  </div>
+  <p class="note">이 표는 알바·직원을 언제 쓸지 정할 때도 쓸 수 있어요.</p>
+</section>
+
+<section id="kitchen">
+  <h2>6. 조리 도구와 주방 직원</h2>
+  <h3>🍗 튀김기 대여 (6일, 142,500원)</h3>
+  <div class="tip"><b>빌리세요.</b> 대여비를 내도 치킨 버거를 팔면 6일 순이익이 310,040원으로, 안 팔 때(290,160원)보다 많았어요.</div>
+  <p>치킨 버거는 튀김기가 따로 튀겨서 주방이 덜 바빠져요.</p>
+
+  <h3>📦 새 포장 상자 (9일부터, 400,000원)</h3>
+  <div class="tip"><b>9일에 바로 사세요.</b> 버거를 팔 때마다 1,000원씩 더 받아요. 손님 수는 그대로예요.</div>
+  <table>
+    <tr><th>날</th><th class="n">9</th><th class="n">10</th><th class="n">11</th><th class="n">12</th><th class="n">13</th><th class="n">14</th><th class="n">15</th></tr>
+    <tr><td>더 번 돈 (천 원)</td><td class="n">131</td><td class="n">130</td><td class="n">140</td><td class="n">187</td><td class="n">140</td><td class="n">352</td><td class="n">334</td></tr>
+  </table>
+  <p>7일 동안 모두 약 141만 원을 더 벌어서, 상자 값 40만 원을 빼도 <b>약 101만 원 이득</b>이에요. 늦게 살수록 더 버는 날이 줄어요.</p>
+
+  <h3>👨‍🍳 주방 직원 (7일부터, 1시간 18,000원, 최대 2명)</h3>
+  <div class="tip"><b>평소에는 쓰지 마세요. 단체 주문 시간과 14·15일에만 쓰세요.</b></div>
+  <table>
+    <tr><th>그날 순이익</th><th class="n">직원 0명</th><th class="n">1명 (종일)</th><th class="n">2명 (종일)</th></tr>
+    <tr><td>7일</td><td class="n">398,540</td><td class="n">225,340</td><td class="n">247,840</td></tr>
+    <tr><td>14일 (축제)</td><td class="n">681,870</td><td class="n">1,239,646</td><td class="n"><b>2,330,192</b></td></tr>
+    <tr><td>15일 (행사)</td><td class="n">1,086,830</td><td class="n">1,610,144</td><td class="n"><b>2,826,490</b></td></tr>
+  </table>
+  <p>주방은 1시간에 버거 14개를 만들고, 직원 1명마다 1시간에 10개를 더 만들어요. 단체 주문이 있는 시간에는 직원이 단체 주문 버거를 만들어요. 손님이 보통인 날은 주방이 안 바빠서 시급만 나가요(10일도 직원 0명이 가장 좋았어요).
+  손님이 넘치는 14·15일에는 2명을 하루 종일 써야 해요.</p>
+</section>
+
+<section id="group">
+  <h2>7. 단체 주문</h2>
+  <div class="tip"><b>단체 주문은 받고, 주문이 들어오는 시각부터 마감까지 직원 2명을 미리 계획해 두세요.</b></div>
+  <p>단체 주문은 정해진 시각까지 버거를 다 만들어야 돈을 받아요. 단체 주문 버거는 직원이 만들어서, 직원 없이 받으면 다 못 만들었어요.</p>
+  <table>
+    <tr><th>날</th><th>주문</th><th>시간</th><th class="n">직원 없이</th><th class="n">직원 2명</th></tr>
+    <tr><td>7일</td><td>학교 · 기본 버거 30개</td><td>15~17시</td><td class="n">398,540</td><td class="n ok"><b>529,040</b></td></tr>
+    <tr><td>9일</td><td>동네 회사 · 치즈 버거 40개</td><td>13~15시</td><td class="n">342,240</td><td class="n ok"><b>630,240</b></td></tr>
+    <tr><td>11일</td><td>학원 · 불고기 버거 30개</td><td>16~19시</td><td class="n">1,158,240</td><td class="n ok"><b>1,349,920</b></td></tr>
+    <tr><td>14일</td><td>축제 본부 · 불고기 버거 50개</td><td>14~17시</td><td class="n">681,870</td><td class="n ok"><b>2,330,192</b> (종일)</td></tr>
+    <tr><td>15일</td><td>행사 본부 · 프리미엄 버거 60개</td><td>15~18시</td><td class="n">1,086,830</td><td class="n ok"><b>2,826,490</b> (종일)</td></tr>
+  </table>
+  <ul>
+    <li>단체 주문은 영업 중에 갑자기 들어와요. 이 표를 보고 직원 시간을 계획서에 미리 넣어 두세요.</li>
+    <li>단체 주문을 받으면 재료값이 바로 나가요. 못 만들면 재료값만 날리니까, <b>직원 2명이 없으면 거절</b>하세요. 직원 1명은 1시간에 10개라서 대부분의 날은 시간 안에 다 못 만들어요.</li>
+  </ul>
+</section>
+
+<section id="stock">
+  <h2>8. 재료는 얼마나?</h2>
+  <div class="tip"><b>팔릴 만큼만.</b> 너무 적으면 손님을 놓치고, 너무 많으면 남은 재료값이 버려져요.</div>
+  <table>
+    <tr><th>재료 양</th><th class="n">2일</th><th class="n">8일</th><th class="n">13일</th></tr>
+    <tr><td>팔릴 양의 0.7배</td><td class="n">121,400</td><td class="n">319,700</td><td class="n">761,340</td></tr>
+    <tr class="best"><td><b>팔릴 양만큼</b></td><td class="n"><b>239,000</b></td><td class="n"><b>631,100</b></td><td class="n"><b>1,236,240</b></td></tr>
+    <tr><td>팔릴 양의 1.3배</td><td class="n">213,780</td><td class="n">538,100</td><td class="n">1,120,620</td></tr>
+  </table>
+  <ul>
+    <li>계획서에 나오는 <b>"어제 ○개 팔림 · 남은 ○개"</b>를 보세요. 남은 게 많으면 줄이고, 0개면 다 팔린 거니까 조금 늘리세요.</li>
+    <li>뉴스를 보세요. 비(손님 줄어요), 블로거·축제·행사(손님 늘어요)에 맞춰 양을 바꾸세요.</li>
+    <li>한 메뉴를 <b>50개 이상 사면 10%, 100개 이상 사면 20% 싸요.</b></li>
+    <li>영업 중에 재료를 더 주문하면 값이 1.2배이고 30분 뒤에 와요. 급할 때만 쓰세요.</li>
+  </ul>
+</section>
+
+<section id="play">
+  <h2>9. 영업 중 요령</h2>
+  <ul>
+    <li>방향키나 WASD로 걷고, <b>Space</b>는 서 있는 곳에서 일해요. 계산대의 노란 칸에서 Space로 주문을 한 명씩 받아요.</li>
+    <li><b>음식은 직접 가져다줘야 해요.</b> 선반에 나온 음식을 오래 두면 손님이 기다리다 떠나요.</li>
+    <li>손님이 먹고 나간 테이블은 치워야 다음 손님이 앉아요. 알바가 있으면 알바가 도와줘요.</li>
+    <li>점심(12~13시)과 저녁(18시)에 손님이 몰려요. 그 전에 테이블을 비워 두세요.</li>
+  </ul>
+</section>
+
+<section id="math">
+  <h2>10. 수학 계획서도 돈이에요</h2>
+  <ul>
+    <li>문제를 <b>처음에 맞히면 20,000원</b>, 한 번 틀리고 맞히면 10,000원 지원금을 받아요. 그 뒤로는 0원이에요.</li>
+    <li>포장 상자, 아이스크림 콘, 시식, 광고 대상처럼 <b>그날 영업에 바로 쓰이는 문제</b>도 있어요. 틀리면 비용이 늘거나 손님이 덜 와요. 천천히 풀어요.</li>
+  </ul>
+</section>
+
+<section id="days">
+  <h2>11. 날짜별 추천 계획</h2>
+  <p>위 내용을 날짜별로 모았어요. 가격은 따로 적지 않으면 <b>기준가</b>, 알바는 따로 적지 않으면 <b>1명 하루 종일</b>이에요.</p>
+  <table>
+    <tr><th>날</th><th>뉴스</th><th>추천</th></tr>
+    <tr><td>1</td><td>개업</td><td>기본 버거 8,000원, 콜라 3,000원</td></tr>
+    <tr><td>2</td><td>폭우 (손님 줄어요)</td><td>치즈 버거 추가. 재료를 조금 줄이기</td></tr>
+    <tr><td>3</td><td>소고기 값 상승</td><td>테이블은 사지 않기</td></tr>
+    <tr><td>4</td><td>블로거 저녁 방문</td><td>알바 1명을 저녁 17~20시에만</td></tr>
+    <tr><td>5</td><td>광고 시작</td><td>알바 저녁만, 전단지를 오후(15시쯤)에. 온라인은 손해</td></tr>
+    <tr><td>6</td><td>치킨 버거, 튀김기</td><td>튀김기 빌리기, 알바 하루 종일 시작</td></tr>
+    <tr><td>7</td><td>직원 가능</td><td>단체 주문 대비 직원 2명 15~17시</td></tr>
+    <tr><td>8</td><td>불고기 버거 시식</td><td>불고기 추가, 전단지 14시</td></tr>
+    <tr><td>9</td><td>포장 손님 증가</td><td><b>새 포장 상자 사기</b>, 직원 2명 13~15시</td></tr>
+    <tr><td>10</td><td>무더위</td><td>감자튀김·아이스크림 추가, 음료·아이스크림 재료 넉넉히. 직원 없이</td></tr>
+    <tr><td>11</td><td>경쟁 가게</td><td><b>버거 값 1,000원씩 내리기</b>, 직원 2명 16~19시</td></tr>
+    <tr><td>12</td><td>SNS 열풍</td><td>전단지 10시 (온라인도 이득)</td></tr>
+    <tr><td>13</td><td>인건비 상승</td><td>꼭 필요한 사람만. 직원 없이</td></tr>
+    <tr><td>14</td><td>지역 축제</td><td><b>직원 2명 하루 종일</b>, 프리미엄 추가, 재료 넉넉히</td></tr>
+    <tr><td>15</td><td>대규모 행사</td><td><b>직원 2명 하루 종일</b>, 온라인 광고 10시, 재료 넉넉히</td></tr>
+  </table>
+  <div class="tip">이 표대로 해도 손님을 놓치거나 재료가 남으면, 그날 결과를 보고 <b>다시하기</b>로 고쳐 보세요. 그게 진짜 사장님의 공부예요!</div>
+</section>
+
+<footer>버거 타이쿤 공략집 · 금액은 컴퓨터 시뮬레이션 결과예요</footer>
+</main>
+</body>
+</html>

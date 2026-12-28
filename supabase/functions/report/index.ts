@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) return json({ error: '로그인이 필요해요.' }, 401);
 
-  let body: { day?: number; stage?: string; cash?: number; round?: number; best?: number };
+  let body: { day?: number; stage?: string; cash?: number; round?: number; best?: number; days?: [number, number][] };
   try { body = await req.json(); } catch { return json({ error: '잘못된 요청이에요.' }, 400); }
 
   const secretKey = Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -64,6 +64,20 @@ Deno.serve(async (req) => {
   const { data: row, error: uptErr } = await admin.from('students').update(patch).eq('id', u.user.id).select('class_id').maybeSingle();
   if (uptErr) return json({ error: '저장하지 못했어요.' }, 500);
   if (!row) return json({ error: '선생님이 계정을 지웠어요.', deleted: true }, 410); // 학생 줄이 없음 = 지워진 학생
+  // 일별 최고 손익 순위표: 날마다 한 줄, 더 높은 기록이 올 때만 바꾼다
+  const sentDays = (Array.isArray(body.days) ? body.days.slice(0, 15) : []).filter((x) =>
+    Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 1 && x[0] <= 15 && Number.isInteger(x[1]) && Math.abs(x[1]) < 1e12);
+  if (sentDays.length) {
+    const { data: have, error: hErr } = await admin.from('days').select('id, day, profit').eq('student_id', u.user.id).eq('active', true);
+    if (!hErr) {
+      for (const [day, profit] of sentDays) {
+        const cur = have?.find((r) => r.day === day);
+        if (!cur) await admin.from('days').insert({ student_id: u.user.id, day, profit });
+        else if (cur.profit == null || profit > Number(cur.profit)) await admin.from('days').update({ profit }).eq('id', cur.id);
+      }
+    }
+  }
+
   // 학급이 닫혀 있으면 open:false를 알려 준다 (접속 표시는 그대로 갱신)
   const { data: cls } = await admin.from('classes').select('open').eq('id', row.class_id).maybeSingle();
   return json({ status: 'ok', open: cls?.open !== false });

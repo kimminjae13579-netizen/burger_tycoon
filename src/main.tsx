@@ -11,7 +11,7 @@ import { firstPlan, ICON, PlanSheet, won } from './plan.tsx';
 import type { ReactNode } from 'react';
 import type { ItemId } from './engine/config.ts';
 import { gradeAll, PastReports, Report } from './report.tsx';
-import { adoptSave, clearSave, forgetOwner, lastPlan, load, newSave, pastResults, restart, SHOP_NAME, SIGN_COLOR, store, todayRow } from './save.ts';
+import { adoptSave, bestProfits, clearSave, forgetOwner, lastPlan, load, newSave, pastResults, restart, SHOP_NAME, SIGN_COLOR, store, todayRow } from './save.ts';
 import type { Ans, DayRow, Run, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
@@ -296,7 +296,7 @@ function App() {
       if (!st || !cur) return;
       const fresh = await refreshSession(cur);
       if (fresh && fresh !== cur) { saveSession(fresh); setSession(fresh); return; } // 새 로그인으로 다시 실행된다
-      const { status, open } = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash, round: (reportRef.current!.history?.length ?? 0) + 1, best: Math.max(0, ...(reportRef.current!.history ?? []).map((r) => r.cash)) });
+      const { status, open } = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash, round: (reportRef.current!.history?.length ?? 0) + 1, best: Math.max(0, ...(reportRef.current!.history ?? []).map((r) => r.cash)), days: bestProfits(reportRef.current!) });
       if (typeof open === 'boolean') setClosed(!open); // 선생님이 학급을 닫으면 게임을 막는다
       if (status === 410) { // 선생님이 이 학생을 지웠다 → 이 컴퓨터의 기록도 지우고 로그인 화면으로
         clearSave(); forgetOwner(); saveSession(null);

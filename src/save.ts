@@ -65,6 +65,14 @@ export function restart(s: Save): Save {
   const days = s.days.filter((d) => d.active).map(({ actions: _, ...d }) => d);
   return { ...newSave(), history: [...(s.history ?? []), { cash: s.student.cash, days }] };
 }
+// 날마다 가장 높았던 순이익 (지난 회차 포함) — 서버의 일별 순위표로 보낸다
+export function bestProfits(s: Save): [number, number][] {
+  const best = new Map<number, number>();
+  for (const d of [...(s.history ?? []).flatMap((r) => r.days), ...s.days.filter((d) => d.active)]) {
+    if (d.profit != null) best.set(d.day, Math.max(d.profit, best.get(d.day) ?? -Infinity));
+  }
+  return [...best];
+}
 export const todayRow = (s: Save) => s.days.find((d) => d.active && d.day === s.student.day);
 export const lastPlan = (s: Save) => s.days.filter((d) => d.active && d.day < s.student.day).at(-1)?.plan;
 // 오늘 전까지의 결과 (오래된 것부터) — 수학 문제가 지난 기록을 쓴다

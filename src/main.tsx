@@ -16,6 +16,7 @@ import type { Ans, DayRow, Run, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
 import { Intro } from './intro.tsx';
+import { Outro } from './outro.tsx';
 import { Login } from './login.tsx';
 import { Teacher } from './teacher.tsx';
 import { Board } from './board.tsx';
@@ -145,7 +146,7 @@ function RunSummary({ cash, days }: Run) {
   );
 }
 
-function Main({ save, onStart, onPast, onRuns, onRedo, onRestart }: { save: Save; onStart: () => void; onPast: () => void; onRuns: () => void; onRedo: (day: number) => void; onRestart: () => void }) {
+function Main({ save, onStart, onPast, onRuns, onRedo, onOutro, onRestart }: { save: Save; onStart: () => void; onPast: () => void; onRuns: () => void; onRedo: (day: number) => void; onOutro: () => void; onRestart: () => void }) {
   const st = save.student;
   const done = st.day > DAYS;
   const [open, setOpen] = useState(false);
@@ -166,6 +167,7 @@ function Main({ save, onStart, onPast, onRuns, onRedo, onRestart }: { save: Save
           {done && <div className="card final">
             <div className="jua big">🎉 15일 영업 끝!</div>
             <RunSummary cash={st.cash} days={save.days} />
+            <button className="btn teal" onClick={onOutro}>🎬 마무리 영상 보기</button>
             <button className="btn sub" onClick={() => setAskRestart(true)}>처음부터 다시하기</button>
           </div>}
           {!!save.history?.length && <button className="btn sub" onClick={onRuns}>📒 지난 회차 기록 ({save.history.length})</button>}
@@ -240,7 +242,7 @@ const Confirm = ({ text, ok, onOk, onCancel }: { text: string; ok: string; onOk:
     <div className="row end"><button className="btn sub" onClick={onCancel}>취소</button><button className="btn" onClick={onOk}>{ok}</button></div></div></div>
 );
 
-type Screen = 'main' | 'intro' | 'morning' | 'math' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number } | 'runs' | { run: number; day?: number };
+type Screen = 'main' | 'intro' | 'morning' | 'math' | 'plan' | 'play' | 'report' | 'past' | { pastDay: number } | 'runs' | 'outro' | { run: number; day?: number };
 
 // 개발용 ?day=N (1~16, 16 = 15일을 마친 끝 화면): 그 날 아침으로 바로 가기. 한 번 적용하고 주소에서 지워 새로고침해도 다시 덮지 않는다
 // 시험용 ?test: 배포 사이트에서도 날짜 고르기 전체 열기 (나중에 지울 것)
@@ -356,7 +358,7 @@ function App() {
       if (setRow((r) => ({ ...r, result, actions: [...actions], profit: result.profit, cash_after }), 'report')) go('report');
     };
     const nextDay = () => {
-      if (update({ ...save, student: { ...st, day: st.day + 1, stage: 'math', cash: row!.cash_after!, owned: row!.result!.owned, tables: row!.result!.tables } })) go('main');
+      if (update({ ...save, student: { ...st, day: st.day + 1, stage: 'math', cash: row!.cash_after!, owned: row!.result!.owned, tables: row!.result!.tables } })) go(st.day < DAYS ? 'main' : 'outro'); // 15일을 끝내면 마무리 영상
     };
     // 고른 날부터 다시 한다. 그날과 뒤의 기록은 지난 시도로 남긴다 (선생님 결정, 2026-12-21)
     const retryFrom = (day: number, to: Screen = 'morning') => {
@@ -369,7 +371,7 @@ function App() {
 
     const firstDay = st.day === 1 && st.stage === 'math' && st.retries === 0 && !introSeen; // 1일차를 처음 시작할 때만 영상
     const start = () => go(firstDay ? 'intro' : st.stage === 'math' ? 'morning' : st.stage === 'plan' ? 'plan' : st.stage);
-    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRuns={() => go('runs')} onRedo={(day) => retryFrom(day)} onRestart={() => { if (update(restart(save))) setIntroSeen(false); }} />;
+    if (screen === 'main') body = <Main save={save} onStart={start} onPast={() => go('past')} onRuns={() => go('runs')} onRedo={(day) => retryFrom(day)} onOutro={() => go('outro')} onRestart={() => { if (update(restart(save))) setIntroSeen(false); }} />;
     else if (screen === 'intro') body = <Intro name={st.shop_name} color={st.sign_color} onDone={() => { setIntroSeen(true); go('morning'); }} />;
     else if (screen === 'morning') body = <Talk key={st.day} save={save} title="매니저의 아침 이야기" lines={morningLines(st.day)} opened={unlocksOn(st.day)}
       next={qs.length ? '영업 계획서 쓰기 →' : '영업 준비하러 가기 →'} onNext={() => (qs.length ? go('math') : toPlan())} />;
@@ -390,6 +392,7 @@ function App() {
       <PastReports rows={save.days} onOpen={(d) => go({ pastDay: d })} />
       <div className="bottom"><button className="btn sub" onClick={() => go('main')}>← 가게로</button></div>
     </>;
+    else if (screen === 'outro') body = <Outro rows={save.days} cash={st.cash} onDone={() => go('main')} />;
     else if (screen === 'runs') body = <>
       <TopBar save={save} title="지난 회차 기록" />
       <div className="past"><div className="dayCards">{(save.history ?? []).map((run, i) => (
@@ -443,4 +446,12 @@ function App() {
 
 // 개발용 그림 모음: 주소에 ?design, 영업 계획서 모음: ?math
 const design = import.meta.env.DEV && location.search.includes('design');
-createRoot(document.getElementById('root')!).render(design ? <Sheet /> : import.meta.env.DEV && location.search.includes('math') ? <MathAll /> : <App />);
+// 개발용 ?outro: 마무리 영상 미리 보기 (15일을 마친 시험 기록으로, 저장하지 않음)
+function OutroDemo() {
+  const [s] = useState(() => jumpSave(DAYS + 1));
+  const [n, setN] = useState(0);
+  const scale = useScale();
+  return <div className="stage"><div className="frame" style={{ transform: `scale(${scale})` }}><Outro key={n} rows={s.days} cash={s.student.cash} onDone={() => setN(n + 1)} /></div></div>;
+}
+const outro = import.meta.env.DEV && /[?&]outro(&|$)/.test(location.search);
+createRoot(document.getElementById('root')!).render(outro ? <OutroDemo /> : design ? <Sheet /> : import.meta.env.DEV && location.search.includes('math') ? <MathAll /> : <App />);

@@ -74,9 +74,12 @@ export function AnswerInput({ q, raw, set }: { q: Q; raw: string[]; set: (r: str
     ))}</div>;
   }
   if (q.kind === 'stem') {
-    return <table className="stem"><thead><tr><th>줄기</th><th>잎</th></tr></thead><tbody>{q.stems!.map((st, i) => (
+    return <>
+      <div className="muted small">잎을 쓸 때 스페이스바를 누르면 다음 입력칸이 생겨요.</div>
+      <table className="stem"><thead><tr><th>줄기</th><th>잎</th></tr></thead><tbody>{q.stems!.map((st, i) => (
       <tr key={st}><td>{st}</td><td><LeafCells value={raw[i] ?? ''} onChange={(v) => put(i, v)} /></td></tr>
-    ))}</tbody></table>;
+    ))}</tbody></table>
+    </>;
   }
   const cards = q.cards!;
   const box = (sign: string, label: string) => (

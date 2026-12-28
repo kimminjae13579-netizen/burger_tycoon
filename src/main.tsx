@@ -296,7 +296,7 @@ function App() {
       if (!st || !cur) return;
       const fresh = await refreshSession(cur);
       if (fresh && fresh !== cur) { saveSession(fresh); setSession(fresh); return; } // 새 로그인으로 다시 실행된다
-      const { status, open } = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash, round: (reportRef.current!.history?.length ?? 0) + 1 });
+      const { status, open } = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash, round: (reportRef.current!.history?.length ?? 0) + 1, best: Math.max(0, ...(reportRef.current!.history ?? []).map((r) => r.cash)) });
       if (typeof open === 'boolean') setClosed(!open); // 선생님이 학급을 닫으면 게임을 막는다
       if (status === 410) { // 선생님이 이 학생을 지웠다 → 이 컴퓨터의 기록도 지우고 로그인 화면으로
         clearSave(); forgetOwner(); saveSession(null);
@@ -311,7 +311,7 @@ function App() {
 
   let body;
   if (session?.teacher) body = <Teacher session={session} onLogout={() => { saveSession(null); setSession(null); }} />;
-  else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(null); saveSession(s); setSession(s); }} onGuest={() => { if (adoptSave('guest')) setSave(null); setSession(GUEST); }} />;
+  else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(load()); saveSession(s); setSession(s); }} onGuest={() => { if (adoptSave('guest')) setSave(load()); setSession(GUEST); }} />;
   else if (!save) body = <Setup askName={!session.guest} onDone={async (name, color, nick) => {
     if (!session.guest) { // 서버에 내 이름 저장 (순위표에 보임)
       try { await callManage(session.access_token, { action: 'set_nickname', nickname: nick }); } catch (e) { alert((e as Error).message); return; }

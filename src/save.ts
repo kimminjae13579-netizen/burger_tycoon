@@ -37,12 +37,18 @@ export function load(): Save | null {
 export function clearSave() {
   localStorage.removeItem(KEY);
 }
-// 이 기록의 주인 (학생 계정 id 또는 'guest'). 다른 계정으로 로그인하면 남의 기록을 이어 하지 않게 지운다.
+// 이 기록의 주인 (학생 계정 id 또는 'guest'). 다른 계정으로 로그인하면 앞 학생 기록은 따로 보관하고, 그 학생이 다시 로그인하면 돌려준다.
 const OWNER_KEY = 'burger_tycoon_owner';
-export function adoptSave(owner: string): boolean { // 기록을 지웠으면 true
+export function adoptSave(owner: string): boolean { // 화면의 기록이 바뀌었으면 true
   const was = localStorage.getItem(OWNER_KEY);
   localStorage.setItem(OWNER_KEY, owner);
-  if (was && was !== owner) { clearSave(); return true; }
+  if (was && was !== owner) {
+    const raw = localStorage.getItem(KEY);
+    if (raw) localStorage.setItem(`${KEY}:${was}`, raw); // 공용 컴퓨터에서 지난 회차 기록이 사라지지 않게
+    const mine = localStorage.getItem(`${KEY}:${owner}`);
+    if (mine) localStorage.setItem(KEY, mine); else clearSave();
+    return true;
+  }
   return false; // 주인이 없던 기록(예전 기록)은 그대로 이어 받는다
 }
 export function forgetOwner() {

@@ -122,7 +122,7 @@ $$
                     case when p_class is not null and public.teaches(p_class) then p_class end) as cid
   )
   select row_number() over (order by (s.cash + s.live_profit) desc, s.day desc, s.number) as rank,
-         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname end as shop,
+         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname || ' 가게' end as shop,
          s.day, s.stage, (s.cash + s.live_profit) as total
   from public.students s, target t
   where s.class_id = t.cid
@@ -168,7 +168,7 @@ $$
                     case when p_class is not null and public.teaches(p_class) then p_class end) as cid
   )
   select row_number() over (order by (s.cash + s.live_profit) desc, s.day desc, s.number) as rank,
-         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname end as shop,
+         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname || ' 가게' end as shop,
          s.day, s.stage, (s.cash + s.live_profit) as total
   from public.students s, target t
   where s.class_id = t.cid
@@ -186,7 +186,7 @@ $$
                     case when p_class is not null and public.teaches(p_class) then p_class end) as cid
   )
   select row_number() over (order by d.profit desc, s.number) as rank,
-         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname end as shop,
+         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname || ' 가게' end as shop,
          d.profit
   from public.days d
   join public.students s on s.id = d.student_id, target t
@@ -212,7 +212,7 @@ $$
                     case when p_class is not null and public.teaches(p_class) then p_class end) as cid
   )
   select row_number() over (order by greatest(s.cash + s.live_profit, s.best_cash) desc, s.day desc, s.number) as rank,
-         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname end as shop,
+         case when s.name_hidden or s.nickname is null then '학번 ' || s.number else s.nickname || ' 가게' end as shop,
          s.day, s.stage, greatest(s.cash + s.live_profit, s.best_cash) as total
   from public.students s, target t
   where s.class_id = t.cid

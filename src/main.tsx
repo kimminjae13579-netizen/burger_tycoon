@@ -55,6 +55,10 @@ function useScale() {
 // 맨 위 줄의 🏆(순위표 크게 보기)와 ⚙(선생님 코드)가 쓰는 값: 로그인 토큰, 선생님 로그인이 되면 부르는 함수
 const TopCtx = createContext<{ token?: string }>({});
 
+// 설문: 2026-12-30 0시(기기 시각)부터 맨 위 줄에 보인다. 새 창으로 열려 게임은 그대로 둔다
+const SURVEY_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScE5SeKVui_ynjEEbENr600eR4GQKGM2Lf79Pgmt7EzYDwxSA/viewform';
+const SURVEY_FROM = new Date(2026, 11, 30); // 달은 0부터라 11 = 12월
+
 function TopBar({ save, title, cash, onPast }: { save: Save; title?: string; cash?: number; onPast?: () => void }) {
   const st = save.student;
   const { token } = useContext(TopCtx);
@@ -65,6 +69,7 @@ function TopBar({ save, title, cash, onPast }: { save: Save; title?: string; cas
       <div className="shop"><span className="sign" style={{ background: st.sign_color }} />{st.shop_name}
         {st.day <= DAYS && <span className="day">{st.day}일차</span>}{title && <span className="jua title">{title}</span>}</div>
       <div className="topRight">
+        {new Date() >= SURVEY_FROM && <a className="btn teal small" style={{ textDecoration: 'none' }} href={SURVEY_URL} target="_blank" rel="noreferrer">📝 설문하기</a>}
         {onPast && <button className="btn sub small" onClick={onPast}>지난 보고서</button>}
         {token && <button className="sq" onClick={() => setPop('board')} aria-label="순위표 크게 보기">🏆</button>}
         <div className="cash"><span className="coin" />{won(cash ?? st.cash)}</div>

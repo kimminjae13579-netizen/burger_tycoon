@@ -19,7 +19,7 @@ export type DayRow = {
   result?: DayResult; profit?: number; cash_after?: number;
 };
 export type Run = { cash: number; days: DayRow[] }; // 15일을 마친 지난 회차 (보기만 한다)
-export type Save = { student: Student; days: DayRow[]; history?: Run[] };
+export type Save = { student: Student; days: DayRow[]; history?: Run[]; rev?: number }; // rev: 저장할 때마다 1씩 커진다 (기기와 서버 중 새것 고르기)
 
 // 키 이름을 바꾸면 저장된 기록을 못 읽는다.
 const KEY = 'burger_tycoon_save_v1';
@@ -50,6 +50,11 @@ export function adoptSave(owner: string): boolean { // 화면의 기록이 바�
     return true;
   }
   return false; // 주인이 없던 기록(예전 기록)은 그대로 이어 받는다
+}
+// 서버의 더 새로운 기록으로 바꾸기 전에 이 기기의 기록을 따로 남겨 둔다
+export function stashSave() {
+  const raw = localStorage.getItem(KEY);
+  try { if (raw) localStorage.setItem(`${KEY}:${localStorage.getItem(OWNER_KEY)}:before`, raw); } catch { /* 저장 공간이 없으면 남기지 않는다 */ }
 }
 export function forgetOwner() {
   localStorage.removeItem(OWNER_KEY);

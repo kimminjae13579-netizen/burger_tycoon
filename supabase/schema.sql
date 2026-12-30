@@ -219,3 +219,34 @@ $$
   order by total desc, s.day desc, s.number
   limit 10
 $$;
+
+-- ───────── 게임 기록 (비밀번호 초기화 뒤나 다른 기기에서도 이어서 하기). 여러 번 실행해도 된다 ─────────
+create table if not exists public.saves (
+  student_id uuid primary key references public.students(id) on delete cascade,
+  rev        int not null,                 -- 저장할 때마다 커지는 번호. 큰 쪽이 새 기록
+  save       jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.saves enable row level security;
+drop policy if exists saves_read on public.saves;
+create policy saves_read on public.saves for select to authenticated using (student_id = auth.uid());
+revoke all on public.saves from anon, authenticated;
+grant select on public.saves to authenticated;
+grant select, insert, update, delete on public.saves to service_role;
+
+-- 학생이 자기 기록만 저장한다. 서버 기록이 더 새것이면 덮지 않고 false
+create or replace function public.put_save(p_rev int, p_save jsonb) returns boolean
+language plpgsql security definer set search_path = public as
+$$
+begin
+  if not exists (select 1 from public.students where id = auth.uid()) then return false; end if;
+  if octet_length(p_save::text) > 3000000 then raise exception '기록이 너무 커요.'; end if;
+  insert into public.saves as s (student_id, rev, save) values (auth.uid(), p_rev, p_save)
+  on conflict (student_id) do update set rev = excluded.rev, save = excluded.save, updated_at = now()
+    where s.rev <= excluded.rev;
+  return found;
+end
+$$;
+revoke all on function public.put_save(int, jsonb) from public, anon;
+grant execute on function public.put_save(int, jsonb) to authenticated;
+notify pgrst, 'reload schema';

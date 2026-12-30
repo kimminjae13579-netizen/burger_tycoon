@@ -11,7 +11,7 @@ import { firstPlan, ICON, PlanSheet, won } from './plan.tsx';
 import type { ReactNode } from 'react';
 import type { ItemId } from './engine/config.ts';
 import { gradeAll, PastReports, Report } from './report.tsx';
-import { adoptSave, bestProfits, clearSave, forgetOwner, lastPlan, load, newSave, pastResults, restart, SHOP_NAME, SIGN_COLOR, store, todayRow } from './save.ts';
+import { adoptSave, bestProfits, clearSave, forgetOwner, lastPlan, load, newSave, pastResults, restart, SHOP_NAME, SIGN_COLOR, stashSave, store, todayRow } from './save.ts';
 import type { Ans, DayRow, Run, Save } from './save.ts';
 import { MathAll } from './mathAll.tsx';
 import { Sheet } from './sheet.tsx';
@@ -24,6 +24,7 @@ import { callManage, GUEST, loadSession, refreshSession, saveSession } from './s
 import type { Session } from './server.ts';
 import { jumpSave } from './dev.ts';
 import { sendReport } from './report.ts';
+import { fetchSave, pickSave, putSave } from './cloud.ts';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
 import './style.css';
 
@@ -280,17 +281,52 @@ function App() {
     return s;
   }); // 학생 로그인 (서버 계정)
   const scale = useScale();
-  const update = (s: Save) => {
+  const update = (next: Save) => {
+    const s = { ...save, ...next, rev: (save?.rev ?? 0) + 1 }; // ...save: 지난 회차 기록(history)이 빠지지 않게
     try { store(s); } catch { alert('저장하지 못했어요. 다시 시도해 주세요.'); return false; }
     setSave(s);
     return true;
   };
 
+  // 로그인하면 먼저 서버 기록과 맞춘다: 비밀번호 초기화 뒤나 다른 기기에서도 이어서 한다 (선생님 요청, 2026-12-30)
+  const account = session && !session.guest && !session.teacher ? session.userId ?? session.email : '';
+  const [syncedFor, setSyncedFor] = useState('');
+  const [syncStop, setSyncStop] = useState<'' | 'fail' | 'elsewhere'>('');
+  const [syncTry, setSyncTry] = useState(0);
+  const [playedDay, setPlayedDay] = useState(1);
+  const sentRev = useRef(''); // 서버에 올린 마지막 기록
+  const needSync = !!account && syncedFor !== account;
+  useEffect(() => {
+    if (!needSync || !session) return;
+    let off = false;
+    (async () => {
+      setSyncStop('');
+      const fresh = await refreshSession(session);
+      if (off) return;
+      if (fresh && fresh !== session) { saveSession(fresh); setSession(fresh); }
+      const r = await fetchSave((fresh ?? session).access_token);
+      if (off) return;
+      if (r.status === 401) { saveSession(null); setSession(null); return; } // 로그인 만료 (비밀번호 초기화 등) → 다시 로그인. 이 기기의 기록은 그대로
+      if (r.status !== 200 && !save) return setSyncStop('fail'); // 기록이 있는지 모르는데 새로 시작하게 하지 않는다
+      if (!save && !r.save && r.playedDay > 1) { setPlayedDay(r.playedDay); return setSyncStop('elsewhere'); }
+      if (r.save && (!save || pickSave(save, r.save) === 'server')) {
+        if (save) stashSave();
+        store(r.save); setSave(load());
+        sentRev.current = `${account}:${r.save.rev}`;
+      } else if (save && (save.rev == null || r.save)) { // 이 기기 것이 새것: 서버보다 큰 번호로 올린다
+        const mine = { ...save, rev: Math.max(save.rev ?? 0, (r.save?.rev ?? 0) + (save.rev == null ? 1 : 0)) };
+        store(mine); setSave(mine);
+      }
+      setSyncedFor(account);
+    })();
+    return () => { off = true; };
+  }, [needSync, account, syncTry]);
+
   // 학생 접속 표시·진행 보고: 10초마다 알리고, 날·단계·자산이 바뀌면 바로 알린다
   const reportRef = useRef<Save | null>(save);
   reportRef.current = save;
-  const reportTok = session && !session.guest && !session.teacher ? session.access_token : '';
-  const reportKey = save ? `${save.student.day}|${save.student.stage}|${save.student.cash}` : '';
+  const reportTok = session && account && !needSync ? session.access_token : '';
+  const reportKey = save ? `${save.student.day}|${save.student.stage}|${save.student.cash}|${save.rev}` : '';
   const [closed, setClosed] = useState(false); // 선생님이 학급을 닫아 둔 상태 (학생 화면을 막는다)
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -301,6 +337,8 @@ function App() {
       if (!st || !cur) return;
       const fresh = await refreshSession(cur);
       if (fresh && fresh !== cur) { saveSession(fresh); setSession(fresh); return; } // 새 로그인으로 다시 실행된다
+      const now = reportRef.current!, key = `${account}:${now.rev}`;
+      if (sentRev.current !== key) putSave(fresh?.access_token ?? reportTok, now).then((code) => { if ((code >= 200 && code < 300) || code === 404) sentRev.current = key; }); // 실패하면 10초 뒤 다시 (404 = 아직 표가 없음)
       const { status, open } = await sendReport(fresh?.access_token ?? reportTok, { day: st.day, stage: st.stage, cash: st.cash, round: (reportRef.current!.history?.length ?? 0) + 1, best: Math.max(0, ...(reportRef.current!.history ?? []).map((r) => r.cash)), days: bestProfits(reportRef.current!) });
       if (typeof open === 'boolean') setClosed(!open); // 선생님이 학급을 닫으면 게임을 막는다
       if (status === 410) { // 선생님이 이 학생을 지웠다 → 이 컴퓨터의 기록도 지우고 로그인 화면으로
@@ -317,6 +355,13 @@ function App() {
   let body;
   if (session?.teacher) body = <Teacher session={session} onLogout={() => { saveSession(null); setSession(null); }} />;
   else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(load()); saveSession(s); setSession(s); }} onGuest={() => { if (adoptSave('guest')) setSave(load()); setSession(GUEST); }} />;
+  else if (needSync) body = <div className="center col"><Boss size={140} />
+    <div className="bubble big">{syncStop === 'fail' ? '기록을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'
+      : syncStop === 'elsewhere' ? `전에 ${playedDay > DAYS ? '15일을 모두 마친' : `${playedDay}일차까지 한`} 기록이 있어요. 하던 기기에서 게임을 한 번 열면 여기서도 이어서 할 수 있어요.`
+      : '기록을 불러오는 중이에요…'}</div>
+    {syncStop && <button className="btn" onClick={() => setSyncTry(syncTry + 1)}>다시 불러오기</button>}
+    {syncStop === 'elsewhere' && <button className="btn sub" onClick={() => setSyncedFor(account)}>1일차부터 새로 하기</button>}
+  </div>;
   else if (!save) body = <Setup askName={!session.guest} onDone={async (name, color, nick) => {
     if (!session.guest) { // 서버에 내 이름 저장 (순위표에 보임)
       try { await callManage(session.access_token, { action: 'set_nickname', nickname: nick }); } catch (e) { alert((e as Error).message); return; }

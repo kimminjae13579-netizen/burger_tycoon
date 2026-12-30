@@ -22,7 +22,7 @@ import { Teacher } from './teacher.tsx';
 import { Board } from './board.tsx';
 import { callManage, GUEST, loadSession, refreshSession, saveSession } from './server.ts';
 import type { Session } from './server.ts';
-import { jumpSave } from './dev.ts';
+import { jumpSave, rescueSave } from './dev.ts';
 import { sendReport } from './report.ts';
 import { fetchSave, pickSave, putSave } from './cloud.ts';
 import { COACH, THINK_MATH, THINK_PLAN } from './story.ts';
@@ -293,7 +293,7 @@ function App() {
   const [syncedFor, setSyncedFor] = useState('');
   const [syncStop, setSyncStop] = useState<'' | 'fail' | 'elsewhere'>('');
   const [syncTry, setSyncTry] = useState(0);
-  const [playedDay, setPlayedDay] = useState(1);
+  const [played, setPlayed] = useState({ day: 1, cash: 0 }); // 서버에 남은 날과 돈
   const sentRev = useRef(''); // 서버에 올린 마지막 기록
   const needSync = !!account && syncedFor !== account;
   useEffect(() => {
@@ -308,7 +308,7 @@ function App() {
       if (off) return;
       if (r.status === 401) { saveSession(null); setSession(null); return; } // 로그인 만료 (비밀번호 초기화 등) → 다시 로그인. 이 기기의 기록은 그대로
       if (r.status !== 200 && !save) return setSyncStop('fail'); // 기록이 있는지 모르는데 새로 시작하게 하지 않는다
-      if (!save && !r.save && r.playedDay > 1) { setPlayedDay(r.playedDay); return setSyncStop('elsewhere'); }
+      if (!save && !r.save && r.playedDay > 1) { setPlayed({ day: r.playedDay, cash: r.cash ?? 0 }); return setSyncStop('elsewhere'); }
       if (r.save && (!save || pickSave(save, r.save) === 'server')) {
         if (save) stashSave();
         store(r.save); setSave(load());
@@ -357,9 +357,10 @@ function App() {
   else if (!session) body = <Login onDone={(s) => { if (adoptSave(s.userId ?? s.email)) setSave(load()); saveSession(s); setSession(s); }} onGuest={() => { if (adoptSave('guest')) setSave(load()); setSession(GUEST); }} />;
   else if (needSync) body = <div className="center col"><Boss size={140} />
     <div className="bubble big">{syncStop === 'fail' ? '기록을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'
-      : syncStop === 'elsewhere' ? `전에 ${playedDay > DAYS ? '15일을 모두 마친' : `${playedDay}일차까지 한`} 기록이 있어요. 하던 기기에서 게임을 한 번 열면 여기서도 이어서 할 수 있어요.`
+      : syncStop === 'elsewhere' ? `${syncTry ? '아직 불러올 기록이 없어요. ' : ''}전에 ${played.day > DAYS ? '15일을 모두 마쳤어요' : `${played.day}일차까지 했어요`}. 하던 기기가 있으면 거기서 게임을 한 번 열고 [다시 불러오기]를 누르세요.`
       : '기록을 불러오는 중이에요…'}</div>
     {syncStop && <button className="btn" onClick={() => setSyncTry(syncTry + 1)}>다시 불러오기</button>}
+    {syncStop === 'elsewhere' && played.day <= DAYS && <button className="btn teal" onClick={() => { if (update(rescueSave(played.day, played.cash))) setSyncedFor(account); }}>{played.day}일차부터 이어서 하기 ({won(played.cash)})</button>}
     {syncStop === 'elsewhere' && <button className="btn sub" onClick={() => setSyncedFor(account)}>1일차부터 새로 하기</button>}
   </div>;
   else if (!save) body = <Setup askName={!session.guest} onDone={async (name, color, nick) => {

@@ -10,15 +10,16 @@ const call = (path: string, token: string, body?: unknown) => fetch(`${SUPABASE_
 });
 
 // status 0 = 연결 실패, 401 = 로그인 만료. playedDay = 서버가 아는 진행한 날 (기록은 없는데 1보다 크면 다른 기기에서 하던 학생)
-export async function fetchSave(token: string): Promise<{ status: number; save?: Save; playedDay: number }> {
+export async function fetchSave(token: string): Promise<{ status: number; save?: Save; playedDay: number; cash?: number }> {
   try {
     const res = await call('saves?select=save', token);
     if (!res.ok && res.status !== 404) return { status: res.status, playedDay: 1 }; // 404 = 아직 표를 안 만든 데이터베이스
     const save = res.ok ? ((await res.json())[0]?.save as Save | undefined) : undefined;
     if (save) return { status: 200, save, playedDay: save.student.day };
-    const st = await call('students?select=day', token);
+    const st = await call('students?select=day,cash', token);
     if (!st.ok) return { status: st.status, playedDay: 1 };
-    return { status: 200, playedDay: (await st.json())[0]?.day ?? 1 };
+    const me = (await st.json())[0];
+    return { status: 200, playedDay: me?.day ?? 1, cash: me?.cash };
   } catch { return { status: 0, playedDay: 1 }; }
 }
 
@@ -38,5 +39,6 @@ export function slim(s: Save): Save {
 export function pickSave(local: Save, server: Save): 'local' | 'server' {
   if (local.rev != null) return local.rev >= (server.rev ?? 0) ? 'local' : 'server';
   const far = (s: Save) => (s.history?.length ?? 0) * 100 + s.student.day;
+  if (server.rescued && far(local) === far(server)) return 'local'; // 채워 넣은 기록보다 진짜 기록이 먼저
   return far(local) > far(server) ? 'local' : 'server';
 }

@@ -17,9 +17,10 @@ export type DayRow = {
   math_tries?: number[]; // 문항마다 틀린 횟수 (지원금 계산). 없으면 지원금이 생기기 전 기록
   actions?: Action[];
   result?: DayResult; profit?: number; cash_after?: number;
+  filled?: boolean; // 기록이 없어져 보통 성적으로 채운 날 (순위표에 보내지 않는다)
 };
 export type Run = { cash: number; days: DayRow[] }; // 15일을 마친 지난 회차 (보기만 한다)
-export type Save = { student: Student; days: DayRow[]; history?: Run[]; rev?: number }; // rev: 저장할 때마다 1씩 커진다 (기기와 서버 중 새것 고르기)
+export type Save = { student: Student; days: DayRow[]; history?: Run[]; rescued?: boolean; rev?: number }; // rev: 저장할 때마다 1씩 커진다 (기기와 서버 중 새것 고르기)
 
 // 키 이름을 바꾸면 저장된 기록을 못 읽는다.
 const KEY = 'burger_tycoon_save_v1';
@@ -74,7 +75,7 @@ export function restart(s: Save): Save {
 export function bestProfits(s: Save): [number, number][] {
   const best = new Map<number, number>();
   for (const d of [...(s.history ?? []).flatMap((r) => r.days), ...s.days.filter((d) => d.active)]) {
-    if (d.profit != null) best.set(d.day, Math.max(d.profit, best.get(d.day) ?? -Infinity));
+    if (d.profit != null && !d.filled) best.set(d.day, Math.max(d.profit, best.get(d.day) ?? -Infinity));
   }
   return [...best];
 }

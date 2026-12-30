@@ -9,6 +9,13 @@ import { firstPlan } from './plan.tsx';
 import { newSave } from './save.ts';
 import type { DayRow, Save } from './save.ts';
 
+// 브라우저 기록이 없어진 학생: 서버에 남은 날과 돈으로 그날 아침부터 이어서 한다. 지난 날은 보통 성적으로 채운다.
+export function rescueSave(day: number, cash: number): Save {
+  const s = jumpSave(day);
+  const days = s.days.map((d, i) => ({ ...d, filled: true, cash_after: i === s.days.length - 1 ? cash : d.cash_after }));
+  return { ...s, rescued: true, student: { ...s.student, cash }, days };
+}
+
 export function jumpSave(n: number, name = '시험 가게', color = '#4FB3A9'): Save {
   let st: ShopState = { day: 1, cash: START_CASH, owned: [], tables: TABLES.start };
   const days: DayRow[] = [];
